@@ -1,0 +1,76 @@
+# shared-brain-builder
+
+一套产品无关的「外置大脑」搭建与维护技能：让多个 Agent、专家或自动化任务共读同一份知识库，按统一规范写入、自检与迭代。
+
+本技能只提供**接入协议、规范模板与校验工具**，不内嵌任何具体知识库正文。知识始终留在知识库里，避免出现“第二个大脑”。
+
+## 解决什么问题
+
+- 背景重复交代：每个 Agent 都要重新说明项目背景、术语和已定决策；
+- 口径漂移：不同 Agent 按不同来源回答，结论互相打架；
+- 写入翻车：并发覆盖、没有留痕、出事无法回滚；
+- 更新失控：改完不自检、不测试就宣布完成。
+
+## 安装
+
+将本目录复制到所用客户端的 `skills/` 目录下，确保 `SKILL.md` 位于根目录：
+
+```text
+skills/
+└── shared-brain-builder/
+    ├── SKILL.md
+    ├── README.md
+    ├── LICENSE
+    ├── references/
+    ├── scripts/
+    └── assets/
+```
+
+## 使用时机
+
+当出现以下任务时，应触发本技能：
+
+- 搭建或整理多 Agent 共享的知识库；
+- 制定元规范、命名规则、术语基线和写入纪律；
+- 新设备或新 Agent 接入时的入口检查；
+- 知识库更新后的自检、测试与闭环门禁；
+- 对外发布方法论前的脱敏检查。
+
+## 快速开始
+
+1. 读取 `references/methodology.md`，理解整体方法；
+2. 用 `references/meta-templates.md` 建立五份只读元规范；
+3. 按 `references/naming-and-trace.md` 命名、写元数据、留痕；
+4. 把统一接入提示词发给每个 Agent；
+5. 更新后按 `references/update-cycle.md` 跑自检、基线和测试闭环。
+
+```bash
+python3 scripts/selfcheck.py --root <workspace>
+python3 scripts/verify_baseline.py --root <workspace>
+python3 scripts/cycle.py --root <workspace> test --standalone
+```
+
+## 目录结构
+
+| 路径 | 作用 |
+| --- | --- |
+| `SKILL.md` | 入口：触发条件、工作流、资源索引 |
+| `references/methodology.md` | 完整通用方法论 |
+| `references/meta-templates.md` | 五份元规范的脱敏骨架 |
+| `references/naming-and-trace.md` | 命名、元数据、溯源与并发纪律 |
+| `references/update-cycle.md` | 五阶段循环、门禁与脚本用法 |
+| `references/release-checklist.md` | 脱敏与发布检查清单 |
+| `scripts/` | 自检、基线校验、循环状态机 |
+| `assets/` | 元数据头、决策台账、变更日志、基线行模板 |
+
+## 安全边界
+
+- 公开的是方法，不是经历；
+- 真实身份、真实环境、真实事件、真实凭据不进对外版；
+- 规范层只读，业务层受控新增；
+- 明文密钥、签名参数、个人身份信息一律不入库；
+- 本技能不执行上传、发布或平台注册动作。
+
+## 许可
+
+MIT。详见 `LICENSE`。
