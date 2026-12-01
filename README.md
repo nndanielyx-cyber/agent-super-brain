@@ -1,4 +1,4 @@
-# shared-brain-builder
+# agent-super-brain
 
 一套产品无关的「外置大脑」搭建与维护技能：让多个 Agent、专家或自动化任务共读同一份知识库，按统一规范写入、自检与迭代。
 
@@ -17,7 +17,7 @@
 
 ```text
 skills/
-└── shared-brain-builder/
+└── agent-super-brain/
     ├── SKILL.md
     ├── README.md
     ├── LICENSE
