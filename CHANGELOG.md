@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to this skill are documented in this file.
+
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Version scheme: `vMAJOR.MINOR.PATCH`
+- **MAJOR**: incompatible changes to directory structure, core workflow, or template format — migration required.
+- **MINOR**: backward-compatible additions (new reference, script, template, checklist item).
+- **PATCH**: backward-compatible corrections (typos, wording, non-functional fixes).
+
+Each release entry records: version, date, type, changes, impact, migration. Entries are appended in reverse-chronological order; historical entries are never removed or overwritten.
+
+---
+
+## [v1.0.0] - 2026-12-01
+
+- **Type**: MAJOR (initial public release)
+- **Changes**:
+  - `SKILL.md` with trigger conditions, scope, and core boundaries.
+  - Five reference documents: methodology, meta templates, naming and traceability, update cycle, release checklist.
+  - Three parameterized scripts: `selfcheck.py`, `verify_baseline.py`, `cycle.py`.
+  - Four asset templates: entry meta, decision row, changelog row, baseline row.
+  - `README.md` and MIT `LICENSE`.
+- **Impact**: First public version. Provides the full methodology and toolchain for building and maintaining a shared external brain across multiple agents.
+- **Migration**: None (first release).
+- **Scope boundary (frozen)**: This release contains no real knowledge-base content, no real entry IDs, no real credentials, no product-specific or account-specific information. Public artifacts are methodology, templates, and fictional examples only.
+- **Artifacts**: published on two public code-hosting platforms, tag `v1.0.0`, asset `agent-super-brain.zip`. Repository URLs are provided out of band; account identifiers are intentionally omitted from this file.
+
+---
+
+## [v1.1.0] - 2026-12-01
+
+- **Type**: MINOR (backward-compatible additions)
+- **Changes**:
+  - Added `references/versioning.md`: public version boundaries, semantic version rules, three required release artifacts, release-schedule discipline, and release checks.
+  - Added this `CHANGELOG.md` with a release schedule table.
+  - Added `version:` and `released:` anchors to `SKILL.md` frontmatter.
+- **Impact**: No breaking change. Existing v1.0.0 users can upgrade by replacing the directory; no workflow, template, or script behavior changed.
+- **Migration**: None.
+- **Scope boundary**: Methodology only. No internal decision IDs, real knowledge-base IDs, real paths, credentials, or account-specific conventions are included.
+- **Artifacts**: `agent-super-brain-v1.1.0.zip`
+
+---
+
+## Release schedule
+
+Dates are targets, not commitments. A version is published only after verification (sanitization scan, tool tests, and a full update cycle) passes. Historical entries stay in this file.
+
+| Version | Date | Status | Content boundary | Trigger |
+| --- | --- | --- | --- | --- |
+| v1.0.0 | 2026-12-01 | **Released — frozen** | Core methodology, templates, self-check, baseline verification, five-stage update cycle | Initial public release |
+| v1.1.0 | 2026-12-01 | **Released** | Added version boundaries and release workflow reference, CHANGELOG, and version anchors | Requirement to keep all agents' knowledge current without overhead, and to make public version boundaries explicit |
+| Later | As needed | Undefined | MINOR only for real methodology additions; PATCH for corrections; MAJOR only for incompatible restructuring | Driven by verified capability increments, not by version numbering for its own sake |
+
+When a future version is published: change its status to `Released`, replace the target date with the actual date, append artifact links, and add its entry above the schedule table. Do not rewrite earlier entries.

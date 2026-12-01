@@ -2,6 +2,8 @@
 name: agent-super-brain
 description: 用于搭建、接入、维护多 Agent 共享的外置知识库（外置大脑），提供五份元规范模板、时间主线加多维标签的命名规范、可溯源写入、幂等并发、新设备接入清单、自检门禁与五阶段更新循环。当需要让多个 Agent 共享背景知识、统一口径与写入规范、检查知识库结构，或建立更新后自检与测试闭环时，应使用此技能。
 agent_created: true
+version: v1.1.0
+released: 2026-12-01
 ---
 
 # 共享外置大脑搭建与维护
@@ -98,6 +100,12 @@ python3 scripts/cycle.py --root <workspace> close --note "闭环说明"
 
 读取 `references/release-checklist.md`。对外版本必须删除真实身份、真实环境、真实事件、真实凭据，只保留方法与模板。公开发布须获得明确授权；本技能不执行上传、发布或注册平台动作。
 
+### 第 8 步：同步学习与版本边界（可选）
+
+共享库更新后，Agent 不应反复全量重读。读取 `references/sync-and-versioning.md` 获取分层同步频率（接入必读 / 任务按需 / 变更触发 / 周期兜底 / 重大更新强制）与四级变化信号（命中即停）。
+
+对外发布新版本时，读取 `references/versioning.md` 与根目录 `CHANGELOG.md`：按 `vMAJOR.MINOR.PATCH` 判定版本、补齐 CHANGELOG 六字段、更新 frontmatter 版本锚点、追加时间表（历史不覆盖）。内部私有信息永不进入对外版本。
+
 ## 资源
 
 - `references/methodology.md`：完整通用方法论，可直接改写成团队指南；
@@ -105,6 +113,9 @@ python3 scripts/cycle.py --root <workspace> close --note "闭环说明"
 - `references/naming-and-trace.md`：命名、元数据、溯源与并发纪律；
 - `references/update-cycle.md`：五阶段循环、门禁与脚本用法；
 - `references/release-checklist.md`：脱敏与发布检查清单；
+- `references/sync-and-versioning.md`：Agent 同步学习分层频率与变化信号（通用版）；
+- `references/versioning.md`：对外版本边界、语义化版本与发布工作流；
+- `CHANGELOG.md`：版本变更记录与更新时间表；
 - `scripts/selfcheck.py`：结构、命名、元数据、敏感信息与硬编码路径检查；
 - `scripts/verify_baseline.py`：元规范指纹与字节数一致性校验；
 - `scripts/cycle.py`：五阶段循环状态机与闭环门禁；

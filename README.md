@@ -60,8 +60,23 @@ python3 scripts/cycle.py --root <workspace> test --standalone
 | `references/naming-and-trace.md` | 命名、元数据、溯源与并发纪律 |
 | `references/update-cycle.md` | 五阶段循环、门禁与脚本用法 |
 | `references/release-checklist.md` | 脱敏与发布检查清单 |
+| `references/sync-and-versioning.md` | Agent 同步学习分层频率与变化信号 |
+| `references/versioning.md` | 对外版本边界、语义化版本与发布工作流 |
+| `CHANGELOG.md` | 版本变更记录与更新时间表 |
 | `scripts/` | 自检、基线校验、循环状态机 |
 | `assets/` | 元数据头、决策台账、变更日志、基线行模板 |
+
+## 版本与时间表
+
+版本采用语义化 `vMAJOR.MINOR.PATCH`：不兼容结构变更升 MAJOR，向后兼容的新增升 MINOR，修正升 PATCH。当前版本与发布日期写在 `SKILL.md` 的 `version:` / `released:` 字段，与 `CHANGELOG.md` 最新条目一致。
+
+| 版本 | 日期 | 状态 | 内容边界 |
+| --- | --- | --- | --- |
+| v1.0.0 | 2026-12-01 | 已发布 · 冻结 | 核心方法论、模板、自检、基线校验、五阶段循环 |
+| v1.1.0 | 2026-12-01 | 已发布 | 新增同步学习与版本边界参考、CHANGELOG、版本锚点 |
+| 后续 | 按需 | 未定 | 仅实质方法论增量才升版本，历史条目只追加不覆盖 |
+
+新版本与老版本界限、每次发布的变更内容与时间，均见 `CHANGELOG.md`。内外边界规则见 `references/versioning.md`：只发布方法论，不发布任何真实身份、库 ID、路径、凭据或私有约定。
 
 ## 安全边界
 
