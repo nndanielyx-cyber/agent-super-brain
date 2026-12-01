@@ -29,6 +29,19 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v1.2.0] - 2026-12-01
+
+- **Type**: MINOR (backward-compatible addition)
+- **Changes**:
+  - Added the sync-watermark mechanism to `references/sync-and-versioning.md`: four per-agent anchors (meta version, decision ID, batch ID, structure projection), stored locally and never in the shared library; watermark differences precisely drive change-triggered sync; timeliness criteria and cross-agent consistency checks added.
+  - Added two anti-patterns: no per-agent watermark in the shared library, no re-deriving sync state from scratch each connection.
+- **Impact**: No breaking change. Existing v1.1.0 users can upgrade by replacing the directory.
+- **Migration**: None.
+- **Scope boundary**: Methodology only; no internal decision IDs, real paths, credentials, or account-specific conventions.
+- **Artifacts**: `agent-super-brain-v1.2.0.zip`
+
+---
+
 ## [v1.1.0] - 2026-12-01
 
 - **Type**: MINOR (backward-compatible additions)
@@ -50,7 +63,8 @@ Dates are targets, not commitments. A version is published only after verificati
 | Version | Date | Status | Content boundary | Trigger |
 | --- | --- | --- | --- | --- |
 | v1.0.0 | 2026-12-01 | **Released — frozen** | Core methodology, templates, self-check, baseline verification, five-stage update cycle | Initial public release |
-| v1.1.0 | 2026-12-01 | **Released** | Added version boundaries and release workflow reference, CHANGELOG, and version anchors | Requirement to keep all agents' knowledge current without overhead, and to make public version boundaries explicit |
+| v1.1.0 | 2026-12-01 | **Released — frozen** | Added version boundaries and release workflow reference, CHANGELOG, and version anchors | Requirement to keep all agents' knowledge current without overhead, and to make public version boundaries explicit |
+| v1.2.0 | 2026-12-01 | **Released** | Added sync-watermark mechanism for per-agent incremental learning and timeliness | Requirement that different agents under one brain each get the latest content with minimal impact and maximum efficiency |
 | Later | As needed | Undefined | MINOR only for real methodology additions; PATCH for corrections; MAJOR only for incompatible restructuring | Driven by verified capability increments, not by version numbering for its own sake |
 
 When a future version is published: change its status to `Released`, replace the target date with the actual date, append artifact links, and add its entry above the schedule table. Do not rewrite earlier entries.

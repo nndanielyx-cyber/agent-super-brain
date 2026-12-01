@@ -2,7 +2,7 @@
 name: agent-super-brain
 description: 用于搭建、接入、维护多 Agent 共享的外置知识库（外置大脑），提供五份元规范模板、时间主线加多维标签的命名规范、可溯源写入、幂等并发、新设备接入清单、自检门禁与五阶段更新循环。当需要让多个 Agent 共享背景知识、统一口径与写入规范、检查知识库结构，或建立更新后自检与测试闭环时，应使用此技能。
 agent_created: true
-version: v1.1.0
+version: v1.2.0
 released: 2026-12-01
 ---
 
