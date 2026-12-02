@@ -348,9 +348,14 @@ def main():
             return 2
         records = json.load(open(records_path, encoding="utf-8"))
         base_dir = os.path.dirname(records_path)
+        skipped = 0
         for r in records:
             if r.get("merged"):
-                continue          # 已合并过的跳过（幂等）
+                continue          # already merged: idempotent skip
+            if r.get("resolved"):
+                # a resolved conflict is not re-reported; the decision is already on record
+                skipped += 1
+                continue
             path = os.path.join(base_dir, r["entry"])
             if not os.path.exists(path):
                 print(f"[错误] 投递条目缺失：{path}")
@@ -358,7 +363,7 @@ def main():
             shard_paths.append(path)
     if not shard_paths:
         if args.manifest:
-            print("[merger] every entry in the delivery record is already merged; 0 new rows (idempotent)")
+            print("[merger] every entry in the delivery record is already merged or resolved; 0 new rows (idempotent)")
             return 0
         print("[错误] no shard given: use --shard or --manifest")
         return 2

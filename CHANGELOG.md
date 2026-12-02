@@ -56,6 +56,17 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v1.5.1] - 2026-12-02
+
+- **Type**: PATCH (bug fix)
+- **Changes**:
+  - `scripts/merge_shards.py`: a delivery entry marked as `resolved` is skipped instead of being re-reported as a conflict on every run. A conflict that has already been judged must not keep raising the same alarm.
+- **Impact**: No breaking change. Entries that were merged or resolved are left untouched; only the repeat-reporting of judged conflicts stops.
+- **Migration**: None.
+- **Scope boundary**: Bug fix in tooling only.
+
+---
+
 ## [v1.5.0] - 2026-12-02
 
 - **Type**: MINOR (backward-compatible addition)
@@ -114,6 +125,7 @@ Dates are targets, not commitments. A version is published only after verificati
 | v1.0.0 | 2026-12-01 | **Released — frozen** | Core methodology, templates, self-check, baseline verification, five-stage update cycle | Initial public release |
 | v1.1.0 | 2026-12-01 | **Released — frozen** | Added version boundaries and release workflow reference, CHANGELOG, and version anchors | Requirement to keep all agents' knowledge current without overhead, and to make public version boundaries explicit |
 | v1.2.0 | 2026-12-01 | **Released — frozen** | Added sync-watermark mechanism for per-agent incremental learning and timeliness | Requirement that different agents under one brain each get the latest content with minimal impact and maximum efficiency |
+| v1.5.1 | 2026-12-02 | **Released** | `merge_shards.py`: skip entries already marked resolved, so a judged conflict stops re-reporting on every run | A conflict that has been judged should stay judged |
 | v1.5.0 | 2026-12-02 | **Released** | Added multi-device contribution: `scripts/deliver_shard.py`, `scripts/merge_shards.py`, `references/multi-device-delivery.md` | A shared brain that only one machine can write to is a single brain with extra steps |
 | v1.4.0 | 2026-12-02 | **Released** | Added the drift check (S9) to `scripts/selfcheck.py`: script inventory, version anchor and current-version statements must match the documentation | Requirement that "the docs match the tools" be a machine check rather than a manual review |
 | v1.3.1 | 2026-12-02 | **Released** | PATCH: fixed cross-day batch-anchor comparison in `scripts/watermark.py` | Defect found while verifying the watermark against a live library: the batch anchor reported an older batch than the one actually recorded |
