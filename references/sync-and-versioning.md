@@ -99,7 +99,7 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check --waterma
 | 4 | Far behind: more than one minor version, or three or more decisions | Forced catch-up this cycle, not a routine delta |
 | 5 | Onboarding proof rejected | Re-read the current entry guide, recompute its fingerprint, retry |
 
-Compare anchors by parsed fields, never by string slices: a batch id like `B-20261202-01` carries its date and sequence as separate fields, and slicing the string mixes them up (the first eight characters are `-2026120` for every batch, prefix hyphen included).
+Compare anchors by parsed fields, never by string slices: a batch id like `B-20300102-01` carries its date and sequence as separate fields, and slicing the string mixes them up (the first eight characters are `-2030010` for every batch, prefix hyphen included).
 
 Two properties matter more than the code itself:
 

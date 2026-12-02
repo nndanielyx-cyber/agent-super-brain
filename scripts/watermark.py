@@ -100,8 +100,8 @@ def parse_decision(meta_dir: Path) -> str | None:
 def batch_key(batch_id: str) -> tuple[str, int]:
     """Compare batch ids by date and sequence, never by a string slice.
 
-    Trap: the first 8 characters of `B-20261201-14` and `B-20261202-01` are
-    `-2026120` (the prefix hyphen is included), so both look identical and only
+    Trap: the first 8 characters of `B-20300101-14` and `B-20300102-01` are
+    `-2030010` (the prefix hyphen is included), so both look identical and only
     the sequence decides. A batch from a later day would then be read as the
     older one (01 < 14).
     """
