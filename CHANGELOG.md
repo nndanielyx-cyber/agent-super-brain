@@ -56,6 +56,17 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v1.4.0] - 2026-12-02
+
+- **Type**: MINOR (backward-compatible addition)
+- **Changes**:
+  - Added the drift check to `scripts/selfcheck.py` (S9, three judgements): every script under `scripts/` must be mentioned in the documentation and every script mentioned in the documentation must exist; the version anchor in `SKILL.md` must equal the newest `CHANGELOG.md` entry; any statement in the documentation that claims a current version must match that anchor.
+- **Impact**: No breaking change. The self-check now fails when the skill's own files and its own documentation disagree, which is the failure mode that stays invisible while everything still runs.
+- **Migration**: None.
+- **Scope boundary**: Methodology and tooling only. No new reference, no content changes, no account-specific information.
+
+---
+
 ## [v1.3.1] - 2026-12-02
 
 - **Type**: PATCH (bug fix, no behavior change beyond the fix)
@@ -90,6 +101,7 @@ Dates are targets, not commitments. A version is published only after verificati
 | v1.0.0 | 2026-12-01 | **Released — frozen** | Core methodology, templates, self-check, baseline verification, five-stage update cycle | Initial public release |
 | v1.1.0 | 2026-12-01 | **Released — frozen** | Added version boundaries and release workflow reference, CHANGELOG, and version anchors | Requirement to keep all agents' knowledge current without overhead, and to make public version boundaries explicit |
 | v1.2.0 | 2026-12-01 | **Released — frozen** | Added sync-watermark mechanism for per-agent incremental learning and timeliness | Requirement that different agents under one brain each get the latest content with minimal impact and maximum efficiency |
+| v1.4.0 | 2026-12-02 | **Released** | Added the drift check (S9) to `scripts/selfcheck.py`: script inventory, version anchor and current-version statements must match the documentation | Requirement that "the docs match the tools" be a machine check rather than a manual review |
 | v1.3.1 | 2026-12-02 | **Released** | PATCH: fixed cross-day batch-anchor comparison in `scripts/watermark.py` | Defect found while verifying the watermark against a live library: the batch anchor reported an older batch than the one actually recorded |
 | v1.3.0 | 2026-12-02 | **Released** | Verifiable sync watermark: executable script, exit-code contract, onboarding proof | Requirement that "already synced" be checkable rather than self-reported, and that a new device cannot self-certify without reading |
 | Later | As needed | Undefined | MINOR only for real methodology additions; PATCH for corrections; MAJOR only for incompatible restructuring | Driven by verified capability increments, not by version numbering for its own sake |

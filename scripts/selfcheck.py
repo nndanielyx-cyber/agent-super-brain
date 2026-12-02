@@ -166,6 +166,72 @@ def check_changelog(root: Path, report: Report) -> None:
     report.add("S8 更新日志存在", ok, "未发现更新日志" if not ok else "已发现")
 
 
+def check_drift(root: Path, report: Report) -> None:
+    """S9 — drift check: the skill's own documentation must match its own files.
+
+    A tool grows before its docs do, and the mismatch is silent. Three concrete
+    judgements:
+      - every script under scripts/ must be mentioned in the documentation, and
+        every script mentioned in the documentation must exist
+      - the version anchor in SKILL.md must equal the newest CHANGELOG entry
+      - any version literal in the documentation must equal that anchor
+    """
+    skill_dir = Path(__file__).resolve().parent.parent
+    scripts_dir = skill_dir / "scripts"
+    actual = {p.name for p in scripts_dir.glob("*.py")} if scripts_dir.is_dir() else set()
+
+    mentioned: set[str] = set()
+    for md in skill_dir.rglob("*.md"):
+        mentioned |= set(re.findall(r"scripts/([\w_]+\.py)", read_text(md)))
+
+    missing = sorted(actual - mentioned)
+    ghost = sorted(mentioned - actual)
+    detail = ""
+    ok = True
+    if missing:
+        ok = False
+        detail += f"scripts not mentioned in the docs: {', '.join(missing)}; "
+    if ghost:
+        ok = False
+        detail += f"docs mention scripts that do not exist: {', '.join(ghost)}; "
+    report.add("S9 脚本清单与文档一致", ok, detail or "一致")
+
+    skill_md = skill_dir / "SKILL.md"
+    changelog = skill_dir / "CHANGELOG.md"
+    anchor = ""
+    if skill_md.exists():
+        m = re.search(r"^version:\s*(v[\d.]+)", read_text(skill_md), re.M)
+        anchor = m.group(1) if m else ""
+    newest = ""
+    if changelog.exists():
+        versions = re.findall(r"^## \[(v[\d.]+)\]", read_text(changelog), re.M)
+
+        def semver(v: str) -> tuple[int, ...]:
+            parts = [int(x) for x in v.lstrip("v").split(".")[:3]]
+            while len(parts) < 3:
+                parts.append(0)
+            return tuple(parts)
+
+        if versions:
+            newest = max(versions, key=semver)
+    report.add("S9 版本锚点与变更日志一致",
+               bool(anchor) and bool(newest) and anchor == newest,
+               f"SKILL.md={anchor or '缺失'} / CHANGELOG 最新={newest or '缺失'}")
+
+    stale: list[str] = []
+    if anchor:
+        # 只认「声称是当前版本」的表述：历史版本举例不算漂移
+        claim = re.compile(r"(?:当前|最新|current|latest)[^\n]{0,24}?(v\d+\.\d+(?:\.\d+)?)", re.I)
+        for md in skill_dir.rglob("*.md"):
+            if md.name == "CHANGELOG.md":
+                continue
+            for hit in claim.finditer(read_text(md)):
+                if hit.group(1) != anchor:
+                    stale.append(f"{md.relative_to(skill_dir)}: 声称 {hit.group(1)}")
+    report.add("S9 当前版本声明与锚点一致", not stale,
+               "; ".join(stale[:5]) if stale else "一致")
+
+
 def run(root: Path, log_path: Path | None = None) -> int:
     report = Report()
     meta_files = check_meta_files(root, report)
@@ -176,6 +242,7 @@ def run(root: Path, log_path: Path | None = None) -> int:
     check_cross_refs(root, report, meta_files)
     check_version_anchor(root, report, meta_files)
     check_changelog(root, report)
+    check_drift(root, report)
 
     output = f"[{now()}] 自检 {report.passed}/{report.total} 通过\n" + report.render() + "\n"
     print(output)
