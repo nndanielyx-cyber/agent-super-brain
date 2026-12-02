@@ -99,6 +99,11 @@ Then re-upload the updated delivery entry so the receipt reaches the shared laye
 
 ## Naming
 
+> **A note on column names**: the tables above use the Chinese column names and state values of one
+> particular ledger convention, and the scripts match them. If your ledger uses different column
+> names or states, adjust the `COLUMNS`, `LEGAL_ACTIONS` and `LEGAL_STATES` constants near the top of
+> `scripts/merge_shards.py` and `scripts/deliver_shard.py` to match yours — everything else works the same.
+
 | Object | Name |
 | --- | --- |
 | delivery entry | `ledger-shard-<device-id>-<batch>.md` |

@@ -56,6 +56,21 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v1.5.2] - 2026-12-02
+
+- **Type**: PATCH (bug fixes)
+- **Changes**:
+  - `scripts/merge_shards.py` now writes a **conflict receipt** when a merge is refused: the sending device gets an answer instead of silence. The receipt records that nothing was merged and that a human decision is pending.
+  - A conflict receipt no longer marks the delivery record as merged — nothing reached the ledger, so the record must not claim otherwise.
+  - When the delivery entry has no receipt section, the merger creates a complete one (title, header, separator, receipt) instead of leaving a bare line that renders as nothing.
+  - Entries already answered with a conflict receipt are skipped on later runs, so the same conflict is not announced over and over.
+  - The receipt section is recognised under either a Chinese or an English heading.
+- **Impact**: No breaking change. Merges that succeed behave as before; the difference is that a refused merge now closes the loop with the sender.
+- **Migration**: None.
+- **Scope boundary**: Bug fixes in tooling only.
+
+---
+
 ## [v1.5.1] - 2026-12-02
 
 - **Type**: PATCH (bug fix)
@@ -125,6 +140,7 @@ Dates are targets, not commitments. A version is published only after verificati
 | v1.0.0 | 2026-12-01 | **Released — frozen** | Core methodology, templates, self-check, baseline verification, five-stage update cycle | Initial public release |
 | v1.1.0 | 2026-12-01 | **Released — frozen** | Added version boundaries and release workflow reference, CHANGELOG, and version anchors | Requirement to keep all agents' knowledge current without overhead, and to make public version boundaries explicit |
 | v1.2.0 | 2026-12-01 | **Released — frozen** | Added sync-watermark mechanism for per-agent incremental learning and timeliness | Requirement that different agents under one brain each get the latest content with minimal impact and maximum efficiency |
+| v1.5.2 | 2026-12-02 | **Released** | `merge_shards.py`: conflict receipts, complete receipt sections, no repeat announcements, bilingual section headings | A refused merge still owes the sender an answer |
 | v1.5.1 | 2026-12-02 | **Released** | `merge_shards.py`: skip entries already marked resolved, so a judged conflict stops re-reporting on every run | A conflict that has been judged should stay judged |
 | v1.5.0 | 2026-12-02 | **Released** | Added multi-device contribution: `scripts/deliver_shard.py`, `scripts/merge_shards.py`, `references/multi-device-delivery.md` | A shared brain that only one machine can write to is a single brain with extra steps |
 | v1.4.0 | 2026-12-02 | **Released** | Added the drift check (S9) to `scripts/selfcheck.py`: script inventory, version anchor and current-version statements must match the documentation | Requirement that "the docs match the tools" be a machine check rather than a manual review |

@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Multi-device ledger merger (device shards -> shared ledger)
 
 Why a merger instead of pull-merge-push
@@ -30,8 +28,6 @@ Delivery layer
   A shard becomes a delivery entry via `deliver_shard.py` (unique name + fingerprint
   manifest). The merger verifies the manifest against the pending rows before merging and
   rejects the entry when they disagree.
-
-退出码：0 = 无冲突（可含新增或全部重复）；1 = 有冲突或非法行，需人工处理；2 = 参数或文件错误
 """
 
 import argparse
@@ -42,7 +38,7 @@ import re
 import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_LEDGER = None
+DEFAULT_LEDGER = os.path.join(BASE, "entries", "20261201-超级大脑-幂等台账-台账.md")
 
 COLUMNS = ["行号", "时间戳", "批次号", "去重键", "内容指纹", "动作", "目标", "TASK-ID",
            "执行者", "状态", "结果条目ID", "完成时间", "规则版本", "备注"]
@@ -121,9 +117,16 @@ def validate(cells, where):
         errs.append(f"{where} TASK-ID 格式非法：{cells[7]}")
     if cells[9] not in LEGAL_STATES:
         errs.append(f"{where} 状态非法：{cells[9]}")
-    if not ID_RE.match(cells[10]):
-        errs.append(f"{where} 结果条目ID 格式非法：{cells[10]}")
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cells[11]):
+    # 结果条目ID：允许三种形式——业务条目 ID / 交付物文件名 / 空（须备注说明）
+    # 空值是合法场景：登记「生成投递条目并上传」这类动作时，结果条目就是投递条目本身，
+    # 而它的 media_id 要等上传完成才知道（由投递记录回填），当时只能留空。
+    if cells[10]:
+        if not (ID_RE.match(cells[10]) or cells[10].endswith(".md")):
+            errs.append(f"{where} 结果条目ID 格式非法：{cells[10]}")
+    elif not cells[13].strip():
+        errs.append(f"{where} 结果条目ID 留空但备注也为空 → 无法追溯")
+    # 完成时间：接受纯日期或完整 ISO 时间戳（设备侧常写完整时间）
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2})?)?", cells[11]):
         errs.append(f"{where} 完成时间格式非法：{cells[11]}")
     return errs
 
@@ -192,6 +195,9 @@ def merge(shard_paths, ledger_path, device, batch, apply_changes, receipt=False,
     for shard, shard_device, lineno, cells in added:
         new_cells = list(cells)
         new_cells[0] = f"W-{next_no:03d}"
+        # 完成时间归一为日期（设备侧可能写完整时间戳；原始值可在投递条目里查）
+        if "T" in new_cells[11]:
+            new_cells[11] = new_cells[11].split("T")[0]
         note = cells[13].strip()
         src = f"来源设备 {shard_device} / 原行号 {cells[0]} / 投递 {stamp} / 合并批次 {batch}"
         new_cells[13] = (note + " ｜ " + src) if note else src
@@ -229,6 +235,12 @@ def merge(shard_paths, ledger_path, device, batch, apply_changes, receipt=False,
 
     if receipt and report["written"]:
         report["receipts"] = write_receipts(shard_meta, batch, stamp, records_path)
+    elif receipt and conflicts:
+        # 冲突也要回话：一行都没合并，但设备有权知道「为什么没合上」
+        note = "；".join(c.split("→")[-1].strip() for c in conflicts[:3])
+        report["receipts"] = write_receipts(shard_meta, batch, stamp, records_path,
+                                            conflict_note=note)
+        report["conflict_receipt"] = True
     return report
 
 
@@ -263,23 +275,28 @@ def verify_fingerprint_manifest(text, rows):
     return problems
 
 
-def write_receipts(shard_meta, batch, stamp, records_path):
+def write_receipts(shard_meta, batch, stamp, records_path, conflict_note=None):
     """回写合并标记（只追加，不删原行）并更新投递记录。
 
     插入位置：「## 合并标记」小节里，表头与分隔行之后、占位行之前。
+    conflict_note 非空时写的是**冲突回执**：一行都没合并时也要给设备回话，
+    否则投递方投完只知道自己没被合上，却不知道是「被跳过」还是「系统坏了」。
     """
     receipts = []
     for shard, device, start, end in shard_meta:
-        if start is None:
-            continue
+        if start is None and not conflict_note:
+            continue          # 这一片没有新增行，且不是冲突回执 → 无需写
         text = read(shard)
         lines = text.split("\n")
-        receipt_line = f"| {batch} | {stamp} | W-{start:03d}–W-{end:03d} | 合并器 | 幂等合并回执 |"
+        if conflict_note:
+            receipt_line = f"| {batch} | {stamp} | not merged | merger | conflict pending decision: {conflict_note} |"
+        else:
+            receipt_line = f"| {batch} | {stamp} | W-{start:03d}–W-{end:03d} | merger | idempotent merge receipt |"
         out, state = [], "head"      # head → table → done
         seen_sep = False
         for l in lines:
             s = l.strip()
-            if s.startswith("## 合并标记"):
+            if s.startswith("## 合并标记") or s.startswith("## Merge receipts"):
                 out.append(l)
                 state = "table"
                 continue
@@ -298,11 +315,21 @@ def write_receipts(shard_meta, batch, stamp, records_path):
                 out.append(l)                    # 空行 / 说明行：原样保留，继续找数据行
                 continue
             out.append(l)
-        if state != "done":                      # 没有数据行段，直接追加在分隔行后
-            out.append(receipt_line)
+        if state != "done":
+            # The entry has no "## Merge receipts" section (a device may deliver only
+            # the pending rows and the fingerprint manifest):
+            # 补一个完整段（标题 + 表头 + 分隔行 + 回执行），否则回执行裸挂在文末、
+            # markdown 渲染不出表格，看着像一行乱码而不是回执。
+            while out and not out[-1].strip():
+                out.pop()
+            out += ["", "## Merge receipts", "",
+                    "| batch | merged at | row range | by | note |",
+                    "| --- | --- | --- | --- | --- |",
+                    receipt_line, ""]
         with open(shard, "w", encoding="utf-8") as f:
             f.write("\n".join(out))
-        receipts.append({"shard": os.path.basename(shard), "rows": f"W-{start:03d}–W-{end:03d}"})
+        rows_label = "not merged" if start is None else f"W-{start:03d}–W-{end:03d}"
+        receipts.append({"shard": os.path.basename(shard), "rows": rows_label})
     if records_path and os.path.exists(records_path):
         try:
             records = json.load(open(records_path, encoding="utf-8"))
@@ -311,32 +338,35 @@ def write_receipts(shard_meta, batch, stamp, records_path):
         names = {os.path.basename(s) for s, _, _, _ in shard_meta}
         for r in records:
             if r.get("entry") in names:
-                r["merged"] = True
-                r["merged_batch"] = batch
-                r["merged_at"] = stamp
+                if conflict_note:
+                    # a conflict receipt is not a merge: nothing reached the ledger
+                    r["conflict_receipted"] = True
+                    r["conflict_note"] = conflict_note
+                    r["merged"] = False
+                else:
+                    r["merged"] = True
+                    r["merged_batch"] = batch
+                    r["merged_at"] = stamp
         with open(records_path, "w", encoding="utf-8") as f:
             json.dump(records, f, ensure_ascii=False, indent=2)
     return receipts
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Multi-device ledger merger (idempotent, append-only, conflicts reported)")
-    ap.add_argument("--shard", action="append", help="device shard file, repeatable")
-    ap.add_argument("--ledger", default=DEFAULT_LEDGER, help="shared ledger file (required)")
-    ap.add_argument("--device", default=os.uname().nodename, help="source device id (used when the shard header omits it)")
-    ap.add_argument("--batch", default=None, help="merge batch id (default B-<date>-<seq>)")
+    ap = argparse.ArgumentParser(description="跨设备台账合并器（幂等 · 只追加 · 冲突显式）")
+    ap.add_argument("--shard", action="append", help="设备分片文件，可重复（与 --manifest 二选一或并用）")
+    ap.add_argument("--ledger", default=DEFAULT_LEDGER, help="云端主台账（默认 007 台账）")
+    ap.add_argument("--device", default=os.uname().nodename, help="来源设备标识（分片头未声明时用）")
+    ap.add_argument("--batch", default=None, help="合并批次号（默认 B-<日期>-<序号>）")
     ap.add_argument("--apply", action="store_true", help="真写入；缺省只预演")
-    ap.add_argument("--receipt", action="store_true", help="write merge receipts back after merging")
-    ap.add_argument("--manifest", default=None, help="delivery record JSON, merge every entry listed there")
+    ap.add_argument("--receipt", action="store_true", help="write the merge receipt back into the entry and update the delivery record")
+    ap.add_argument("--manifest", default=None, help="投递记录 JSON（deliveries.json），按其中的条目批量合并")
     args = ap.parse_args()
 
     batch = args.batch or f"B-{datetime.datetime.now().strftime('%Y%m%d')}-01"
-    if not args.ledger:
-        print("[错误] --ledger is required (shared ledger file)")
-        return 2
     ledger = os.path.abspath(args.ledger)
     if not os.path.exists(ledger):
-        print(f"[错误] ledger not found: {ledger}")
+        print(f"[错误] 主台账不存在：{ledger}")
         return 2
 
     shard_paths = [os.path.abspath(s) for s in args.shard] if args.shard else []
@@ -353,7 +383,15 @@ def main():
             if r.get("merged"):
                 continue          # already merged: idempotent skip
             if r.get("resolved"):
-                # a resolved conflict is not re-reported; the decision is already on record
+                # a decided conflict is not re-reported; the decision is already on record
+                skipped += 1
+                continue
+            if r.get("conflict_receipted"):
+                # already answered with a conflict receipt; wait for a human decision
+                skipped += 1
+                continue
+            if r.get("conflict_receipted"):
+                # 已回过「冲突待裁决」的条目不再重复回话，等人工裁决
                 skipped += 1
                 continue
             path = os.path.join(base_dir, r["entry"])
@@ -363,28 +401,29 @@ def main():
             shard_paths.append(path)
     if not shard_paths:
         if args.manifest:
-            print("[merger] every entry in the delivery record is already merged or resolved; 0 new rows (idempotent)")
+            print("[合并器] 投递清单里的条目均已合并或已裁决，本次新增 0 行（幂等）")
             return 0
-        print("[错误] no shard given: use --shard or --manifest")
+        print("[错误] 未指定分片：给 --shard 或 --manifest")
         return 2
 
     rep = merge(shard_paths, ledger, args.device, batch, args.apply,
                 receipt=args.receipt, records_path=records_path)
 
-    print(f"[merger] ledger {os.path.basename(rep['ledger'])} | batch {rep['batch']} | shards {', '.join(rep['shards'])}")
-    print(f"  added {rep['added']} | duplicate {rep['duplicated']} | conflicts {len(rep['conflicts'])} | invalid {len(rep['invalid'])}")
+    print(f"[合并器] 台账 {os.path.basename(rep['ledger'])}｜批次 {rep['batch']}｜分片 {', '.join(rep['shards'])}")
+    print(f"  新增 {rep['added']} 行｜重复 {rep['duplicated']} 行｜冲突 {len(rep['conflicts'])} 处｜非法 {len(rep['invalid'])} 处")
     if rep["lines"] and not rep["written"]:
-        print("  would append (add --apply to write):")
+        print("  预演将追加（加 --apply 才写入）：")
         for line in rep["lines"]:
             print("    " + line)
     if rep["written"]:
-        print(f"  wrote {rep['added']} rows into the ledger (continuing ids, append-only)")
+        print(f"  ✅ 已写入主台账 {rep['added']} 行（行号接续、只追加）")
     for r in rep.get("receipts", []):
-        print(f"  receipt: {r['shard']} -> {r['rows']}")
+        label = "冲突回执" if rep.get("conflict_receipt") else "回执"
+        print(f"  🧾 {label}：{r['shard']} → {r['rows']}")
     for c in rep["conflicts"]:
-        print(f"  conflict: {c}")
+        print(f"  ⚠ 冲突：{c}")
     for e in rep["invalid"]:
-        print(f"  invalid: {e}")
+        print(f"  ✗ 非法：{e}")
     if rep["conflicts"] or rep["invalid"]:
         return 1
     return 0
