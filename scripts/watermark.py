@@ -97,6 +97,18 @@ def parse_decision(meta_dir: Path) -> str | None:
     return max(ids) if ids else None
 
 
+def batch_key(batch_id: str) -> tuple[str, int]:
+    """Compare batch ids by date and sequence, never by a string slice.
+
+    Trap: the first 8 characters of `B-20261201-14` and `B-20261202-01` are
+    `-2026120` (the prefix hyphen is included), so both look identical and only
+    the sequence decides. A batch from a later day would then be read as the
+    older one (01 < 14).
+    """
+    parts = batch_id.split("-")
+    return (parts[1], int(parts[2]))
+
+
 def parse_batch(meta_dir: Path) -> str | None:
     path = meta_file(meta_dir, "04")
     if not path:
@@ -104,7 +116,7 @@ def parse_batch(meta_dir: Path) -> str | None:
     ids = BATCH_RE.findall(read_text(path))
     if not ids:
         return None
-    return sorted(ids, key=lambda x: (x[1:9], int(x.split("-")[-1])))[-1]
+    return max(ids, key=batch_key)
 
 
 def parse_skeleton(index: Path | None) -> dict[str, str]:

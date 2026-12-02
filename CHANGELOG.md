@@ -56,6 +56,17 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v1.3.1] - 2026-12-02
+
+- **Type**: PATCH (bug fix, no behavior change beyond the fix)
+- **Changes**:
+  - Fixed the batch-anchor comparison in `scripts/watermark.py`. The sort key sliced the first 8 characters of the batch id (`B-20261202-01` → `-2026120`, prefix hyphen included), so two batches from different days produced the same key and only the trailing sequence decided the order. A batch from a later day could therefore be read as the older one, and the watermark would keep reporting a change that was not there. Batch ids are now parsed into (date, sequence) before comparison.
+- **Impact**: The log-batch anchor now resolves to the newest batch across day boundaries. Everything else is unchanged.
+- **Migration**: None. Existing watermark files stay valid; delete and re-create one with `onboard` if its stored batch anchor is stale.
+- **Scope boundary**: Bug fix only. No new feature, no new reference, no content changes.
+
+---
+
 ## [v1.3.0] - 2026-12-02
 
 - **Type**: MINOR (backward-compatible addition)
@@ -79,6 +90,7 @@ Dates are targets, not commitments. A version is published only after verificati
 | v1.0.0 | 2026-12-01 | **Released — frozen** | Core methodology, templates, self-check, baseline verification, five-stage update cycle | Initial public release |
 | v1.1.0 | 2026-12-01 | **Released — frozen** | Added version boundaries and release workflow reference, CHANGELOG, and version anchors | Requirement to keep all agents' knowledge current without overhead, and to make public version boundaries explicit |
 | v1.2.0 | 2026-12-01 | **Released — frozen** | Added sync-watermark mechanism for per-agent incremental learning and timeliness | Requirement that different agents under one brain each get the latest content with minimal impact and maximum efficiency |
+| v1.3.1 | 2026-12-02 | **Released** | PATCH: fixed cross-day batch-anchor comparison in `scripts/watermark.py` | Defect found while verifying the watermark against a live library: the batch anchor reported an older batch than the one actually recorded |
 | v1.3.0 | 2026-12-02 | **Released** | Verifiable sync watermark: executable script, exit-code contract, onboarding proof | Requirement that "already synced" be checkable rather than self-reported, and that a new device cannot self-certify without reading |
 | Later | As needed | Undefined | MINOR only for real methodology additions; PATCH for corrections; MAJOR only for incompatible restructuring | Driven by verified capability increments, not by version numbering for its own sake |
 
