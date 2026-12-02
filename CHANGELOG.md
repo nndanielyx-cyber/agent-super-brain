@@ -56,6 +56,20 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v1.3.0] - 2026-12-02
+
+- **Type**: MINOR (backward-compatible addition)
+- **Changes**:
+  - Added `scripts/watermark.py`: the sync watermark as an executable state machine. Six subcommands (`snapshot` / `check` / `onboard` / `advance` / `init` / `verify`) and six exit codes (`0` in sync, `1` changes detected, `2` missing or invalid, `3` ahead of the library, `4` far behind, `5` onboarding proof rejected). Read-only towards the shared library; writes only an individual-side file.
+  - `references/sync-and-versioning.md` section 5.1 documents the subcommands, the exit-code contract, and the two properties that matter (read-only checks, never writing the library); section 5.2 documents proof of onboarding and why a reset command is not proof of reading.
+  - Added three anti-patterns: no first watermark created by a reset command, no eyeballing a "far behind" verdict, no continuing work after an "ahead of library" verdict.
+- **Impact**: No breaking change. The watermark is now checkable by a party other than the agent that wrote it, so "I already synced" stops being a self-report. Existing v1.2.0 watermarks still parse; the new `guide{version, sha16, bytes}` block is optional but marks a watermark as proven.
+- **Migration**: None required. To gain the reading-proof property, re-run `onboard` once with the current entry-guide fingerprint.
+- **Scope boundary**: Methodology and parameterized tooling only. No real knowledge-base content, no real entry IDs, no real paths, no credentials, no account-specific conventions.
+- **Artifacts**: `agent-super-brain-v1.3.0.zip`
+
+---
+
 ## Release schedule
 
 Dates are targets, not commitments. A version is published only after verification (sanitization scan, tool tests, and a full update cycle) passes. Historical entries stay in this file.
@@ -64,7 +78,8 @@ Dates are targets, not commitments. A version is published only after verificati
 | --- | --- | --- | --- | --- |
 | v1.0.0 | 2026-12-01 | **Released — frozen** | Core methodology, templates, self-check, baseline verification, five-stage update cycle | Initial public release |
 | v1.1.0 | 2026-12-01 | **Released — frozen** | Added version boundaries and release workflow reference, CHANGELOG, and version anchors | Requirement to keep all agents' knowledge current without overhead, and to make public version boundaries explicit |
-| v1.2.0 | 2026-12-01 | **Released** | Added sync-watermark mechanism for per-agent incremental learning and timeliness | Requirement that different agents under one brain each get the latest content with minimal impact and maximum efficiency |
+| v1.2.0 | 2026-12-01 | **Released — frozen** | Added sync-watermark mechanism for per-agent incremental learning and timeliness | Requirement that different agents under one brain each get the latest content with minimal impact and maximum efficiency |
+| v1.3.0 | 2026-12-02 | **Released** | Verifiable sync watermark: executable script, exit-code contract, onboarding proof | Requirement that "already synced" be checkable rather than self-reported, and that a new device cannot self-certify without reading |
 | Later | As needed | Undefined | MINOR only for real methodology additions; PATCH for corrections; MAJOR only for incompatible restructuring | Driven by verified capability increments, not by version numbering for its own sake |
 
 When a future version is published: change its status to `Released`, replace the target date with the actual date, append artifact links, and add its entry above the schedule table. Do not rewrite earlier entries.

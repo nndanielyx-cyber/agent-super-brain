@@ -50,6 +50,15 @@ python3 scripts/verify_baseline.py --root <workspace>
 python3 scripts/cycle.py --root <workspace> test --standalone
 ```
 
+同步水位可验证（新设备先提交入口指南指纹，再按退出码决定学什么）：
+
+```bash
+python3 scripts/watermark.py --root <workspace> --meta-dir <dir> onboard --agent <name> --read-guide <sha16>
+python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
+```
+
+退出码 `0` 一致 / `1` 有变化 / `2` 缺失或非法 / `3` 超前（安全事件）/ `4` 超限落后 / `5` 接入证明不成立。
+
 ## 目录结构
 
 | 路径 | 作用 |
@@ -60,10 +69,10 @@ python3 scripts/cycle.py --root <workspace> test --standalone
 | `references/naming-and-trace.md` | 命名、元数据、溯源与并发纪律 |
 | `references/update-cycle.md` | 五阶段循环、门禁与脚本用法 |
 | `references/release-checklist.md` | 脱敏与发布检查清单 |
-| `references/sync-and-versioning.md` | Agent 同步学习分层频率与变化信号 |
+| `references/sync-and-versioning.md` | Agent 同步学习分层频率、水位机制与接入证明 |
 | `references/versioning.md` | 对外版本边界、语义化版本与发布工作流 |
 | `CHANGELOG.md` | 版本变更记录与更新时间表 |
-| `scripts/` | 自检、基线校验、循环状态机 |
+| `scripts/` | 自检、基线校验、循环状态机、同步水位 |
 | `assets/` | 元数据头、决策台账、变更日志、基线行模板 |
 
 ## 版本与时间表

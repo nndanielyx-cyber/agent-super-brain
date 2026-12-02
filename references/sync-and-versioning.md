@@ -72,6 +72,50 @@ Timeliness criteria (verifiable):
 
 Relation to the layered cadence: layers A/B/D/E run as before; **layer C is driven by watermark differences** — a watermark change is the precise trigger, which is what "不定期 but timely" means in practice. Without a watermark, layer C can only guess; with one, it is exact.
 
+### 5.1 Verifiable implementation
+
+A watermark is only worth something if a party other than the agent that wrote it can check it. `scripts/watermark.py` implements the state machine above, and every verdict is an **exit code** — any gate (CI step, hook, checklist) can consume it without parsing prose.
+
+| Subcommand | Purpose | Side effect |
+| --- | --- | --- |
+| `snapshot` | Extract the current anchors from the authoritative local mirror | none (read-only) |
+| `check` | Compare a watermark file with those anchors; print the change list | none (read-only) |
+| `onboard` | Verify reading proof, then create the watermark | writes the individual-side file |
+| `advance` | Move the watermark to the current snapshot after learning | writes the individual-side file |
+| `init` | Low-level reset straight to the current snapshot | writes, and **is not proof of reading** |
+| `verify` | Structural validity plus "not ahead of the library" | none (read-only) |
+
+```bash
+python3 scripts/watermark.py --root <workspace> --meta-dir <dir> snapshot
+python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check --watermark ~/.workbuddy/brain-watermark/<agent>.json
+```
+
+| Exit code | Meaning | Required action |
+| --- | --- | --- |
+| 0 | Watermark aligned with the library | Nothing; continue the task |
+| 1 | Changes detected | Learn only the listed deltas (layer C), then `advance` |
+| 2 | Watermark missing or structurally invalid | New device: `onboard`. Existing device: repair before use |
+| 3 | Watermark **ahead** of the library | Stop. Forged watermark or rolled-back library — security event, escalate |
+| 4 | Far behind: more than one minor version, or three or more decisions | Forced catch-up this cycle, not a routine delta |
+| 5 | Onboarding proof rejected | Re-read the current entry guide, recompute its fingerprint, retry |
+
+Two properties matter more than the code itself:
+
+- **The check is read-only.** `snapshot`, `check`, and `verify` never write; they are safe to run in loops, in gates, and on a shared machine.
+- **The library is never written.** All six subcommands write only the individual-side watermark file. This keeps the invariants of section 5 intact and avoids single-writer conflicts.
+
+### 5.2 Proof of onboarding
+
+A reset command that simply takes the current snapshot creates a back door: a brand-new device runs one command, reads nothing, and is "in sync". So first connection needs one extra step.
+
+1. The agent reads the entry guide in full (layer A).
+2. It computes the guide's SHA-256 prefix (`shasum -a 256 <guide> | cut -c1-16`) and passes it to `onboard`.
+3. `onboard` recomputes the fingerprint from the authoritative mirror and compares. Mismatch → exit code 5, no watermark is created.
+
+What this proves, and what it does not: it proves the agent's reading corresponded to the **current** version of the guide — not an old copy, not a hallucinated summary. It does not prove comprehension. That is enough, because the failure mode worth blocking is not "read badly" but "never read at all". Comprehension is checked separately, by asking the agent to restate the file index or cite a decision ID (section 4, missed-update rate).
+
+`init` stays available for maintainer resets (corrupted file, wiped machine re-provisioning). It prints a warning every time. When a watermark lacks a `guide{version, sha16, bytes}` block, treat it as unproven rather than as current.
+
 ## 6. Anti-patterns
 
 - No daily or weekly full re-reads of all meta documents.
@@ -81,3 +125,6 @@ Relation to the layered cadence: layers A/B/D/E run as before; **layer C is driv
 - No treating a baseline mismatch as a normal update to skip — that is a security event.
 - No writing per-agent watermarks into the shared library — individual state belongs on the individual side.
 - No re-deriving sync state from scratch every connection — compare your own watermark instead.
+- No creating a first watermark with a reset command — that is zero-read self-certification; use the reading-proof path.
+- No eyeballing "looks up to date" when the check returns 4 — far behind means forced catch-up, not a routine delta.
+- No continuing the task when the check returns 3 — a watermark ahead of the library is a security event.

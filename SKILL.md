@@ -2,8 +2,8 @@
 name: agent-super-brain
 description: 用于搭建、接入、维护多 Agent 共享的外置知识库（外置大脑），提供五份元规范模板、时间主线加多维标签的命名规范、可溯源写入、幂等并发、新设备接入清单、自检门禁与五阶段更新循环。当需要让多个 Agent 共享背景知识、统一口径与写入规范、检查知识库结构，或建立更新后自检与测试闭环时，应使用此技能。
 agent_created: true
-version: v1.2.0
-released: 2026-12-01
+version: v1.3.0
+released: 2026-12-02
 ---
 
 # 共享外置大脑搭建与维护
@@ -104,6 +104,19 @@ python3 scripts/cycle.py --root <workspace> close --note "闭环说明"
 
 共享库更新后，Agent 不应反复全量重读。读取 `references/sync-and-versioning.md` 获取分层同步频率（接入必读 / 任务按需 / 变更触发 / 周期兜底 / 重大更新强制）与四级变化信号（命中即停）。
 
+「我同步过」要能被验证，不能只靠 Agent 自述。用 `scripts/watermark.py` 把水位变成可判定的退出码：
+
+```bash
+# 新设备首次接入：先读完 00 操作指南，再提交其指纹作为已读证明
+python3 scripts/watermark.py --root <workspace> --meta-dir <dir> onboard \
+  --agent <name> --read-guide $(shasum -a 256 <dir>/00-*.md | cut -c1-16)
+
+# 之后每次接入：比对水位，按退出码决定学什么
+python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
+```
+
+退出码：`0` 一致 / `1` 有变化（学增量后 `advance`）/ `2` 缺失或非法 / `3` 超前（伪造或库回滚，安全事件）/ `4` 超限落后（强制补学）/ `5` 接入证明不成立。`init` 仅用于维护者重置，**不构成已读证明**。
+
 对外发布新版本时，读取 `references/versioning.md` 与根目录 `CHANGELOG.md`：按 `vMAJOR.MINOR.PATCH` 判定版本、补齐 CHANGELOG 六字段、更新 frontmatter 版本锚点、追加时间表（历史不覆盖）。内部私有信息永不进入对外版本。
 
 ## 资源
@@ -113,10 +126,11 @@ python3 scripts/cycle.py --root <workspace> close --note "闭环说明"
 - `references/naming-and-trace.md`：命名、元数据、溯源与并发纪律；
 - `references/update-cycle.md`：五阶段循环、门禁与脚本用法；
 - `references/release-checklist.md`：脱敏与发布检查清单；
-- `references/sync-and-versioning.md`：Agent 同步学习分层频率与变化信号（通用版）；
+- `references/sync-and-versioning.md`：Agent 同步学习分层频率、水位与变化信号（通用版）；
 - `references/versioning.md`：对外版本边界、语义化版本与发布工作流；
 - `CHANGELOG.md`：版本变更记录与更新时间表；
 - `scripts/selfcheck.py`：结构、命名、元数据、敏感信息与硬编码路径检查；
 - `scripts/verify_baseline.py`：元规范指纹与字节数一致性校验；
 - `scripts/cycle.py`：五阶段循环状态机与闭环门禁；
+- `scripts/watermark.py`：同步水位的可验证实现（六子命令、六档退出码、接入证明）；
 - `assets/`：元数据头、决策台账行、变更日志行、基线行模板。
