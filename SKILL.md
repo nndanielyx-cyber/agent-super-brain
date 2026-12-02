@@ -2,7 +2,7 @@
 name: agent-super-brain
 description: 用于搭建、接入、维护多 Agent 共享的外置知识库（外置大脑），提供五份元规范模板、时间主线加多维标签的命名规范、可溯源写入、幂等并发、新设备接入清单、自检门禁与五阶段更新循环。当需要让多个 Agent 共享背景知识、统一口径与写入规范、检查知识库结构，或建立更新后自检与测试闭环时，应使用此技能。
 agent_created: true
-version: v1.4.0
+version: v1.5.0
 released: 2026-12-02
 ---
 
@@ -128,9 +128,12 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
 - `references/release-checklist.md`：脱敏与发布检查清单；
 - `references/sync-and-versioning.md`：Agent 同步学习分层频率、水位与变化信号（通用版）；
 - `references/versioning.md`：对外版本边界、语义化版本与发布工作流；
+- `references/multi-device-delivery.md`：多设备协同——另一台机器如何把手上的工作投进共享库（分片 → 投递 → 合并 → 回执），含行级指纹算法与设备侧标准动作；
 - `CHANGELOG.md`：版本变更记录与更新时间表；
 - `scripts/selfcheck.py`：结构、命名、元数据、敏感信息、硬编码路径检查，以及口径漂移检查（脚本清单、版本锚点与当前版本声明必须与文档一致）；
 - `scripts/verify_baseline.py`：元规范指纹与字节数一致性校验；
 - `scripts/cycle.py`：五阶段循环状态机与闭环门禁；
 - `scripts/watermark.py`：同步水位的可验证实现（六子命令、六档退出码、接入证明）；
+- `scripts/deliver_shard.py`：把本机分片转成交付层投递条目（唯一命名 + 指纹清单 + 投递记录）；
+- `scripts/merge_shards.py`：跨设备合并器（幂等、只追加、冲突显式、可回放、可审计、非法拒收），默认只预演；
 - `assets/`：元数据头、决策台账行、变更日志行、基线行模板。
