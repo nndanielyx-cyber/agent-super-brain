@@ -38,7 +38,7 @@ import re
 import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_LEDGER = os.path.join(BASE, "entries", "20261201-超级大脑-幂等台账-台账.md")
+DEFAULT_LEDGER = os.path.join(BASE, "entries", "shared-ledger.md")
 
 COLUMNS = ["行号", "时间戳", "批次号", "去重键", "内容指纹", "动作", "目标", "TASK-ID",
            "执行者", "状态", "结果条目ID", "完成时间", "规则版本", "备注"]

@@ -70,6 +70,8 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
 | `references/update-cycle.md` | 五阶段循环、门禁与脚本用法 |
 | `references/release-checklist.md` | 脱敏与发布检查清单 |
 | `references/sync-and-versioning.md` | Agent 同步学习分层频率、水位机制与接入证明 |
+| `references/skill-package-distribution.md` | 技能包分发渠道安全：提示词注入宿主、批准面扩大、无 schema 校验的处置边界 |
+| `references/illegal-state-ruling.md` | 规范效力层级、非法状态整批拒收、五时点追平含 T5 即时追平 |
 | `references/versioning.md` | 对外版本边界、语义化版本与发布工作流 |
 | `references/multi-device-delivery.md` | 多设备协同：另一台机器如何投递分片 |
 | `CHANGELOG.md` | 版本变更记录与更新时间表 |

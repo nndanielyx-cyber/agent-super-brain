@@ -13,6 +13,22 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v2.1.0] - 2026-12-03
+
+- **Type**: MINOR (backward-compatible additions; no template or directory format changed)
+- **Changes**:
+  - Added `references/skill-package-distribution.md`: a skill package is a prompt-injection host, not a passive document. Installing it imports external instructions, widens the approval surface from one tool call to knowledge and documents, and most packages declare no schema. Default position: classify as distribution mirror or reference source, never an arbitration basis; ship method and fictional examples only, never an installable package entity; if a package must be introduced, register it, write down the approval surface and validation boundary, and obtain the library owner's authorization. Detection-layer controls only, not technical isolation.
+  - Added `references/illegal-state-ruling.md`: a five-tier normative authority order (live owner instruction > fact baseline > registered authoritative source within its declared domain > reference source > unregistered); illegal-state verdicts including whole-batch refusal with zero rows written; and five catch-up moments T1–T5, where T5 means closing a gap noticed at any moment in the same turn, targeting the library's current state rather than any peer machine's state.
+  - `SKILL.md`: version anchor moved to v2.1.0; added optional step 11 (skill-package distribution and ruling boundaries); resource list extended with the two new references.
+  - `README.md`: resource table extended with the two new references.
+  - Fixed a de-identification leak in `scripts/merge_shards.py`: the default ledger path was a real internal entry name; it is now a neutral placeholder. No behaviour change — callers pass `--ledger` explicitly.
+- **Impact**: No breaking change. Existing libraries, templates, and scripts keep working. Teams that install external skill packages now have an explicit review checklist and a written authority order for illegal states.
+- **Migration**: None required. Optional: review any existing external skill packages against the new checklist, and record the approval surface where one was never written down.
+- **Scope boundary**: Method, templates, and fictional examples only. No real identity, library ID, path, credential, project, decision ID, or private convention.
+- **Artifacts**: `agent-super-brain-v2.1.0.zip`
+
+---
+
 ## [v2.0.0] - 2026-12-03
 
 - **Type**: MAJOR (breaking change to the external-object workflow)
