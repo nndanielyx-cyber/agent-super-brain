@@ -13,6 +13,16 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v2.2.1] - 2026-12-04
+
+- **Type**: PATCH (backward-compatible correctness fixes; no template, directory, or advertised feature-surface change)
+- **Changes**:
+  - `scripts/deliver_shard.py`: repeat-batch guard — redelivering the same batch with unchanged content stays idempotent (recovery case), but changed fingerprints or dedup keys are refused with exit code 3 and a prompt to use a new batch number. Previously the same batch number silently overwrote the local delivery record, hiding drift from what was already uploaded.
+  - `scripts/merge_shards.py`: added an exclusive file lock (`fcntl.flock`) around the whole ledger read-modify-write-receipt path. Two concurrent mergers previously computed the same next line id and both wrote `W-001`; serialization keeps line ids unique. The shared store has no compare-and-swap, so the local merger supplies the guarantee.
+  - `scripts/merge_shards.py`: added `repair_pending_receipts()` — when a merge reached the ledger but the receipt write failed, the delivery record stayed unmerged and a replay wrote no rows (idempotent skip), leaving the state permanently inconsistent. The repair maps ledger rows back by fingerprint (or dedup key), writes the missing receipt, marks the record merged, and tags `receipt_repaired`. Conflict-pending and resolved records are excluded so their intentionally-unmerged state is preserved. Repair runs only under `--apply`; dry runs remain read-only.
+- **Impact**: None for normal single-process flows. Exit code 3 is newly used for changed-content redelivery; existing 0/1/2 semantics are unchanged.
+- **Migration**: None. Optional: run the merger with `--receipt` on an existing manifest to heal any historic "merged in ledger but receipt missing" entries.
+
 ## [v2.2.0] - 2026-12-04
 
 - **Type**: MINOR (backward-compatible additions: one new hidden reference, one new script, one new data seed; no template or directory format changed)

@@ -149,6 +149,21 @@ def main():
             records = json.load(open(records_path, encoding="utf-8"))
         except Exception:
             records = []
+    # Repeat-batch guard: redelivering the same batch is allowed (idempotent
+    # recovery), but changed content must be rejected explicitly — otherwise a
+    # changed batch reusing an old number silently overwrites the local record
+    # and drifts from what was already uploaded to the delivery layer.
+    prior = next((r for r in records if r.get("entry") == fname), None)
+    if prior:
+        old_fps = set(prior.get("fingerprints") or [])
+        new_fps = {c[4].strip("`") for _, c in rows}
+        old_keys = set(prior.get("dedup_keys") or [])
+        new_keys = {c[3].strip("`") for _, c in rows}
+        if old_fps != new_fps or old_keys != new_keys:
+            print(f"[refuse] batch {batch} already delivered with different content.")
+            print(f"         fingerprints {sorted(old_fps)} -> {sorted(new_fps)}")
+            print("         Use a new batch number; redelivery is only allowed when content is unchanged.")
+            return 3
     records = [r for r in records if r.get("entry") != fname]
     records.append({
         "entry": fname,

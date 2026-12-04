@@ -32,6 +32,7 @@ Delivery layer
 
 import argparse
 import datetime
+import fcntl
 import json
 import os
 import re
@@ -137,6 +138,22 @@ def last_line_no(rows):
 
 
 def merge(shard_paths, ledger_path, device, batch, apply_changes, receipt=False, records_path=None):
+    """Concurrency-safe wrapper: serialize read-modify-write-receipt on the ledger.
+
+    Without a lock, two processes read the same next_no and both write the same
+    line id. The shared store has no CAS, so the local merger must lock.
+    """
+    lock_fh = open(ledger_path, "a+", encoding="utf-8")
+    try:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
+        return _merge_locked(shard_paths, ledger_path, device, batch,
+                             apply_changes, receipt, records_path)
+    finally:
+        fcntl.flock(lock_fh.fileno(), fcntl.LOCK_UN)
+        lock_fh.close()
+
+
+def _merge_locked(shard_paths, ledger_path, device, batch, apply_changes, receipt=False, records_path=None):
     ledger_text = read(ledger_path)
     ledger_rows = parse_table(ledger_text)
     ledger_keys = {}
@@ -241,6 +258,12 @@ def merge(shard_paths, ledger_path, device, batch, apply_changes, receipt=False,
         report["receipts"] = write_receipts(shard_meta, batch, stamp, records_path,
                                             conflict_note=note)
         report["conflict_receipt"] = True
+    # Receipt repair: heal the "ledger has the row but the record is still not
+    # marked merged" state (typically a receipt write failed after the append).
+    # Only under --apply; dry runs must stay read-only.
+    if receipt and apply_changes:
+        report["receipt_repair"] = repair_pending_receipts(ledger_path, ledger_rows,
+                                                           records_path)
     return report
 
 
@@ -273,6 +296,57 @@ def verify_fingerprint_manifest(text, rows):
         if want[0] != c[4].strip("`") or want[1] != c[3].strip("`"):
             problems.append(f"行 {c[0]} 指纹与清单不符（清单 {want[1]}/{want[0]}）")
     return problems
+
+
+def repair_pending_receipts(ledger_path, ledger_rows, records_path):
+    """Heal entries whose rows are in the ledger but whose receipts/records are
+    still marked unmerged. Map ledger rows back by fingerprint (or dedup key),
+    write the missing receipt and mark the record merged. No records path = skip.
+    """
+    if not records_path or not os.path.exists(records_path):
+        return 0
+    try:
+        records = json.load(open(records_path, encoding="utf-8"))
+    except Exception:
+        return 0
+    fp_to_no, key_to_no = {}, {}
+    for _, cells in ledger_rows:
+        n = int(cells[0].split("-")[1]) if cells[0].startswith("W-") else 0
+        fp_to_no.setdefault(cells[4].strip("`"), []).append(n)
+        key_to_no.setdefault(cells[3].strip("`"), []).append(n)
+    repaired = 0
+    stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    for r in records:
+        if r.get("merged"):
+            continue
+        # A conflict-pending or resolved record is intentionally unmerged; the
+        # same fingerprint in the ledger belongs to the other side, not to this
+        # entry. Never "repair" it into merged.
+        if r.get("conflict_receipted") or r.get("resolved"):
+            continue
+        fps = r.get("fingerprints") or []
+        keys = r.get("dedup_keys") or []
+        nums = ([n for fp in fps for n in fp_to_no.get(fp, [])] if fps
+                else [n for k in keys for n in key_to_no.get(k, [])])
+        if not nums:
+            continue
+        shard = os.path.join(os.path.dirname(records_path), r["entry"])
+        if not os.path.exists(shard):
+            continue
+        if "幂等合并回执" in read(shard):
+            r["merged"] = True
+            continue
+        sm = [(shard, r.get("device", "unknown"), min(nums), max(nums))]
+        write_receipts(sm, r.get("batch", "unknown"), stamp, None)
+        r["merged"] = True
+        r["merged_batch"] = r.get("batch")
+        r["merged_at"] = stamp
+        r["receipt_repaired"] = True
+        repaired += 1
+    if repaired:
+        with open(records_path, "w", encoding="utf-8") as f:
+            json.dump(records, f, ensure_ascii=False, indent=2)
+    return repaired
 
 
 def write_receipts(shard_meta, batch, stamp, records_path, conflict_note=None):
