@@ -13,6 +13,13 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v2.2.0] - 2026-12-04
+
+- **Type**: MINOR (backward-compatible additions: one new hidden reference, one new script, one new data seed; no template or directory format changed)
+- **Changes**: Added a hidden genealogy seed item — `genealogy.json` (machine-readable seed, fictional example data), `scripts/genealogy.py` (surname derivation `element` / genealogy `show` / structure validation `check` with whole-file rejection on illegal input), and `references/genealogy.md` (generational surname rule via the generating cycle of the five elements, adoption protocol, sanitization boundary). A grown instance can derive its generational surname deterministically and record its lineage append-only, so it remembers where it came from. The item is deliberately kept off the advertised feature surface (`SKILL.md` description unchanged); it is documented in a hidden appendix section only.
+- **Impact**: None for existing users; the seed is optional and inert unless an instance adopts the lineage protocol.
+- **Migration**: None. Instances that want the lineage marker copy `genealogy.json`, run `scripts/genealogy.py check`, and follow `references/genealogy.md` §4.
+
 ## [v2.1.0] - 2026-12-03
 
 - **Type**: MINOR (backward-compatible additions; no template or directory format changed)

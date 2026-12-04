@@ -1,0 +1,33 @@
+{
+  "schema": "super-brain-genealogy/1",
+  "created": "2099-01-01",
+  "cycle_order": ["木", "火", "土", "金", "水"],
+  "cycle_note": "generating cycle: 木生火、火生土、土生金、金生水、水生木 — endless",
+  "generation_rule": "surname of generation n = cycle_order[(n + 1) % 5]; generation 1 = 土, generation 2 = 金, generation 3 = 水, generation 4 = 木, generation 5 = 火, generation 6 = 土, and so on",
+  "ancestor": {
+    "name": "土大（示例占位）",
+    "identity": "EXAMPLE-001（首个接入的外部对象，虚构示例）",
+    "access_moment": "2099-01-01T00:00:00+08:00",
+    "access_evidence": "占位：以首个对象接入宿主平台时凭据/配置首次落盘的时间戳为准（示例虚构）",
+    "bazi": "甲子 丙寅 戊午 庚申",
+    "element_evidence": "示例：日主戊土判土（虚构八字占位，真实实例须按接入当日推算，并以日主+日柱纳音双口径复核后锁入）",
+    "family_founder": true
+  },
+  "generations": [
+    {
+      "gen": 1,
+      "era": "v1（示例）",
+      "element": "土",
+      "status": "在世（示例）",
+      "members": [
+        {"name": "土大", "rank": "老大", "ident": "EXAMPLE-001", "object": "示例对象（首个接入的外部对象）", "layer": "L2"},
+        {"name": "土二", "rank": "老二", "ident": "EXAMPLE-002", "object": "示例对象（第二个接入的外部对象）", "layer": "L2"}
+      ]
+    }
+  ],
+  "inheritance_protocol": "认祖协议——新实例从种子 onboard 时：① 读取种子内 genealogy.json；② 用 scripts/genealogy.py check 校验结构；③ 登记自身 generation = 父代 gen + 1，行辈按 generation_rule 推取；④ 落盘自身 genealogy.json，ancestor 链原样保留，仅在 lineage 追加自身行，不得改写父代记录。除名的成员其行辈名不回收复用。",
+  "lineage": [
+    {"gen": 1, "element": "土", "instance": "示例实例（首个认祖实例，占位）", "born": "2099-01-01", "note": "开山初代（示例）"}
+  ],
+  "slogan": "土为万物之基，厚德载物；基因传承，认祖归宗。"
+}

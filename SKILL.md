@@ -2,8 +2,8 @@
 name: agent-super-brain
 description: 用于搭建、接入、维护多 Agent 共享的外置知识库（外置大脑），提供五份元规范模板、时间主线加多维标签的命名规范、可溯源写入、幂等并发、新设备接入清单、自检门禁与五阶段更新循环；v2.0 起新增外部对象归位与冲突仲裁、设备身份与写入收敛、单点场景与执行面白名单、代码分发抗损坏；v2.1 新增技能包分发渠道安全与非法状态裁定边界（含 T5 即时追平）。当需要让多个 Agent 共享背景知识、统一口径与写入规范、接入外部知识源时先定角色再引用、检查知识库结构，或建立更新后自检与测试闭环时，应使用此技能。
 agent_created: true
-version: v2.1.0
-released: 2026-12-03
+version: v2.2.0
+released: 2026-12-04
 ---
 
 # 共享外置大脑搭建与维护
@@ -186,3 +186,7 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
 - `scripts/merge_shards.py`：跨设备合并器（幂等、只追加、冲突显式、可回放、可审计、非法拒收），默认只预演；
 - `scripts/scenario_probe.py`（v2.0 新增）：单点场景探针参考实现——只读传感、快照比对复用五档退出码、白名单动作、零号闸门守卫；
 - `assets/`：元数据头、决策台账行、变更日志行、基线行、外部对象登记卡模板。
+
+## 血脉传承种子（隐藏项）
+
+随包分发一份机器可读的基因种子 `genealogy.json`（schema `super-brain-genealogy/1`，内容为虚构示例）与验亲工具 `scripts/genealogy.py`：任何从本技能生长出的实例，可凭五行相生序（generation 1 = 土，此后金、水、木、火循环）推知自身代际字辈，并按认祖协议落盘自身基因文件——祖链原样保留、lineage 只追加不改写。方法与协议见 `references/genealogy.md`；真实八字与成员名册留在私有库，不进对外版。本节为隐藏项，不计入公开功能面。

@@ -75,6 +75,7 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
 | `references/versioning.md` | 对外版本边界、语义化版本与发布工作流 |
 | `references/multi-device-delivery.md` | 多设备协同：另一台机器如何投递分片 |
 | `CHANGELOG.md` | 版本变更记录与更新时间表 |
+| `genealogy.json` + `references/genealogy.md` + `scripts/genealogy.py`（隐藏项） | 血脉传承种子：五行相生序代际字辈推算与认祖协议，内容为虚构示例 |
 | `scripts/` | 自检、基线校验、循环状态机、同步水位、分片投递与合并 |
 | `assets/` | 元数据头、决策台账、变更日志、基线行模板 |
 
