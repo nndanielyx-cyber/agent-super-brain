@@ -13,6 +13,15 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v2.2.2] - 2026-12-05
+
+- **Type**: PATCH (brand naming only; no behavior, structure, or template change)
+- **Changes**:
+  - Public English brand name **BrainHub** is now shown in the skill's `description` and document title, and in `README.md`'s opening line. Brain = thinking and learning; Hub = the central hub that multiple Agents share.
+  - The technical identifier `name: agent-super-brain` is intentionally unchanged — changing it would break skill loading.
+- **Impact**: None for behavior or existing installations. This is a naming/clarity release; no workflows, scripts, templates, or exit codes changed.
+- **Migration**: None.
+
 ## [v2.2.1] - 2026-12-04
 
 - **Type**: PATCH (backward-compatible correctness fixes; no template, directory, or advertised feature-surface change)
