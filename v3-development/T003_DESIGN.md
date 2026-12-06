@@ -1,7 +1,7 @@
-# T003_DESIGN — 调度运行时任务路由设计（v0.1）
+# T003_DESIGN — 调度运行时任务路由设计（v0.2）
 
-> 来源：架构 Agent 设计稿（HANDOFF_LOG H-003），2026-12-07 登记。
-> **状态：待库主确认**。确认前不得实施，契约（IC-001 / IC-002 v0.2）冻结后方可开工。
+> 来源：架构 Agent 设计稿（HANDOFF_LOG H-003）；v0.2 修订并入 H-006 五项修订要求（2026-12-07，执行 Agent）。
+> **状态：待库主确认**。确认前不得实施，契约（IC-001 / IC-002 v0.3）冻结后方可开工。
 
 ## 1. 目标
 
@@ -25,11 +25,17 @@
 | 模块 | 职责 |
 | --- | --- |
 | Task Parser | 解析任务输入 |
-| Identity Registry | 读取身份台账（最新有效记录） |
+| Identity Registry | 读取身份台账（按契约判定算法取最新有效记录） |
 | Route Resolver | 计算任务路由 |
 | Constraint Validator | 验证身份与任务约束 |
 | Dispatch Manager | 生成派发记录 |
 | Receipt Manager | 接收并记录回执 |
+
+**数据源（唯一事实源）**：身份记录与路由规则的唯一权威存储为库内身份台账单一登记簿；六模块仅经 Identity Registry 按统一协议读取，运行时只读台账、按协议追加回执，不得自建第二套可独立生效的身份或路由事实源（详见 IC-001 §1）。
+
+**最新有效记录判定**：按 IC-001 §3 确定性算法执行——过滤未生效与被拒收批次、处理 retired/blocked、按 `effective_at` → `sequence` → `batch_id` 降序取首行；无法唯一确定时 fail closed（`E-AMBIGUOUS-RECORD`），不得猜测。
+
+**指纹校验**：台账行指纹按 IC-001 §5 规范化规则（`sha256-v1`）写入与校验；不一致或算法标识缺失时整批原子拒收。
 
 路由决策本地确定性执行，不在 M1 调用大模型推理；复杂推理交给已登记的 AI 身份。
 
@@ -43,7 +49,7 @@
 | implementation | execute | 执行 Agent |
 | code_review | review | 架构 Agent |
 | testing | test | 执行 Agent |
-| acceptance | accept | 库主 |
+| acceptance | accept | **人工确认节点（库主本人，非 AI 身份，不参与路由派发）** |
 
 以上为示意映射，正式映射以身份台账登记为准。
 
@@ -60,14 +66,22 @@
 
 库主发起 → 执行 Agent 执行（结果 + 测试证据）→ 架构 Agent 独立审查（接口符合性、测试证据、交付质量）→ 库主最终验收。M1 通过标准是完整走通闭环，而非仅能把任务派出去。
 
-## 6. M1 实现边界
+## 6. 路由失败、重试与历史回放
+
+| 情形 | 处理 |
+| --- | --- |
+| 路由失败 | 按 IC-001 §4 稳定错误码落账（`E-NO-RULE` / `E-IDENTITY-UNKNOWN` / `E-IDENTITY-RETIRED` / `E-IDENTITY-BLOCKED` / `E-CAPABILITY-MISMATCH` / `E-CONSTRAINT-CONFLICT` / `E-LEDGER-VERSION-CHANGED` / `E-AMBIGUOUS-RECORD`），任务进入 `blocked` 并记录原因 |
+| 重试 | 经库主批准后重试；每次重试分配新 `attempt_id`（`A-1`、`A-2`…递增），失败历史保留不覆盖 |
+| 历史回放 | 回放必须使用当时的任务输入快照、身份台账版本、路由规则 `rule_version` 与决策结果，输出可比较证据；不得以当前规则覆盖或重新解释历史决策依据 |
+
+## 7. M1 实现边界
 
 | 项目 | M1 |
 | --- | --- |
 | 本地路由引擎 / 身份台账读取 / 任务类型匹配 / 能力检查 / 状态检查 / 派发记录 / 回执机制 / 路由历史回放 | 必须 |
 | 多 Agent 自主组队 / 跨平台自动调度 / 自动模型择优 / 复杂智能仲裁 | 暂缓 |
 
-## 7. 扩展性要求
+## 8. 扩展性要求
 
 - 调度接口不得把执行者限定为某一种 AI；
 - 身份 ID 不得与具体模型名称绑定；
