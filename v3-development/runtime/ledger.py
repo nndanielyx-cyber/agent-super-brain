@@ -13,8 +13,9 @@
 
 import json
 import os
+import threading
 
-from fingerprint import compute_fingerprint, verify_fingerprint, nfc
+from fingerprint import compute_fingerprint, verify_fingerprint, nfc, nfc_deep
 
 RECORD_TYPES = ("identity", "identity_state", "route_rule")
 STATES = ("idle", "working", "blocked", "retired")
@@ -36,6 +37,22 @@ def _pairs_hook(pairs):
             raise LedgerError("E-BATCH-REJECTED", "duplicate key after NFC: %r" % k2)
         out[k2] = v
     return out
+
+
+def _nfc_key_check(obj, where=""):
+    """程序化 dict 入参的 NFC 键检查：规范化后键冲突 → 整批拒收（与载入路径同口径）。"""
+    if isinstance(obj, dict):
+        seen = set()
+        for k, v in obj.items():
+            k2 = nfc(k)
+            if k2 in seen:
+                raise LedgerError("E-BATCH-REJECTED",
+                                  "duplicate key after NFC at %s: %r" % (where, k2))
+            seen.add(k2)
+            _nfc_key_check(v, where + "." + k2)
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            _nfc_key_check(v, where + "[%d]" % i)
 
 
 def _check_finite(obj, where=""):
@@ -115,6 +132,7 @@ def validate_row(row):
             raise LedgerError("E-BATCH-REJECTED", "capabilities must be [] on non-identity rows")
 
     _check_finite(rule_content, "rule_content")
+    _nfc_key_check(rule_content, "rule_content")        # 程序化 dict 键 NFC 冲突检测（补强 2）
 
     source_task_id = row.get("source_task_id")
     if source_task_id is None:
@@ -146,11 +164,15 @@ def _payload_of(rows):
 class IdentityLedger:
     def __init__(self, path):
         self.path = path
+        self.rejected_path = path + ".rejected.jsonl"   # 拒收批次持久化日志（R-005）
+        self.lock = threading.RLock()                   # 提交原子性共用锁（补强 1）
         self.batches = []       # 已提交批次（append-only）
-        self.rejected = []      # 拒收批次留痕
+        self.rejected = []      # 拒收批次留痕（内存 + 磁盘双写）
         self._rows = []         # 有效记录集合（只含通过校验的行）
         if os.path.exists(path):
             self._load(path)
+        if os.path.exists(self.rejected_path):
+            self._load_rejected(self.rejected_path)
 
     # ---------- 载入 ----------
     def _load(self, path):
@@ -182,7 +204,11 @@ class IdentityLedger:
 
     # ---------- 写入（整批原子） ----------
     def append_batch(self, rows, batch_id, committed_at):
-        """返回 "committed" | "idempotent"；失败抛 LedgerError，台账零变更。"""
+        """返回 "committed" | "idempotent"；失败抛 LedgerError，台账零变更。持锁执行。"""
+        with self.lock:
+            return self._append_batch_locked(rows, batch_id, committed_at)
+
+    def _append_batch_locked(self, rows, batch_id, committed_at):
         normalized = []
         for r in rows:
             r2 = dict(r)
@@ -211,6 +237,15 @@ class IdentityLedger:
     def _reject(self, batch_id, reason, rows):
         entry = {"batch_id": batch_id, "reason": reason, "rows": rows}
         self.rejected.append(entry)
+        with open(self.rejected_path, "a", encoding="utf-8") as f:   # 持久化（R-005）
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    def _load_rejected(self, path):
+        with open(path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    self.rejected.append(json.loads(line))
 
     # ---------- 读取（有效记录集合） ----------
     def valid_rows(self):

@@ -31,13 +31,13 @@ def nfc(s):
 
 
 def nfc_deep(obj):
-    """对结构内全部字符串做 NFC（进入 JCS 之前的预处理）。"""
+    """对结构内全部字符串（含对象键）做 NFC（进入 JCS 之前的预处理）。"""
     if isinstance(obj, str):
         return nfc(obj)
     if isinstance(obj, list):
         return [nfc_deep(v) for v in obj]
     if isinstance(obj, dict):
-        return {k: nfc_deep(v) for k, v in obj.items()}
+        return {nfc(k): nfc_deep(v) for k, v in obj.items()}   # 键也规范化（H-025 补强 2）
     return obj
 
 

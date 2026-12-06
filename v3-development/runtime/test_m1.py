@@ -375,6 +375,15 @@ class TestSnapshotBinding(Base):
         self.assertEqual(result["outcome"], "blocked")
         self.assertEqual(result["error_code"], "E-SNAPSHOT-UNSTABLE")
         self.assertGreaterEqual(counter["n"], 4)   # 初次 + 3 次重试全部失效
+        # R-001：重试耗尽也必须落账——失败证据记录（不伪造稳定快照）
+        recs = self.dispatch.by_task("T-12")
+        self.assertEqual(len(recs), 1)
+        rec = recs[0]
+        self.assertEqual(rec["error_code"], "E-SNAPSHOT-UNSTABLE")
+        self.assertFalse(rec["snapshot_valid"])            # 显式标记：不可回放
+        self.assertIsNone(rec["replay_snapshot"])          # 不伪造稳定快照
+        self.assertGreaterEqual(len(rec["unstable_evidence"]["attempts"]), 4)
+        self.assertIn("partial_decision_inputs", rec["unstable_evidence"]["attempts"][0])
 
 
 # ============================================================
@@ -481,6 +490,158 @@ class TestTaskParser(Base):
         with self.assertRaises(ValueError):
             parse_task({"task_id": "T-42", "task_type": "testing", "stage": "nope"})
 
+
+
+
+# ============================================================
+# 8. H-025 修订项：JCS 标准向量 / 拒收持久化 / 回放完整性 / 原子性 / NFC 键
+# ============================================================
+class TestH025Fixes(Base):
+    # ---- R-004：ECMAScript Number::toString 标准边界向量 ----
+    def test_jcs_es6_number_vectors(self):
+        from jcs import jcs as _jcs
+        vectors = [
+            (1e-6, "0.000001"), (1e-7, "1e-7"),
+            (1e20, "100000000000000000000"), (1e21, "1e+21"),
+            (-0.0, "0"), (0.1, "0.1"), (123.456, "123.456"), (2.0, "2"),
+            (5e-324, "5e-324"), (1.7976931348623157e308, "1.7976931348623157e+308"),
+        ]
+        for val, expect in vectors:
+            self.assertEqual(_jcs(val), expect, "jcs(%r)" % val)
+
+    def test_jcs_non_finite_rejected(self):
+        from jcs import jcs as _jcs, JcsError
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(JcsError):
+                _jcs(bad)
+
+    # ---- R-005：拒收批次持久化 + 重启恢复 ----
+    def test_rejected_persist_across_restart(self):
+        self.seed_std()
+        n0 = len(self.ledger.rejected_batches())
+        with self.assertRaises(LedgerError):
+            self.ledger.append_batch([identity_row("", [], seq=1)], "b-bad", T0)
+        self.assertEqual(len(self.ledger.rejected_batches()), n0 + 1)
+        self.assertTrue(os.path.exists(self.ledger_path + ".rejected.jsonl"))
+        ledger2 = IdentityLedger(self.ledger_path)      # 重启：拒收记录可追溯
+        self.assertEqual(len(ledger2.rejected_batches()), n0 + 1)
+        self.assertEqual(ledger2.valid_rows(), self.ledger.valid_rows())
+
+    def test_rejected_rows_enter_candidate_set_after_restart(self):
+        # 拒收行经留痕进入候选全集（rejected_batch 处置），重启后仍在
+        self.seed_std()
+        r = rule_row("AI-777", "implementation", "execute", seq=50)
+        r["identity_id"] = ""                            # 非法行 → 整批拒收
+        with self.assertRaises(LedgerError):
+            self.ledger.append_batch([r], "b-rej", iso())
+        ledger2 = IdentityLedger(self.ledger_path)
+        registry2 = Registry(ledger2)
+        _, internal = registry2.registry_read_rule(iso(60000), "implementation", "execute")
+        self.assertTrue(any(t["disposition"] == "rejected_batch"
+                            for t in internal["filter_trace"]))
+
+    # ---- 补强 2：程序化入参 NFC 键冲突 → 整批拒收 ----
+    def test_nfc_key_collision_rejected(self):
+        r = rule_row("AI-700", "implementation", "execute", seq=1)
+        r["rule_content"] = {"caf\u00e9": 1, "cafe\u0301": 2}   # NFC 后同名键
+        with self.assertRaises(LedgerError):
+            self.ledger.append_batch([r], "b-nfckey", T0)
+
+    # ---- R-002：回放完整性——篡改状态行内容（排序键不变）→ 检出 ----
+    def test_replay_tampered_state_content_detected(self):
+        self.seed_std()
+        result = route({"task_id": "T-60", "task_type": "implementation", "stage": "execute",
+                        "capabilities": ["implementation"]}, self.registry, as_of_time=iso())
+        self.assertEqual(result["outcome"], "dispatched")
+        snap = result["replay_snapshot"]
+        snap["decision_inputs"]["selected"]["identity_state"]["state"] = "working"  # 篡改状态值
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+
+    def test_replay_tampered_identity_row_detected(self):
+        self.seed_std()
+        result = route({"task_id": "T-61", "task_type": "implementation", "stage": "execute",
+                        "capabilities": ["implementation"]}, self.registry, as_of_time=iso())
+        snap = result["replay_snapshot"]
+        snap["decision_inputs"]["identity_row"]["capabilities"] = ["everything"]    # 篡改能力清单
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+        self.assertIn("identity_row fingerprint invalid", rep["differences"][0])
+
+    def test_replay_tampered_state_candidate_fingerprint_detected(self):
+        self.seed_std()
+        result = route({"task_id": "T-62", "task_type": "implementation", "stage": "execute",
+                        "capabilities": ["implementation"]}, self.registry, as_of_time=iso())
+        snap = result["replay_snapshot"]
+        snap["decision_inputs"]["identity_state_candidates"][0]["state"] = "retired"  # 篡改状态候选
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+
+    # ---- R-003：身份未登记的回放错误码一致 ----
+    def test_replay_identity_unknown_consistent(self):
+        self.ledger.append_batch([state_row("AI-900", "idle", seq=1),
+                                  rule_row("AI-900", "implementation", "execute", seq=2)],
+                                 "b-1", T0)
+        result = route({"task_id": "T-63", "task_type": "implementation", "stage": "execute"},
+                       self.registry, as_of_time=iso())
+        self.assertEqual(result["error_code"], "E-IDENTITY-UNKNOWN")
+        rep = replay(result["replay_snapshot"])
+        self.assertTrue(rep["consistent"], rep["differences"])
+        self.assertEqual(rep["rerun"]["error_code"], "E-IDENTITY-UNKNOWN")   # 不再误判 STATE-UNKNOWN
+
+    # ---- 补强 1：commit_dispatch 临界区原子性 ----
+    def test_commit_dispatch_critical_section(self):
+        self.seed_std()
+        seen = {}
+
+        def hook():
+            seen["version_in_hook"] = self.ledger.ledger_version
+            # 临界区内注入台账写入（同锁重入，串行执行）
+            self.ledger.append_batch([identity_row("AI-99", ["x"], seq=88)], "b-hook", iso())
+
+        resp = self.registry.commit_dispatch(
+            {"task_id": "T-hook", "attempt_id": "A-1", "outcome": "dispatched",
+             "identity_id": "AI-002", "error_code": None, "replay_snapshot": None,
+             "committed_at": iso()},
+            "snap-1", race_hook=hook)
+        self.assertTrue(resp["committed"])
+        self.assertEqual(seen["version_in_hook"], 1)     # 校验通过时版本未变（临界区内完成）
+        self.assertEqual(len(self.dispatch.records), 1)  # 派发记录完整落账
+
+    def test_commit_dispatch_concurrent_workers(self):
+        import threading
+        self.seed_std()
+        outcomes = {"committed": 0, "version_changed": 0}
+
+        def worker(i):
+            try:
+                self.registry.commit_dispatch(
+                    {"task_id": "T-conc-%d" % i, "attempt_id": "A-1", "outcome": "dispatched",
+                     "identity_id": "AI-002", "error_code": None, "replay_snapshot": None,
+                     "committed_at": iso()},
+                    "snap-1")
+                outcomes["committed"] += 1
+            except RegistryError as e:
+                self.assertEqual(e.code, "E-LEDGER-VERSION-CHANGED")
+                outcomes["version_changed"] += 1
+
+        def writer():
+            for j in range(5):
+                self.ledger.append_batch(
+                    [identity_row("AI-9%d" % j, ["x"], seq=50 + j)], "b-w-%d" % j, iso())
+
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(8)]
+        wt = threading.Thread(target=writer)
+        for t in threads + [wt]:
+            t.start()
+        for t in threads + [wt]:
+            t.join()
+        self.assertEqual(outcomes["committed"] + outcomes["version_changed"], 8)
+        self.assertEqual(self.ledger.ledger_version, 6)          # 1 种子 + 5 写入，无撕裂
+        self.assertEqual(len(self.dispatch.records), outcomes["committed"])  # 零部分写入
 
 def main():
     suite = unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])

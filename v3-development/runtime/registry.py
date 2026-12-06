@@ -24,13 +24,21 @@ class RegistryError(Exception):
 
 
 def _sort_key(r):
-    return (r["effective_at"], r["sequence"], r["batch_id"])
+    # 留痕行（被拒收）可能缺字段，容错取值
+    return (r.get("effective_at", ""), r.get("sequence", 0), r.get("batch_id", ""))
 
 
 class Registry:
     def __init__(self, ledger, dispatch_ledger=None):
         self.ledger = ledger
         self.dispatch_ledger = dispatch_ledger
+        # 与台账共用同一把可重入锁：commit_dispatch 的「版本校验 + 派发落账」临界区
+        # 与台账写入互斥，关闭检查与提交之间的并发变化窗口（H-025 补强 1）
+        self._commit_lock = getattr(ledger, "lock", None)
+
+    def _lock(self):
+        import contextlib
+        return self._commit_lock if self._commit_lock is not None else contextlib.nullcontext()
 
     # ---------- 内部 ----------
     def _check_token(self, token):
@@ -199,9 +207,16 @@ class Registry:
         }
         return resp, internal
 
-    def commit_dispatch(self, dispatch_record, snapshot_token):
-        """原子派发提交：令牌与当前台账版本一致才落账；不一致整单拒绝、零部分写入。"""
-        self._check_token(snapshot_token)
-        if self.dispatch_ledger is not None:
-            self.dispatch_ledger.append(dispatch_record)
-        return {"committed": True, "ledger_version": self.ledger.ledger_version}
+    def commit_dispatch(self, dispatch_record, snapshot_token, race_hook=None):
+        """原子派发提交：令牌与当前台账版本一致才落账；不一致整单拒绝、零部分写入。
+
+        校验与落账在台账共用锁的临界区内执行（H-025 补强 1）；
+        race_hook 仅供测试在临界区内注入并发变化，用于验证原子性。
+        """
+        with self._lock():
+            self._check_token(snapshot_token)
+            if race_hook is not None:
+                race_hook()          # 临界区内注入的台账写入与本次提交串行（同一把锁）
+            if self.dispatch_ledger is not None:
+                self.dispatch_ledger.append(dispatch_record)
+            return {"committed": True, "ledger_version": self.ledger.ledger_version}

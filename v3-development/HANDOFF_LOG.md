@@ -433,3 +433,19 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **确认批次提交完整 SHA**：`997def7f32341e4365c688fc515bbe4e999ae5a6`（H-023 库主确认登记：契约 v0.9 冻结 + T-003 批准 M1 + T-005 解锁；推送回执 082086c..997def7）。
 - **M1 实现提交完整 SHA**：`ecd977b625c937bcd7dab0ce4f8e2d57891e6707`（runtime/ 14 文件 +1790 行；推送回执 997def7..ecd977b，SSH over 443）。
 - **复验**：`python3 test_m1.py` 退出码 0（36 例）；`python3 seed_ledger.py` + `python3 scheduler.py demo` → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描 11 文件零命中。
+
+## H-025 | 2026-12-07 | 执行 Agent | M1 修订完成（架构审查 R-001~R-005 + 补强 2 项）
+
+- **审查单来源**：架构 Agent M1 实现审查（暂不通过，需修订）——5 项必须修复（R-001~R-005）+ 2 项补强（commit_dispatch 原子性、NFC 嵌套键）。未改动已冻结契约 v0.9，未擅自升版本。
+- **逐项修复对照**：
+  1. **R-001（router.py）**：快照重试耗尽（`E-SNAPSHOT-UNSTABLE`）不再静默返回——落「失败证据记录」至派发账，显式 `snapshot_valid=false` + `replay_snapshot=null`（不伪造稳定快照），`unstable_evidence.attempts` 逐轮留痕（含局部决策输入 partial_decision_inputs 与失效时台账版本）；决策中途版本失效的每轮局部决策输入经 `VersionChanged(partial)` 携带（rule 候选/轨迹/冲突标记、identity 步骤状态）；commit_dispatch 阶段的版本失效同样进入重试循环并留痕。
+  2. **R-002（replay.py）**：指纹复验扩展到**身份状态候选 + 身份登记副本**（原来仅规则候选）；`_same_row()` 改为规范化载荷**全字段比对**（含 state / capabilities 等决策实质内容），排序键相同、内容被篡改的快照必被检出（新增测试：篡改状态行 `idle→working`、篡改登记行 capabilities、篡改状态候选行 → 全部 fail closed）。
+  3. **R-003（replay.py + router.py）**：身份未登记的回放重跑结论修正为 `E-IDENTITY-UNKNOWN`（不再误判 STATE-UNKNOWN）；快照结构新增 `identity_conflict_check` / `identity_state_conflict_check` 两字段（additive，不破坏冻结契约既有结构），身份/状态查询冲突信息完整进入快照并参与回放判定。
+  4. **R-004（jcs.py）**：数字序列化按 ECMAScript Number::toString 重写——最短往返数字串 + 十进制/指数格式规则（非指数区间 -6 < n ≤ 21）；新增标准边界向量测试：`1e-6→0.000001`、`1e-7→1e-7`、`1e20→100000000000000000000`、`1e21→1e+21`、`-0→0`、`0.1`、`123.456`、`2.0→2`、`5e-324`、`1.7976931348623157e+308`，全部逐字符断言通过；NaN/±Infinity 拒收测试补齐。
+  5. **R-005（ledger.py）**：拒收批次**持久化**至 `<ledger>.rejected.jsonl`（内存 + 磁盘双写），载入时恢复；新增重启恢复测试（拒收记录重启后可追溯、有效行不变）与「拒收行经留痕进入候选全集（rejected_batch 处置）」重启后验证。
+  6. **补强 1（registry.py + ledger.py）**：`commit_dispatch` 的版本校验与派发落账移入与台账共用的 `threading.RLock` 临界区，关闭检查与提交之间的并发变化窗口；新增临界区注入测试（race_hook）与 8 线程并发提交 + 并发台账写入测试（提交/拒绝计数守恒、台账版本无撕裂、派发账零部分写入）。
+  7. **补强 2（fingerprint.py + ledger.py）**：`nfc_deep` 对**对象键**一并 NFC 规范化；程序化 dict 入参增加 NFC 键冲突检测（与文件载入路径同口径），新增 `café`/`cafe\u0301` 键冲突整批拒收测试。
+- **测试证据**：`python3 test_m1.py` 退出码 **0**，**47 例全过**（原 36 例 + H-025 新增 11 例：JCS 向量 ×2、拒收持久化 ×2、回放完整性 ×3、身份未登记回放 ×1、原子性 ×2、NFC 键 ×1）；`python3 seed_ledger.py` + `python3 scheduler.py demo` → `outcome=dispatched identity=AI-002 error=None`（回归通过）。
+- **脱敏扫描**：凭据/密钥正则 11 文件零命中。
+- **未改动**：契约 v0.9 内容、T003_DESIGN v0.7 内容、正式规范 references/；快照新增两字段为 additive，提请架构 Agent 复核确认不构成契约偏离。
+- **待办**：架构 Agent 按本轮问题清单逐项复核 → 通过后进入库主人工验收；Codex T-CODEX-001 独立验证并行推进。

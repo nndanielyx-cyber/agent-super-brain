@@ -3,7 +3,10 @@
 
 - rule_versions 四项版本锁定：任一不是本实现支持的版本 → fail closed（不用当前规则替代）
 - 候选处置标记（rejected_batch 等）取自快照 filter_trace 的固定枚举，不回查当前台账
-- 重新执行：候选过滤 → 排序 → 冲突判定 → 身份状态检查 → 能力约束检查
+- 完整性校验（H-025 R-002）：规则候选、身份状态候选、身份登记副本的指纹全部复验；
+  选中行比对用规范化载荷全字段比对（含 state / capabilities 等决策实质内容）
+- 错误码重跑（H-025 R-003）：身份未登记 → E-IDENTITY-UNKNOWN；身份/状态查询冲突
+  经快照 identity_conflict_check / identity_state_conflict_check 参与重跑
 - 回放输出 = 快照重跑结果 + 快照原文并列；不一致报告差异并 fail closed
 """
 
@@ -70,6 +73,26 @@ def _conflict_ok(effective):
     return True
 
 
+def _verify_candidates(candidates, label, differences):
+    """候选行指纹复验（sha256-v2 重算）；无有效指纹的拒收行跳过。"""
+    bad = False
+    for i, row in enumerate(candidates or []):
+        if row.get("fingerprint") and not verify_fingerprint(row):
+            differences.append("%s candidate %d fingerprint invalid" % (label, i))
+            bad = True
+    return bad
+
+
+def _same_row(a, b):
+    """全字段规范化载荷比对（含 state / capabilities 等决策实质内容，H-025 R-002）。"""
+    if a is None or b is None:
+        return a is b
+    try:
+        return canonical_payload(a) == canonical_payload(b)
+    except Exception:
+        return False
+
+
 def replay(snapshot):
     """返回 {rerun, original_decision, consistent, differences, fail_closed}。"""
     differences = []
@@ -86,11 +109,15 @@ def replay(snapshot):
     di = snapshot["decision_inputs"]
     as_of = snapshot["as_of_time"]
 
-    # 2. 指纹复验（sha256-v2 重算；无有效指纹的拒收行跳过）
-    for i, row in enumerate(di.get("rule_candidates") or []):
-        if row.get("fingerprint") and not verify_fingerprint(row):
-            differences.append("rule candidate %d fingerprint invalid" % i)
-    if differences:
+    # 2. 完整性：全部参与决策的记录指纹复验（规则候选 + 状态候选 + 身份登记副本）
+    bad = _verify_candidates(di.get("rule_candidates"), "rule", differences)
+    bad = _verify_candidates(di.get("identity_state_candidates"), "identity_state", differences) or bad
+    identity_row = di.get("identity_row")
+    if identity_row is not None and identity_row.get("fingerprint") and \
+            not verify_fingerprint(identity_row):
+        differences.append("identity_row fingerprint invalid")
+        bad = True
+    if bad:
         return {"rerun": None, "original_decision": snapshot.get("decision"),
                 "consistent": False, "differences": differences, "fail_closed": True}
 
@@ -106,13 +133,20 @@ def replay(snapshot):
         rerun_error = "E-NO-RULE"
     elif sel_rule is None or not _same_row(rule_top, sel_rule):
         rerun_error = "RULE_MISMATCH"
+    elif identity_row is None:
+        # 身份未登记：重跑结论与原决策必须同为 E-IDENTITY-UNKNOWN（H-025 R-003）
+        rerun_error = "E-IDENTITY-UNKNOWN"
+    elif snapshot.get("identity_conflict_check") == "E-AMBIGUOUS-RECORD":
+        rerun_error = "E-AMBIGUOUS-RECORD"
     else:
         # 4. 重跑身份状态候选
         st_effective, st_trace, st_conflict = _rerun_candidates(
-            di.get("identity_state_candidates") or [], di.get("identity_state_filter_trace"), as_of)
+            di.get("identity_state_candidates") or [],
+            di.get("identity_state_filter_trace"), as_of)
         st_top = st_effective[0] if st_effective else None
         sel_state = (di.get("selected") or {}).get("identity_state")
-        if not st_conflict:
+        if snapshot.get("identity_state_conflict_check") == "E-AMBIGUOUS-RECORD" \
+                or not st_conflict:
             rerun_error = "E-AMBIGUOUS-RECORD"
         elif sel_state is None or st_top is None:
             rerun_error = "E-IDENTITY-STATE-UNKNOWN"
@@ -146,13 +180,6 @@ def replay(snapshot):
         "differences": differences,
         "fail_closed": fail_closed,
     }
-
-
-def _same_row(a, b):
-    if a is None or b is None:
-        return a is b
-    keys = ("effective_at", "sequence", "batch_id", "identity_id", "rule_version")
-    return all(a.get(k) == b.get(k) for k in keys)
 
 
 def _rerun_checks(snapshot, state_row):
