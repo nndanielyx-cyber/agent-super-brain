@@ -1,9 +1,9 @@
 # INTERFACE_CONTRACTS — 模块接口约定
 
 > 纪律：先定接口再开发。实现方按契约实现；实现中发现契约问题，提出变更建议，经架构 Agent 与库主确认后修改本文件，不得单方偏离。
-> **当前版本：v0.8 草案（2026-12-07）**——已并入 H-006 + H-008 + H-013 + H-015 + H-017 + H-019 最终收尾（过滤轨迹固定结构与枚举、候选集保存过滤前全集、NFC 重复键检测时序），**待库主确认后冻结**；冻结前不得作为实现依据。
+> **当前版本：v0.9 草案（2026-12-07）**——已并入 H-006 + H-008 + H-013 + H-015 + H-017 + H-019 + H-021 单点修正（空结果错误码按查询类型区分映射），**待库主确认后冻结**；冻结前不得作为实现依据。
 
-## IC-001 调度运行时 ↔ 身份台账（v0.8 草案，待冻结）
+## IC-001 调度运行时 ↔ 身份台账（v0.9 草案，待冻结）
 
 ### 1. 数据源与读取边界（唯一事实源）
 
@@ -78,7 +78,11 @@ commit_dispatch(dispatch_record, snapshot_token)
 - `registry_read_identity` 返回**身份登记行**（`record_type=identity`），是存在性检查的唯一依据；`null` = 未登记（`E-IDENTITY-UNKNOWN`）。禁止以 `identity_state` 行的存在性替代身份登记判断。
 - `as_of_time`：**查询时间基准**。实时路由传当前时间；历史回放传当时决策时间。一切「未生效过滤」与状态判定均以 `as_of_time` 为准，禁止用当前时间重新解释历史决策。
 - `ledger_version`：台账版本标识，随每次响应返回。
-- `record | rule` 为 `null` 时表示该查询键在 `as_of_time` 无有效记录（对应 `E-NO-RULE` / `E-IDENTITY-UNKNOWN`）。
+- `record | rule | identity_record` 为 `null` 时表示该查询键在 `as_of_time` 无有效结果，**错误码必须按查询类型区分映射**：
+  - `registry_read_rule` 无有效路由规则 → `E-NO-RULE`；
+  - `registry_read_identity` 无身份登记行 → `E-IDENTITY-UNKNOWN`；
+  - `registry_read`（`record_type=identity_state`）无有效身份状态记录 → `E-IDENTITY-STATE-UNKNOWN`；
+  - 以上情况均 **fail closed**，不得以其他历史记录替代。
 
 **快照一致性约束（同一次路由决策）**：由 `snapshot_token` 机制落实（见 §3.1）——同次决策全部读取绑定同一令牌；失效即作废全部结果、从新快照重走完整流程；派发提交原子校验版本；重试上限 3 次，超出 → `E-SNAPSHOT-UNSTABLE`。
 
@@ -158,7 +162,7 @@ commit_dispatch(dispatch_record, snapshot_token)
 - **指纹跨实现测试要求**：`sha256-v2` 规范化须有跨实现一致的测试向量（含嵌套 JSON、数字、Unicode NFC、转义边界），不同语言实现按同一向量必须得到同一指纹；
 - **回放测试要求**：回放必须验证「按快照 `rule_versions` 版本重跑 = 原决策结果」且**仅凭快照候选集可独立重现过滤、排序、冲突判定**（不读当前台账）；构造算法/约束/能力/指纹版本变化场景，验证回放按当时版本执行或 fail closed，不用当前规则替代。
 
-## IC-002 任务单 ↔ 交接记录（v0.8 草案，待冻结）
+## IC-002 任务单 ↔ 交接记录（v0.9 草案，待冻结）
 
 ### 1. 字段约定
 
