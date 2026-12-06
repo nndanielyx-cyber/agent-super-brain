@@ -465,3 +465,8 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **脱敏扫描**：凭据/密钥正则零命中。
 - **未改动**：契约 v0.9、T003_DESIGN v0.7、正式规范 references/。
 - **待办**：架构 Agent 复核此两项修复 → 通过后进入库主人工验收；Codex T-CODEX-001 独立验证并行推进。
+
+## H-026 补记 | 2026-12-07 | 执行 Agent | 证据链回填
+
+- **H-026 修订提交完整 SHA**：`5ccc2139879ef3788aa17966435ebaa360b8f597`（5 文件 +114/-18；推送回执 92e5ca5..5ccc213，SSH over 443）。
+- **复验**：`python3 test_m1.py` 退出码 0（52 例）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描零命中。
