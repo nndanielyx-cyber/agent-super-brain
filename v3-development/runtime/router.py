@@ -166,7 +166,7 @@ def _attempt(task_input, registry, as_of):
     rule_trace = i1["filter_trace"]
     if r1["rule"] is None:
         error = i1["conflict_check"] if i1["conflict_check"] != "pass" else "E-NO-RULE"
-        snap = _snapshot(task_input, as_of, r1["ledger_version"], None,
+        snap = _snapshot(registry, task_input, as_of, r1["ledger_version"], None,
                          identity_row=None, rule_candidates=rule_candidates, rule_trace=rule_trace,
                          state_candidates=[], state_trace=[],
                          selected={"rule": None, "identity_state": None, "sort_basis": None},
@@ -187,7 +187,7 @@ def _attempt(task_input, registry, as_of):
     state_candidates_all, state_trace_all, r3_internal = [], [], None
     if identity_row is None:
         error = i2["conflict_check"] if i2["conflict_check"] != "pass" else "E-IDENTITY-UNKNOWN"
-        snap = _snapshot(task_input, as_of, r1["ledger_version"], r1["rule_version"],
+        snap = _snapshot(registry, task_input, as_of, r1["ledger_version"], r1["rule_version"],
                          identity_row=None, rule_candidates=rule_candidates, rule_trace=rule_trace,
                          state_candidates=[], state_trace=[],
                          selected={"rule": rule_row, "identity_state": None, "sort_basis": "effective_at desc, sequence desc, batch_id desc"},
@@ -206,7 +206,7 @@ def _attempt(task_input, registry, as_of):
     state_row = r3["record"]
     if state_row is None:
         error = i3["conflict_check"] if i3["conflict_check"] != "pass" else "E-IDENTITY-STATE-UNKNOWN"
-        snap = _snapshot(task_input, as_of, r1["ledger_version"], r1["rule_version"],
+        snap = _snapshot(registry, task_input, as_of, r1["ledger_version"], r1["rule_version"],
                          identity_row=identity_row, rule_candidates=rule_candidates, rule_trace=rule_trace,
                          state_candidates=state_candidates_all, state_trace=state_trace_all,
                          selected={"rule": rule_row, "identity_state": None, "sort_basis": "effective_at desc, sequence desc, batch_id desc"},
@@ -246,7 +246,7 @@ def _attempt(task_input, registry, as_of):
                            identity_state_conflict_check=i3["conflict_check"])
 
     # ---- 全部通过 → 派发 ----
-    snap = _snapshot(task_input, as_of, r1["ledger_version"], r1["rule_version"],
+    snap = _snapshot(registry, task_input, as_of, r1["ledger_version"], r1["rule_version"],
                      identity_row=identity_row, rule_candidates=rule_candidates, rule_trace=rule_trace,
                      state_candidates=state_candidates_all, state_trace=state_trace_all,
                      selected={"rule": rule_row, "identity_state": state_row,
@@ -272,7 +272,7 @@ def _attempt(task_input, registry, as_of):
 def _check_fail(registry, token, task_input, as_of, r1, rule_row, identity_row, rule_candidates,
                 rule_trace, state_candidates, state_trace, state_row, identity_id, error_code,
                 identity_conflict_check="pass", identity_state_conflict_check="pass"):
-    snap = _snapshot(task_input, as_of, r1["ledger_version"], r1["rule_version"],
+    snap = _snapshot(registry, task_input, as_of, r1["ledger_version"], r1["rule_version"],
                      identity_row=identity_row, rule_candidates=rule_candidates, rule_trace=rule_trace,
                      state_candidates=state_candidates, state_trace=state_trace,
                      selected={"rule": rule_row, "identity_state": state_row,
@@ -293,10 +293,15 @@ def _find_candidate(candidates, resp):
     return None
 
 
-def _snapshot(task_input, as_of, ledger_version, rule_version, identity_row,
+def _snapshot(registry, task_input, as_of, ledger_version, rule_version, identity_row,
               rule_candidates, rule_trace, state_candidates, state_trace,
               selected, conflict, outcome, identity_id, error_code,
               identity_conflict_check="pass", identity_state_conflict_check="pass"):
+    # H-027：决策时点拒收批次行留痕快照——回放时 rejected_batch 声明必须与证据匹配
+    try:
+        rejected_evidence = list(registry.ledger.rejected_rows())
+    except Exception:
+        rejected_evidence = []
     return {
         "identity_conflict_check": identity_conflict_check,
         "identity_state_conflict_check": identity_state_conflict_check,
@@ -316,6 +321,7 @@ def _snapshot(task_input, as_of, ledger_version, rule_version, identity_row,
             "rule_filter_trace": rule_trace,
             "identity_state_candidates": state_candidates,
             "identity_state_filter_trace": state_trace,
+            "rejected_batches_evidence": rejected_evidence,
             "selected": selected,
             "conflict_check": conflict,
         },

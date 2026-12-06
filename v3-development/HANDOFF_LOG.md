@@ -470,3 +470,15 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 
 - **H-026 修订提交完整 SHA**：`5ccc2139879ef3788aa17966435ebaa360b8f597`（5 文件 +114/-18；推送回执 92e5ca5..5ccc213，SSH over 443）。
 - **复验**：`python3 test_m1.py` 退出码 0（52 例）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描零命中。
+
+## H-027 | 2026-12-07 | 执行 Agent | M1 三次修订完成（H-026 复核：回放信任边界漏洞）
+
+- **审查单来源**：架构 Agent H-026 复核——回放用待验证快照自身的 `filter_trace` 声明决定是否豁免指纹校验：有效候选删指纹 + 把轨迹 disposition 伪造成 `rejected_batch` 即可绕过完整性检查。未改动冻结契约 v0.9。
+- **修复内容**（replay.py + router.py + 快照结构 additive 扩展）：
+  1. **轨迹-候选严格 1:1 对应**（`_trace_check`）：filter_trace 条目数必须等于候选全集数，`record_ref` 无越界、无重复、无缺项——任一违反即 fail closed（差异报告 `filter_trace does not correspond 1:1 with candidates`）。原先缺失/越界条目被静默忽略的漏洞关闭。
+  2. **拒收声明独立证据背书**：快照生成时（`_snapshot`）把决策时点台账拒收批次行留痕副本写入 `decision_inputs.rejected_batches_evidence`（additive 字段）；回放时 `rejected_batch` 声明必须与证据行规范化匹配（canonical_payload，jcs 失败回退排序 JSON），**证据缺失或不匹配即 fail closed**（`rejection claim not backed by evidence`）——不再只信轨迹自声明；带指纹的拒收行同样复验指纹（纵深防御）。
+  3. **重跑路径同口径**：`_rerun_candidates` 改为消费已通过结构校验的处置表，不再各自解析轨迹。
+- **测试证据**：`python3 test_m1.py` 退出码 **0**，**58 例全过**（52 + H-027 新增 6 例：伪造 rejected_batch（删指纹）→ fail closed、保留指纹伪造 disposition → fail closed、轨迹缺项/重复 record_ref/越界 ref → fail closed ×3、真实拒收行轨迹+证据齐备 → 回放一致不误伤）；既有「拒收行无指纹豁免」测试同步补证据背书口径；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`。
+- **脱敏扫描**：凭据/密钥正则零命中。
+- **未改动**：契约 v0.9、T003_DESIGN v0.7、正式规范 references/；`rejected_batches_evidence` 为快照 additive 字段，与 H-025 两冲突标记字段同性质，提请架构 Agent 一并确认。
+- **待办**：架构 Agent 复核此轮修复 → 通过后进入库主人工验收；Codex T-CODEX-001 独立验证并行推进。

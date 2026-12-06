@@ -593,6 +593,81 @@ class TestH025Fixes(Base):
         self.assertEqual(rep["rerun"]["error_code"], "E-IDENTITY-UNKNOWN")   # 不再误判 STATE-UNKNOWN
 
     # ---- 补强 1：commit_dispatch 临界区原子性 ----
+
+    # ---- H-027：拒收声明不能只信轨迹自声明 ----
+    def test_replay_forged_rejected_batch_disposition_fails_closed(self):
+        # 有效候选删指纹 + 伪造 rejected_batch 轨迹 → 必须检出（不能当正常拒收绕过）
+        snap = self._dispatched("T-80")
+        di = snap["decision_inputs"]
+        trace = di["rule_filter_trace"]
+        idx = next(i for i, t in enumerate(trace)
+                   if t["disposition"] in ("selected", "loser", "future_effective"))
+        di["rule_candidates"][idx].pop("fingerprint", None)
+        trace[idx]["disposition"] = "rejected_batch"
+        trace[idx]["reason"] = "batch_rejected"
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+        self.assertIn("not backed by evidence", " ".join(rep["differences"]))
+
+    def test_replay_tampered_disposition_with_valid_fingerprint_fails_closed(self):
+        # 保留合法指纹、仅把非选中行伪造成 rejected_batch → 证据背书缺失必检出
+        snap = self._dispatched("T-81")
+        di = snap["decision_inputs"]
+        trace = di["rule_filter_trace"]
+        idx = next(i for i, t in enumerate(trace)
+                   if t["disposition"] in ("selected", "loser", "future_effective"))
+        row = di["rule_candidates"][idx]
+        row.pop("fingerprint", None)
+        row["fingerprint"] = "sha256-v2:0000000000000000000000000000000000000000000000000000000000000000"  # 有指纹形态（内容无效与否由证据背书判定）
+        trace[idx]["disposition"] = "rejected_batch"
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+
+    def test_replay_trace_missing_entry_fails_closed(self):
+        snap = self._dispatched("T-82")
+        di = snap["decision_inputs"]
+        di["rule_filter_trace"].pop()                 # 缺项：轨迹数 < 候选数
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+        self.assertIn("1:1", " ".join(rep["differences"]))
+
+    def test_replay_trace_duplicate_ref_fails_closed(self):
+        snap = self._dispatched("T-83")
+        di = snap["decision_inputs"]
+        di["rule_filter_trace"].append(dict(di["rule_filter_trace"][0]))  # 重复 record_ref
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+        self.assertIn("1:1", " ".join(rep["differences"]))
+
+    def test_replay_trace_out_of_range_ref_fails_closed(self):
+        snap = self._dispatched("T-84")
+        di = snap["decision_inputs"]
+        di["rule_filter_trace"][0]["record_ref"] = 99   # 越界
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+
+    def test_replay_genuine_rejected_row_with_evidence_passes(self):
+        # 真实拒收行：轨迹 + 证据齐备 → 回放一致（不误伤）
+        snap = self._dispatched("T-85")
+        di = snap["decision_inputs"]
+        rej = {"identity_id": "AI-000", "record_type": "route_rule", "sequence": 0,
+               "effective_at": T0, "state": "", "rule_content": "",
+               "rule_version": "", "capabilities": [], "source_task_id": ""}
+        di["rule_candidates"].append(rej)
+        di["rule_filter_trace"].append({"record_ref": len(di["rule_candidates"]) - 1,
+                                        "candidate_fingerprint": "unverified",
+                                        "disposition": "rejected_batch",
+                                        "reason": "batch_rejected"})
+        di.setdefault("rejected_batches_evidence", []).append(
+            {"batch_id": "b-genuine", "reason": "schema invalid", "row": rej})
+        rep = replay(snap)
+        self.assertTrue(rep["consistent"], rep["differences"])
+
     def test_commit_dispatch_critical_section(self):
         self.seed_std()
         seen = {}
@@ -669,6 +744,9 @@ class TestH025Fixes(Base):
                                         "candidate_fingerprint": "unverified",
                                         "disposition": "rejected_batch",
                                         "reason": "batch_rejected"})
+        # H-027：拒收豁免须独立证据背书——补决策时点拒收留痕证据
+        di.setdefault("rejected_batches_evidence", []).append(
+            {"batch_id": "b-rej-manual", "reason": "schema invalid", "row": rej})
         rep = replay(snap)
         self.assertTrue(rep["consistent"], rep["differences"])
 

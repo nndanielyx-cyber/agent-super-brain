@@ -2,13 +2,17 @@
 """独立重放（IC-002 §3）：仅凭 replay_snapshot 重跑判定，不回查当前台账。
 
 - rule_versions 四项版本锁定：任一不是本实现支持的版本 → fail closed（不用当前规则替代）
-- 候选处置标记（rejected_batch 等）取自快照 filter_trace 的固定枚举，不回查当前台账
-- 完整性校验（H-025 R-002）：规则候选、身份状态候选、身份登记副本的指纹全部复验；
-  选中行比对用规范化载荷全字段比对（含 state / capabilities 等决策实质内容）
+- 候选处置标记取自快照 filter_trace 固定枚举，不回查当前台账
+- 完整性校验（H-025 R-002 / H-026 / H-027）：规则候选、身份状态候选、身份登记副本的指纹全部复验；
+  轨迹与候选全集逐条 1:1 对应（缺项/重复/越界 → fail closed）；
+  rejected_batch 声明必须有快照内独立拒收证据背书（rejected_batches_evidence），
+  不能只信轨迹自声明豁免校验；选中行比对用规范化载荷全字段比对
 - 错误码重跑（H-025 R-003）：身份未登记 → E-IDENTITY-UNKNOWN；身份/状态查询冲突
   经快照 identity_conflict_check / identity_state_conflict_check 参与重跑
 - 回放输出 = 快照重跑结果 + 快照原文并列；不一致报告差异并 fail closed
 """
+
+import json
 
 from fingerprint import canonical_payload, verify_fingerprint
 from router import RULE_VERSIONS
@@ -20,19 +24,42 @@ def _sort_key(r):
     return (r["effective_at"], r["sequence"], r["batch_id"])
 
 
-def _trace_dispositions(trace, n_candidates):
-    """从 filter_trace 提取每个候选下标的 (disposition, reason)；缺失视为有效。"""
-    out = [(None, None)] * n_candidates
+def _trace_check(trace, n_candidates):
+    """轨迹与候选全集逐条对应校验（H-027）：无缺项、无重复、无越界。
+
+    返回 [(disposition, reason)…] 或 None（结构违规 → fail closed）。
+    """
+    if len(trace or []) != n_candidates:
+        return None
+    out = [None] * n_candidates
     for item in trace or []:
         ref = item.get("record_ref")
-        if isinstance(ref, int) and 0 <= ref < n_candidates:
-            out[ref] = (item.get("disposition"), item.get("reason"))
+        if not isinstance(ref, int) or not (0 <= ref < n_candidates) or out[ref] is not None:
+            return None
+        out[ref] = (item.get("disposition"), item.get("reason"))
     return out
 
 
-def _rerun_candidates(candidates, trace, as_of_time):
-    """重跑过滤/排序/冲突。返回 (有效排序候选, 轨迹, conflict_ok)。"""
-    dispositions = _trace_dispositions(trace, len(candidates))
+def _canon(row):
+    """证据匹配用规范化（拒绝场景行可能未过 schema，jcs 失败时回退排序 JSON）。"""
+    try:
+        return canonical_payload(row)
+    except Exception:
+        return json.dumps(row, ensure_ascii=False, sort_keys=True, default=str)
+
+
+def _evidence_payloads(evidence):
+    """拒收证据行的规范化载荷集合；证据字段缺失返回 None（不可信）。"""
+    if evidence is None:
+        return None
+    return {_canon(e.get("row") or {}) for e in evidence}
+
+
+def _rerun_candidates(candidates, dispositions, as_of_time):
+    """重跑过滤/排序/冲突（dispositions 已通过 _trace_check 结构校验）。
+
+    返回 (有效排序候选, 轨迹, conflict_ok)。
+    """
     items = []
     for i, row in enumerate(candidates):
         disp, reason = dispositions[i]
@@ -73,19 +100,35 @@ def _conflict_ok(effective):
     return True
 
 
-def _verify_candidates(candidates, trace, label, differences):
-    """候选行指纹校验（H-026 口径）：
+def _verify_candidates(candidates, trace, label, differences, evidence):
+    """候选行指纹校验（H-026 + H-027 口径）：
 
-    - disposition=rejected_batch 的留痕行：无指纹属正常，跳过；
-    - 其余（有效决策记录）：**缺指纹即 fail closed**，有指纹则 sha256-v2 重算复验，
-      不允许「没有指纹」被当成「校验通过」。
+    - 轨迹必须与候选全集逐条对应（无缺项/重复/越界），否则 fail closed；
+    - rejected_batch 声明**不能只信轨迹**：必须有快照内独立拒收证据
+      （decision_inputs.rejected_batches_evidence，决策时点台账留痕副本），
+      行内容须与某条证据行规范化匹配；带指纹的拒收行同样复验指纹；
+    - 其余有效决策记录：缺指纹即 fail closed，有指纹则 sha256-v2 重算复验。
     """
-    dispositions = _trace_dispositions(trace, len(candidates or []))
+    n = len(candidates or [])
+    dispositions = _trace_check(trace, n)
+    if dispositions is None:
+        differences.append("%s filter_trace does not correspond 1:1 with candidates (fail closed)" % label)
+        return True
+    ev = _evidence_payloads(evidence)
     bad = False
     for i, row in enumerate(candidates or []):
-        if dispositions[i][0] == "rejected_batch":
-            continue
+        disp = dispositions[i][0]
         fp = row.get("fingerprint")
+        if disp == "rejected_batch":
+            # H-027：拒收豁免须独立证据背书，缺证据/证据不匹配 → fail closed
+            if ev is None or _canon(row) not in ev:
+                differences.append("%s candidate %d rejection claim not backed by evidence (fail closed)" % (label, i))
+                bad = True
+                continue
+            if fp and not verify_fingerprint(row):   # 纵深防御：带指纹的拒收行同样复验
+                differences.append("%s candidate %d (rejected) fingerprint invalid" % (label, i))
+                bad = True
+            continue
         if not fp:
             differences.append("%s candidate %d missing fingerprint (fail closed)" % (label, i))
             bad = True
@@ -122,11 +165,13 @@ def replay(snapshot):
     as_of = snapshot["as_of_time"]
 
     # 2. 完整性：全部参与决策的记录指纹校验（规则候选 + 状态候选 + 身份登记副本）
+    #    + 轨迹-候选 1:1 对应 + 拒收声明独立证据背书（H-027）
+    evidence = di.get("rejected_batches_evidence")
     bad = _verify_candidates(di.get("rule_candidates"), di.get("rule_filter_trace"),
-                             "rule", differences)
+                             "rule", differences, evidence)
     bad = _verify_candidates(di.get("identity_state_candidates"),
                              di.get("identity_state_filter_trace"),
-                             "identity_state", differences) or bad
+                             "identity_state", differences, evidence) or bad
     identity_row = di.get("identity_row")
     if identity_row is not None:
         # 身份登记副本是有效决策记录：缺指纹即 fail closed（H-026）
@@ -140,9 +185,10 @@ def replay(snapshot):
         return {"rerun": None, "original_decision": snapshot.get("decision"),
                 "consistent": False, "differences": differences, "fail_closed": True}
 
-    # 3. 重跑规则候选
+    # 3. 重跑规则候选（轨迹结构已在步骤 2 校验通过）
+    rule_disp = _trace_check(di.get("rule_filter_trace"), len(di.get("rule_candidates") or []))
     rule_effective, rule_trace, rule_conflict = _rerun_candidates(
-        di.get("rule_candidates") or [], di.get("rule_filter_trace"), as_of)
+        di.get("rule_candidates") or [], rule_disp, as_of)
     rule_top = rule_effective[0] if rule_effective else None
     sel_rule = (di.get("selected") or {}).get("rule")
 
@@ -159,9 +205,11 @@ def replay(snapshot):
         rerun_error = "E-AMBIGUOUS-RECORD"
     else:
         # 4. 重跑身份状态候选
+        st_disp = _trace_check(di.get("identity_state_filter_trace"),
+                               len(di.get("identity_state_candidates") or []))
         st_effective, st_trace, st_conflict = _rerun_candidates(
             di.get("identity_state_candidates") or [],
-            di.get("identity_state_filter_trace"), as_of)
+            st_disp, as_of)
         st_top = st_effective[0] if st_effective else None
         sel_state = (di.get("selected") or {}).get("identity_state")
         if snapshot.get("identity_state_conflict_check") == "E-AMBIGUOUS-RECORD" \
