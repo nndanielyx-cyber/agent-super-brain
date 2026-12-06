@@ -8,7 +8,13 @@
 | --- | --- | --- | --- | --- | --- |
 | T-001 | 发布 agent-orchestration 规范为 v2.3.0（锚点/CHANGELOG/时间表三件套） | 执行 Agent | 架构 Agent | 已完成 | 本次提交 + CHANGELOG 条目 |
 | T-002 | 建立 v3-development 协作骨架（8 份文件） | 执行 Agent | 架构 Agent | 已完成 | 本次提交 |
-| T-003 | M1：调度运行时实现任务类型路由（按 PROTOCOL_SPEC §3） | 架构 Agent（设计）→ 执行 Agent（实现） | 架构 Agent | 待设计 | — |
+| T-003 | M1：调度运行时实现任务类型路由（按 PROTOCOL_SPEC §3） | 架构 Agent（设计）→ 执行 Agent（实现） | 架构 Agent | 待确认（设计稿 v0.1 已交，见 `T003_DESIGN.md`） | HANDOFF_LOG H-003 |
+| T-004 | IC-001 / IC-002 契约 v0.2 修订并冻结（并入 H-002 审查约束） | 执行 Agent（修订，已完成）→ 库主（确认冻结） | 架构 Agent | 待确认 | HANDOFF_LOG H-002 / H-004 |
+
+## 状态变更记录（只追加）
+
+- 2026-12-07 T-003：待设计 → 待确认（设计稿 v0.1 登记上库）。
+- 2026-12-07 新增 T-004：契约修订已由执行 Agent 完成，等库主确认冻结。
 
 ## 状态枚举
 
