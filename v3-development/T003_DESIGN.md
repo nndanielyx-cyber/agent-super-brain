@@ -1,7 +1,7 @@
-# T003_DESIGN — 调度运行时任务路由设计（v0.4）
+# T003_DESIGN — 调度运行时任务路由设计（v0.5）
 
-> 来源：架构 Agent 设计稿（HANDOFF_LOG H-003）；v0.2 并入 H-006；v0.3 并入 H-008；v0.4 并入 H-013 四项修正（2026-12-07，执行 Agent）。
-> **状态：待库主确认**。确认前不得实施，契约（IC-001 / IC-002 v0.5）冻结后方可开工。
+> 来源：架构 Agent 设计稿（HANDOFF_LOG H-003）；v0.2 并入 H-006；v0.3 并入 H-008；v0.4 并入 H-013；v0.5 并入 H-015 三项修正（2026-12-07，执行 Agent）。
+> **状态：待库主确认**。确认前不得实施，契约（IC-001 / IC-002 v0.6）冻结后方可开工。
 
 ## 1. 目标
 
@@ -33,15 +33,15 @@
 
 **数据源（唯一事实源）**：身份记录与路由规则的唯一权威存储为库内身份台账单一登记簿；六模块仅经 Identity Registry 按统一协议读取，运行时只读台账、按协议追加回执，不得自建第二套可独立生效的身份或路由事实源（详见 IC-001 §1）。
 
-**读取接口（可执行定义）**：`registry_read_rule(as_of_time, task_type, stage)` 与 `registry_read(as_of_time, identity_id, record_type)`，输入输出结构见 IC-001 §3.1；所有响应携带 `ledger_version`。
+**读取接口（可执行定义）**：`registry_read_rule(as_of_time, task_type, stage)`、`registry_read_identity(as_of_time, identity_id)`（身份登记行，存在性唯一依据）与 `registry_read(as_of_time, identity_id, record_type)`，输入输出结构见 IC-001 §3.1；所有响应携带 `ledger_version`。
 
-**四步判定流程（规则先行）**：①读 `(task_type, stage)` 的最新有效路由规则 → ②从规则取得 `identity_id` 并查身份存在性 → ③独立读取该身份在 `as_of_time` 的最新有效状态（禁止以历史 `idle` 充当当前状态）→ ④依次做状态、能力、约束检查，任一不过即按错误码 fail closed，全过派发（详见 IC-001 §3.2）。
+**四步判定流程（规则先行）**：①读 `(task_type, stage)` 的最新有效路由规则 → ②经 `registry_read_identity` 取身份登记行查存在性（登记行 ≠ 状态行，有状态记录不等于已登记）→ ③独立读取该身份在 `as_of_time` 的最新有效状态（禁止以历史 `idle` 充当当前状态）→ ④依次做状态、能力（身份侧数据源 = 登记行 `capabilities`）、约束检查，任一不过即按错误码 fail closed，全过派发（详见 IC-001 §3.2）。
 
 **快照一致性约束**：同一次决策的全部读取必须同一 `ledger_version`；版本不一致或决策前后台账变化即废弃全部结果，从同一新版本重走完整四步（详见 IC-001 §3.1）。
 
 **时间基准**：一切判定以 `as_of_time` 为准——实时路由传当前时间；历史回放传当时决策时间，禁止用当前时间重新解释历史。
 
-**指纹校验**：台账行指纹按 IC-001 §5 规范化规则（`sha256-v1`：固定 9 字段清单、Unicode 码点字典序、转义、NFC、RFC 8785 嵌套序列化、最短往返小数、`-0`→`0`、毫秒时间、必填字段 schema 先行、碰撞即整批拒收）写入与校验；不一致、算法标识缺失或版本不识别时整批原子拒收。
+**指纹校验**：台账行指纹按 IC-001 §5 规范化规则（`sha256-v2`：固定 10 字段清单、外层 Unicode 码点序 / 嵌套严格 RFC 8785 两层分界、转义、NFC 先于 JCS、外层标量数字与嵌套 JSON 数字分别规定、必填字段 schema 先行、碰撞即整批拒收）写入与校验；不一致、算法标识缺失或版本不识别时整批原子拒收。
 
 路由决策本地确定性执行，不在 M1 调用大模型推理；复杂推理交给已登记的 AI 身份。
 
@@ -78,7 +78,7 @@
 | --- | --- |
 | 路由失败 | 按 IC-001 §4 稳定错误码落账（`E-NO-RULE` / `E-IDENTITY-UNKNOWN` / `E-IDENTITY-RETIRED` / `E-IDENTITY-BLOCKED` / `E-CAPABILITY-MISMATCH` / `E-CONSTRAINT-CONFLICT` / `E-LEDGER-VERSION-CHANGED` / `E-AMBIGUOUS-RECORD`），任务进入 `blocked` 并记录原因 |
 | 重试 | 经库主批准后重试；每次重试分配新 `attempt_id`（`A-1`、`A-2`…递增），失败历史保留不覆盖 |
-| 历史回放 | 以决策时点落账的 `replay_snapshot`（结构见 IC-002 §3：task_input / as_of_time / ledger_version / rule_version / **decision_inputs 完整决策输入** / decision / decision_at）为唯一输入，按快照内 `as_of_time` 重跑判定算法；回放不依赖当前台账或历史检索——判断依据全部来自快照内 `decision_inputs` 副本；回放输出 = 快照重跑结果 + 快照原文并列成可比较证据，不一致即报告差异并 fail closed；不得以当前规则或当前时间覆盖历史决策依据 |
+| 历史回放 | 以决策时点落账的 `replay_snapshot`（结构见 IC-002 §3：task_input / as_of_time / ledger_version / rule_version / **decision_inputs 完整决策输入** / **rule_versions 四项规则版本锁定** / decision / decision_at）为唯一输入，按快照内 `as_of_time` 重跑判定算法；回放不依赖当前台账或历史检索——判断依据全部来自快照内 `decision_inputs` 副本，**判定流程/约束策略/能力 schema/指纹规范按快照 `rule_versions` 登记的当时版本执行**，任一版本无法执行即 fail closed；回放输出 = 快照重跑结果 + 快照原文并列成可比较证据，不一致即报告差异并 fail closed；不得以当前规则或当前时间覆盖历史决策依据 |
 
 ## 7. M1 实现边界
 

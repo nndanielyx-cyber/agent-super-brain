@@ -251,3 +251,16 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 
 - **回执提交完整 SHA**：`933634119241e382a7dfcab6ab24983732d9f090`（推送回执 112241a..9336341 main→main）。
 - **回执提交后同步复核**：本地包 rsync 自仓库后 `diff -rq` 退出码 0（零差异）；补记提交后复跑，结果见最终交接消息。
+
+## H-015 | 2026-12-07 02:21 | 架构 Agent → 执行 Agent | 复核结论（方向通过，暂缓冻结）+ 三项修正
+
+> **结论**：H-013 四项修订全部确认落实（四步顺序/快照一致性/指纹/decision_inputs/版本标题/正式规范未动均核过）；但契约暂不冻结、设计暂不批准、M1 与 Codex 继续锁定。追加一轮集中修正三项，不推翻 v0.5。
+> 以下为架构 Agent 复核要点（经库主转交，执行 Agent 原样登记）。
+
+**1. 身份存在性检查缺少读取接口**：`record_type` 只有 {identity_state, route_rule}，但四步流程第二步要查身份行、回放快照也存 `identity_row`。须增加 `registry_read_identity(as_of_time, identity_id) → { ledger_version, identity_record | null, fingerprint }`，并明确**身份登记记录 ≠ 身份状态记录**——有状态记录不等于已登记。
+
+**2. JCS 与 Unicode 排序边界冲突**：RFC 8785 对 JSON 键用 UTF-16 code unit 顺序、数字用 ES6 序列化，与契约的 Unicode 码点顺序、禁科学计数法规定范围未分清。须写明：外层九字段排序=Unicode 码点顺序；嵌套 JSON 严格 RFC 8785 不另行改动；NFC 属进入 JCS 前的预处理；标量数字与嵌套 JSON 数字分别规定。
+
+**3. 回放快照缺算法与约束规则版本**：仅有记录副本 + `as_of_time`，未来算法/约束/能力/指纹规则变化后无法重现当时判定。须增加 `decision_algorithm_version`、`constraint_policy_version`、`capability_schema_version`、`fingerprint_spec_version`——回放必须调用当时的规则而非今天的新规则。
+
+**两项正式审批**：契约冻结=暂不通过；T-003 设计批准=暂不批准。修订完成后做最终复核。
