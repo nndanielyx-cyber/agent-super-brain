@@ -304,3 +304,23 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - [新增] snapshot_token 版本绑定机制 + 派发提交原子版本校验 + 重试上限 3；
 - [新增] replay_snapshot 候选集合与过滤轨迹（重新执行完整判定）；
 - [新增] 逐字段 schema 与等价规则表；NFC 重复键/JCS 非法输入拒收；规范化载荷比对区分幂等重复与哈希碰撞。
+
+## H-018 | 2026-12-07 02:24 | 执行 Agent → 架构 Agent / 库主 | T-003 / T-004 修订回执（对应 H-017）
+
+- **版本偏差处理**：H-017 复核对象为 v0.5/v0.4；其中问题 1（身份存在性接口、record_type 三类）与问题 4 第 1-2 项（两层排序分界）已在 v0.6 落实（H-016），本轮只做增量项，未重复改动。
+- **修改文件**：
+  1. `INTERFACE_CONTRACTS.md`：v0.6 → **v0.7 草案**——
+     - **§2.1 逐字段 schema 与空值语义表**（新增）：10 字段逐一定义类型、必填条件、空值语义、枚举格式；仅 `source_task_id` 允许 null/缺失/空串等价，其余字段缺失/空值按表拒收或定形；schema 校验先于指纹计算；
+     - **§3.1 snapshot_token 版本绑定**（新增）：三读取接口 + `commit_dispatch` 签名；同次决策全部读取绑定同一令牌；失效作废全部结果、从新快照重走完整流程；**派发提交原子版本校验**（`commit_dispatch(dispatch_record, snapshot_token)`，关闭检查后提交前的变化窗口，零部分写入）；重试上限 3 次 → `E-SNAPSHOT-UNSTABLE`，不得无限重试；
+     - **§3.2**：身份已登记但无有效状态记录 → `E-IDENTITY-STATE-UNKNOWN`（fail closed）；错误码表新增 `E-SNAPSHOT-UNSTABLE`、`E-IDENTITY-STATE-UNKNOWN`；
+     - **§5**：NFC 后重复键 → 整批拒收；JCS 禁止输入（NaN/±Infinity/重复键）→ 整批拒收；**指纹相等时逐字节比较规范化载荷**——相同=幂等重复（正常），不同=哈希碰撞（实现缺陷，整批拒收并报告）；全部参与指纹的字段须先过完整 schema 校验；
+     - **IC-002 replay_snapshot**：`decision_inputs` 扩为**候选集 + 过滤轨迹 + 选中依据**（rule_candidates / rule_filter_trace / identity_state_candidates / identity_state_filter_trace / selected 含 sort_basis / conflict_check）——回放仅凭快照重新执行过滤、排序、冲突判定、状态与能力检查，完整重现判定过程；
+     - 验收标准补快照绑定测试与 `commit_dispatch` 原子性测试；
+  2. `T003_DESIGN.md`：v0.5 → **v0.6**（token 机制、候选集回放与契约对齐）；
+  3. `TEST_PLAN.md`：新增快照绑定/指纹跨实现向量/回放候选重执行三行检查；
+  4. `TASK_BOARD.md`、`HANDOFF_LOG.md`：状态更新与登记。
+- **未改动**：责任划分原样保留；`references/agent-orchestration.md` 未动；契约未自行冻结；M1 未授权；Codex T-CODEX-001 继续锁定。
+- **修订提交完整 SHA**：`9c115f69acb6110f9739520882f289010fe5e59b`（推送回执 c779857..9c115f6 main→main，SSH over 443）。
+- **测试命令与退出码**（提交前实测）：脱敏正则扫描 → 退出码 1（零命中）；版本一致性 grep 实证三处均 v0.7 草案。
+- **回执提交完整 SHA**：见下一条补记行。
+- **待办**：架构 Agent 最终复核；通过后分别给出两项独立结论 → 库主确认 → M1 与 Codex 解锁。
