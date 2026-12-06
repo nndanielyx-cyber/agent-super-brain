@@ -1,9 +1,9 @@
 # INTERFACE_CONTRACTS — 模块接口约定
 
 > 纪律：先定接口再开发。实现方按契约实现；实现中发现契约问题，提出变更建议，经架构 Agent 与库主确认后修改本文件，不得单方偏离。
-> **当前版本：v0.6 草案（2026-12-07）**——已并入 H-006 + H-008 + H-013 + H-015 三项修正（身份登记读取接口、JCS 与码点顺序适用范围分界、回放算法版本锁定），**待库主确认后冻结**；冻结前不得作为实现依据。
+> **当前版本：v0.7 草案（2026-12-07）**——已并入 H-006 + H-008 + H-013 + H-015 + H-017 最终技术闭环修订（snapshot_token 版本绑定与原子派发校验、候选集合完整重放、逐字段 schema 与等价规则、规范化碰撞与哈希碰撞区分），**待库主确认后冻结**；冻结前不得作为实现依据。
 
-## IC-001 调度运行时 ↔ 身份台账（v0.6 草案，待冻结）
+## IC-001 调度运行时 ↔ 身份台账（v0.7 草案，待冻结）
 
 ### 1. 数据源与读取边界（唯一事实源）
 
@@ -31,6 +31,24 @@
 | `state` | 身份状态 ∈ {idle, working, blocked, retired}（仅 `record_type=identity_state` 的行有效） |
 | `fingerprint` | 行指纹，见第 5 节规范化规则 |
 
+#### 2.1 逐字段 schema 与空值语义表（指纹与写入校验的唯一依据）
+
+| 字段 | 类型 | 必填条件 | 空值/缺失语义 | 枚举/格式 |
+| --- | --- | --- | --- | --- |
+| `identity_id` | string | 全部行必填 | 缺失/空 → **整批拒收** | 非空 UTF-8（NFC） |
+| `record_type` | enum | 全部行必填 | 缺失/空 → 整批拒收 | {identity, identity_state, route_rule} |
+| `sequence` | integer | 全部行必填 | 缺失 → 整批拒收 | 十进制无前导零 |
+| `effective_at` | time | 全部行必填 | 缺失 → 整批拒收 | `YYYY-MM-DDTHH:MM:SS.sssZ` |
+| `batch_id` | string | 全部行必填 | 缺失/空 → 整批拒收 | 非空 UTF-8（NFC） |
+| `state` | enum | 仅 `identity_state` 行必填 | 其他行写空串 `""`；本行缺失 → 整批拒收 | {idle, working, blocked, retired} |
+| `rule_content` | JSON | 仅 `route_rule` 行必填 | 其他行写空串 `""`；本行缺失 → 整批拒收 | JCS 可序列化对象 |
+| `rule_version` | string | 仅 `route_rule` 行必填 | 其他行写空串 `""`；本行缺失 → 整批拒收 | 非空 UTF-8（NFC） |
+| `capabilities` | array | 仅 `identity` 行必填（可为空数组） | 其他行写空数组 `[]`；本行缺失 → 整批拒收 | 字符串数组 |
+| `source_task_id` | string | 全部行可选 | **唯一允许等价的字段**：null / 缺失 / 空串一律等价为 `""` | UTF-8（NFC） |
+
+- 除 `source_task_id` 外，**任何字段的 null / 缺失 / 空值语义均按本表逐字段定义，不做一概等价**；
+- 类型不符、枚举越界、必填缺失 → **整批拒收，不入账**（schema 校验先于指纹计算）。
+
 ### 3. 读取接口与最新有效记录判定算法（确定性）
 
 #### 3.1 读取接口（可执行定义）
@@ -38,28 +56,31 @@
 统一读取入口由 Identity Registry 唯一实现，运行时只读：
 
 ```
-registry_read_rule(as_of_time, task_type, stage)
-  → { ledger_version, rule | null, rule_version, identity_id,
+registry_read_rule(as_of_time, task_type, stage, snapshot_token?)
+  → { ledger_version, snapshot_token, rule | null, rule_version, identity_id,
       effective_at, sequence, batch_id }
 
-registry_read_identity(as_of_time, identity_id)
-  → { ledger_version, identity_record | null, fingerprint }
+registry_read_identity(as_of_time, identity_id, snapshot_token?)
+  → { ledger_version, snapshot_token, identity_record | null, fingerprint }
 
-registry_read(as_of_time, identity_id, record_type)
-  → { ledger_version, record | null, effective_at, sequence,
+registry_read(as_of_time, identity_id, record_type, snapshot_token?)
+  → { ledger_version, snapshot_token, record | null, effective_at, sequence,
       batch_id, state, rule_version, rule_content }
+
+commit_dispatch(dispatch_record, snapshot_token)
+  → { committed | rejected(E-LEDGER-VERSION-CHANGED), ledger_version }
 ```
 
+- **snapshot_token 版本绑定机制**：首次读取不传 `snapshot_token`，响应返回当次快照标识；**同一次决策的后续全部读取必须携带同一 `snapshot_token`**——服务端校验请求令牌与当前台账快照一致才返回数据，不一致（台账已变化）返回 `E-LEDGER-VERSION-CHANGED`，此前全部读取结果作废；
+- **重试纪律**：版本失效后从**新快照**重新执行完整四步流程（禁止混用新旧结果）；同一决策最多重试 **3 次**，仍无法取得稳定快照 → `E-SNAPSHOT-UNSTABLE`，任务 `blocked` 并记录原因，**不得无限重试**；
+- **派发原子版本校验**：派发提交必须经 `commit_dispatch` 携带 `snapshot_token` 原子执行——台账版本与令牌一致才落账（检查后、提交前台账变化的窗口被关闭）；不一致 → 整个派发拒绝，零部分写入；
 - **调用顺序固定**：先 `registry_read_rule`（路由规则先行——`identity_id` 只能从规则结果中取得），后 `registry_read_identity`（身份存在性），再 `registry_read`（`record_type=identity_state`，身份当前状态）；禁止颠倒。
 - `registry_read_identity` 返回**身份登记行**（`record_type=identity`），是存在性检查的唯一依据；`null` = 未登记（`E-IDENTITY-UNKNOWN`）。禁止以 `identity_state` 行的存在性替代身份登记判断。
 - `as_of_time`：**查询时间基准**。实时路由传当前时间；历史回放传当时决策时间。一切「未生效过滤」与状态判定均以 `as_of_time` 为准，禁止用当前时间重新解释历史决策。
 - `ledger_version`：台账版本标识，随每次响应返回。
 - `record | rule` 为 `null` 时表示该查询键在 `as_of_time` 无有效记录（对应 `E-NO-RULE` / `E-IDENTITY-UNKNOWN`）。
 
-**快照一致性约束（同一次路由决策）**：
-1. 同一次决策内的全部读取（`registry_read_rule` / `registry_read_identity` / `registry_read`）必须返回**同一 `ledger_version`**（即同一台账快照）；
-2. 任一读取返回的版本与其他不一致，或决策提交前后台账版本变化（`E-LEDGER-VERSION-CHANGED`），必须**废弃此前全部读取结果**；
-3. 重读必须从**同一新版本**重新开始执行完整四步流程，不得混用新旧版本的结果。
+**快照一致性约束（同一次路由决策）**：由 `snapshot_token` 机制落实（见 §3.1）——同次决策全部读取绑定同一令牌；失效即作废全部结果、从新快照重走完整流程；派发提交原子校验版本；重试上限 3 次，超出 → `E-SNAPSHOT-UNSTABLE`。
 
 #### 3.2 四步判定流程（规则先行，确定性）
 
@@ -67,7 +88,7 @@ registry_read(as_of_time, identity_id, record_type)
 
 **第二步——身份存在性**：经 `registry_read_identity(as_of_time, identity_id)` 读取身份登记行；`null` → `E-IDENTITY-UNKNOWN`。以 `identity` 行存在为准，不以 `identity_state` 行的存在性替代。
 
-**第三步——身份当前状态判定**（独立于路由规则）：以查询键 `(identity_id, record_type=identity_state)` 取集合，同法过滤排序取首行，为该身份在 `as_of_time` 的**当前状态**。禁止以任何更早的状态记录（如历史 `idle`）充当当前状态。
+**第三步——身份当前状态判定**（独立于路由规则）：以查询键 `(identity_id, record_type=identity_state)` 取集合，同法过滤排序取首行，为该身份在 `as_of_time` 的**当前状态**。禁止以任何更早的状态记录（如历史 `idle`）充当当前状态。**身份已登记但无有效状态记录**（集合为空）→ `E-IDENTITY-STATE-UNKNOWN`，fail closed。
 
 **第四步——检查链**（依次执行，任一不过即 fail closed 并返回 §4 错误码）：
 1. 状态检查（基于第三步结果：`retired` → `E-IDENTITY-RETIRED`；`blocked` → `E-IDENTITY-BLOCKED`）；
@@ -90,6 +111,8 @@ registry_read(as_of_time, identity_id, record_type)
 | `E-CAPABILITY-MISMATCH` | 能力不匹配 |
 | `E-CONSTRAINT-CONFLICT` | 约束冲突 |
 | `E-LEDGER-VERSION-CHANGED` | 派发决策后台账版本已变化，须重读重判 |
+| `E-SNAPSHOT-UNSTABLE` | 重试上限（3 次）内仍无法取得稳定快照，任务 blocked |
+| `E-IDENTITY-STATE-UNKNOWN` | 身份已登记但在 `as_of_time` 无有效状态记录（fail closed） |
 | `E-AMBIGUOUS-RECORD` | 有效记录无法唯一确定（fail closed） |
 
 ### 5. 指纹规范化规则（`sha256-v2`，跨环境可复现）
@@ -109,7 +132,9 @@ registry_read(as_of_time, identity_id, record_type)
 | 数字规范化（两层分界） | ①**外层标量数字**（如 `sequence`）：整数十进制无前导零（零为 `0`，负号仅 `-`）；非整数用最短往返十进制表示，禁止科学计数法，`-0` → `0`，精度由写入方定形、读取方原样比对；②**嵌套 JSON 内的数字**：由 RFC 8785 / ES6 序列化规则处理，不套用外层规则 |
 | 布尔 | 小写 `true` / `false` |
 | JSON 数字与字符串区分 | 由 JCS 输出天然保留（字符串带引号、数字不带），无需额外规定 |
-| 空值等价与碰撞语义 | null、缺失与空串等价为空串——仅适用于非必填字段（必填缺失已在上游拒收）；必填字段保证同类行业务可区分。若写入端仍发现「内容不同但指纹相同」的行，视为规范化实现缺陷，**整批拒收并报告**，不得入账 |
+| 空值等价与碰撞语义 | **逐字段等价规则以 §2.1 schema 表为准**（仅 `source_task_id` 允许 null/缺失/空串等价，其余字段缺失/空值按表拒收或定形）；「内容不同但指纹相同」的判定**不依赖哈希本身**：指纹相等时必须逐字节比较规范化后的原始载荷——载荷完全相同 = 幂等重复写入（正常）；载荷不同 = **哈希碰撞**（视为实现缺陷，整批拒收并报告，不得入账） |
+| 规范化碰撞与重复键 | 全部字符串值 NFC 后若产生重复键/重复字段（NFC 使原本不同的键变为相同）→ **整批拒收**；进入 JCS 的输入若含非有限数值（NaN / ±Infinity）、重复键或其他 RFC 8785 明确禁止的输入 → **整批拒收**，不产出指纹 |
+| schema 完整校验 | 全部参与指纹的字段必须先通过 §2.1 完整 schema 校验（必填性、类型、枚举、条件必填），校验先于指纹计算；任一规范化或指纹验证失败仍须**整批原子拒收**，不产生部分写入 |
 | 时间 | ISO 8601 UTC，毫秒精度固定三位小数：`YYYY-MM-DDTHH:MM:SS.sssZ` |
 | 哈希 | SHA-256，对拼接后的 UTF-8 字节序列求摘要；指纹字段写 `sha256-v2:<hex小写>` |
 | 一致性 | 写入端与读取端必须使用同一规范版本；算法标识缺失、不识别或指纹不一致时**整批原子拒收**，不产生部分写入 |
@@ -128,11 +153,12 @@ registry_read(as_of_time, identity_id, record_type)
 
 - 同批次重放幂等；指纹不一致整批拒收（退出码 3）且拒收后台账零变更；
 - 判定算法对「同时间不同序号」「同时间同序号」「未来生效」「拒收批次」「retired/blocked」等边界均有确定结果，可用边界测试验证；
-- **接口测试要求**：`registry_read_rule` / `registry_read_identity` / `registry_read` 三接口各自有独立测试——`registry_read_identity` 对「有状态记录但无登记行（视为未登记）」「登记行存在且指纹可校验」等场景有确定结果；
+- **接口测试要求**：`registry_read_rule` / `registry_read_identity` / `registry_read` / `commit_dispatch` 四接口各自有独立测试——`registry_read_identity` 对「有状态记录但无登记行（视为未登记）」「登记行存在且指纹可校验」等场景有确定结果；`commit_dispatch` 对「令牌与台账版本一致 / 不一致（原子拒绝、零部分写入）」有确定结果；
+- **快照绑定测试要求**：同次决策混用不同 `snapshot_token`、读取后台账变化、重试超 3 次（`E-SNAPSHOT-UNSTABLE`）均有确定结果且可复现；
 - **指纹跨实现测试要求**：`sha256-v2` 规范化须有跨实现一致的测试向量（含嵌套 JSON、数字、Unicode NFC、转义边界），不同语言实现按同一向量必须得到同一指纹；
-- **回放测试要求**：回放必须验证「按快照 `rule_versions` 版本重跑 = 原决策结果」；构造算法/约束/能力/指纹版本变化场景，验证回放按当时版本执行或 fail closed，不用当前规则替代。
+- **回放测试要求**：回放必须验证「按快照 `rule_versions` 版本重跑 = 原决策结果」且**仅凭快照候选集可独立重现过滤、排序、冲突判定**（不读当前台账）；构造算法/约束/能力/指纹版本变化场景，验证回放按当时版本执行或 fail closed，不用当前规则替代。
 
-## IC-002 任务单 ↔ 交接记录（v0.6 草案，待冻结）
+## IC-002 任务单 ↔ 交接记录（v0.7 草案，待冻结）
 
 ### 1. 字段约定
 
@@ -175,9 +201,14 @@ replay_snapshot = {
   ledger_version: <决策时的台账版本标识>,
   rule_version: <命中规则版本 | null>,
   decision_inputs: {                                          # 完整决策输入（独立重放的前提）
-    hit_rule:    <命中的路由规则行全字段副本（含指纹）| null>,
-    identity_row: <身份登记行全字段副本（含指纹）| null>,
-    identity_state_row: <身份当前状态行全字段副本（含指纹）| null>
+    identity_row: <身份登记行全字段副本（含指纹）>,
+    rule_candidates: [<匹配查询键且通过 schema 校验的路由规则候选行全字段副本…>],
+    rule_filter_trace: [{ record_ref, exclude_reason: "future_effective" | "rejected_batch" | "selected" | "loser" }…],
+    identity_state_candidates: [<匹配查询键的状态候选行全字段副本…>],
+    identity_state_filter_trace: [{ record_ref, exclude_reason: … }…],
+    selected: { rule: <命中规则行副本>, identity_state: <状态行副本 | null>,
+                sort_basis: "effective_at desc, sequence desc, batch_id desc" },
+    conflict_check: "pass" | "E-AMBIGUOUS-RECORD"
   },
   rule_versions: {                                            # 规则版本锁定（回放调用当时的规则，不是今天的新规则）
     decision_algorithm_version: <四步判定流程与检查链的算法版本>,
@@ -193,7 +224,7 @@ replay_snapshot = {
 ```
 
 - 快照在派发/阻塞判定**当场**生成并落账，回放时只读快照重跑，不读当前台账状态；
-- **独立重放保证**：`decision_inputs` 保存决策当时实际使用的全部输入记录副本（命中规则行、身份登记行、身份状态行，均含全字段与指纹）——回放不依赖任何当前数据或按版本检索历史存储；`ledger_version` / `rule_version` 仅作审计对照，不作回放数据来源；
+- **独立重放保证**：`decision_inputs` 保存决策当时**实际参与判定的候选记录集合**（规则候选集 + 状态候选集）、过滤轨迹（每条候选的排除原因）、最终选中记录与排序依据——回放程序据此**重新执行**候选过滤、排序、冲突判定、身份状态检查与能力约束检查，完整重现判定过程；不依赖任何当前数据或按版本检索历史存储；`ledger_version` / `rule_version` 仅作审计对照，不作回放数据来源；
 - **算法版本锁定**：回放必须按 `rule_versions` 中登记的版本执行判定——按 `decision_algorithm_version` 的流程、`constraint_policy_version` 的约束策略、`capability_schema_version` 的能力 schema 校验能力、`fingerprint_spec_version` 的规则校验指纹；四个版本任一无法按当时版本执行时，回放 fail closed 并报告，不得用当前版本规则替代；
 - 回放输出 = 快照重跑结果 + 快照原文，两者并列形成可比较证据；结果不一致时报告差异并 fail closed，不静默采信任一方。
 
