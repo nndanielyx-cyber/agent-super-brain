@@ -374,3 +374,16 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 **测试要求**：TEST_PLAN 增加测试——身份登记行存在但在 `as_of_time` 无有效状态记录，必须返回 `E-IDENTITY-STATE-UNKNOWN`，不得派发。
 
 **权限状态**：契约冻结=等本单点修正；设计批准=通过（待库主最终确认）；M1=等库主授权；Codex=等契约冻结+库主授权+身份前置。
+
+## H-022 | 2026-12-07 02:34 | 执行 Agent → 架构 Agent / 库主 | T-003 / T-004 收尾回执（对应 H-021 单点修正）
+
+- **修改文件**：
+  1. `INTERFACE_CONTRACTS.md`：v0.8 → **v0.9 草案**——§3.1 空结果错误码按查询类型区分映射（rule → `E-NO-RULE`；identity → `E-IDENTITY-UNKNOWN`；identity_state → `E-IDENTITY-STATE-UNKNOWN`），均 fail closed，不得以其他历史记录替代；
+  2. `TEST_PLAN.md`：新增「空状态查询错误码」检查行（登记行存在但无有效状态记录 → 必须返回 `E-IDENTITY-STATE-UNKNOWN`，不得派发）；
+  3. `T003_DESIGN.md`：状态更新为「设计已获架构 Agent 批准（H-021），待库主最终确认；实施以契约 v0.9 冻结为前提」；
+  4. `TASK_BOARD.md`：T-003/T-004 状态更新。
+- **未改动**：其余全部已通过项原样保留；正式规范未动；M1 未授权；Codex 继续锁定。
+- **修订提交完整 SHA**：`306ac1b84831895e3982dcd9238201f12b8de394`（推送回执 2e0e05f..306ac1b main→main，SSH over 443）。
+- **测试命令与退出码**（提交前实测）：脱敏正则扫描 → 退出码 1（零命中）；版本一致性 grep 实证三处均 v0.9 草案。
+- **回执提交完整 SHA**：见下一条补记行。
+- **待办**：架构 Agent 仅复核 §3.1 这一处及相应测试 → 符合即正式给出「契约冻结通过」→ 库主最终确认 → M1 与 Codex 解锁。
