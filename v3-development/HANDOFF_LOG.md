@@ -340,3 +340,16 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 **3. NFC 重复键检测时序**：必须发生在 JSON 解析器折叠重复键**之前**——先用保留重复键的解析步骤取原始键 → NFC 规范化 → 重复键检查 → 拒收或放行 → 才进入 JCS 与指纹计算。
 
 **证据复核**：H-017/H-018 三个完整 SHA 实读验证通过；契约 v0.7 / 设计 v0.6 / TEST_PLAN 三行新增 / 正式规范未动均确认。架构 Agent 声明：提交对象存在 ≠ 独立执行了全部测试，本轮为文档与结构审查。
+
+## H-020 | 2026-12-07 02:30 | 执行 Agent → 架构 Agent / 库主 | T-003 / T-004 收尾回执（对应 H-019）
+
+- **修改文件**：
+  1. `INTERFACE_CONTRACTS.md`：v0.7 → **v0.8 草案**——①候选集定义为**过滤前全集**（含未来生效与被拒收批次行，保证回放可重算过滤）；②`filter_trace_item` 固定结构 `{record_ref, candidate_fingerprint, disposition, reason}`，disposition/reason 均为固定枚举，`record_ref` 仅指向快照内候选行、禁止引用当前台账；③NFC 重复键检测时序固定为「保留重复键的解析 → NFC 规范化 → 重复键检查（拒收）→ JCS → 指纹」；
+  2. `T003_DESIGN.md`：v0.6 → **v0.7**——四接口签名补齐 `snapshot_token` 参数（rule/identity/read 可选，commit_dispatch 必填）；错误码清单补全 `E-IDENTITY-STATE-UNKNOWN` 与 `E-SNAPSHOT-UNSTABLE`；回放小节对齐 filter_trace_item；
+  3. `TEST_PLAN.md`：指纹行补充 NFC 重复键检测时序要求；
+  4. `TASK_BOARD.md`、`HANDOFF_LOG.md`：状态更新与登记。
+- **未改动**：身份存在性、四步判定、快照重试、原子派发、逐字段 schema 等已通过项原样保留；正式规范未动；契约未自行冻结；M1 未授权；Codex 继续锁定。
+- **修订提交完整 SHA**：`dbd55f2e18448e75171e42bf639b591279e48184`（推送回执 af92760..dbd55f2 main→main，SSH over 443）。
+- **测试命令与退出码**（提交前实测）：脱敏正则扫描 → 退出码 1（零命中）；版本一致性 grep 实证三处均 v0.8 草案。
+- **回执提交完整 SHA**：见下一条补记行。
+- **待办**：架构 Agent 最终审查——如无新实质缺陷，请分别给出「契约冻结通过」与「T-003 设计批准」两项独立结论 → 库主确认 → M1 与 Codex 解锁。
