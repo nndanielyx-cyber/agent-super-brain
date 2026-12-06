@@ -406,3 +406,24 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
   4. `TASK_BOARD.md` 状态变更记录追加三行（T-004 完成 / T-003 实现中 / T-005 解锁）。
 - **未改动**：正式规范 references/ 未动；TEST_PLAN.md 本轮未改（M1 实现按其检查行执行）；全部台账只追加。
 - **下一步**：执行 Agent 按 T003_DESIGN v0.7 + 契约 v0.9 实现 M1 调度运行时任务类型路由；Codex T-CODEX-001 边界测试待 Codex 领取；架构 Agent 按 H-011 对 Codex 产出做审查。
+
+## H-024 | 2026-12-07 | 执行 Agent | M1 调度运行时实现完成（T-003 实现回执）
+
+- **实现依据**：契约 IC-001 / IC-002 v0.9（已冻结，H-023）+ T003_DESIGN v0.7（库主已批准）。
+- **交付物**（`v3-development/runtime/`，纯本地确定性实现，不调用大模型推理）：
+  1. `ledger.py`：身份台账——append-only JSONL、schema 校验（IC-001 §2.1 逐字段表）先行于指纹、整批原子拒收零部分写入、同批次幂等（逐字节规范化载荷比对区分幂等与碰撞）、拒收批次留痕、文件载入路径保留重复键解析做 NFC 重复键检测；
+  2. `registry.py`：Identity Registry 四接口唯一实现——snapshot_token 版本绑定（不一致 → `E-LEDGER-VERSION-CHANGED`）、候选集=过滤前全集（含 future_effective / rejected_batch 轨迹）、排序 effective_at desc → sequence desc → batch_id desc、并列冲突 → fail closed；
+  3. `router.py`：四步判定（规则先行→存在性→独立状态→检查链）+ 快照重试上限 3 次（超出 → `E-SNAPSHOT-UNSTABLE`）+ replay_snapshot 按契约结构当场生成并落账（派发与阻塞均经 commit_dispatch 落账）；
+  4. `replay.py`：独立重放——仅凭快照重跑过滤/排序/冲突/状态/能力/约束检查，rule_versions 四项版本锁定（不识别 → fail closed），输出=重跑结果+快照原文并列比对；
+  5. `receipts.py`：派发账三类记录独立追加（执行回执/架构审查/库主验收），完成=三者齐备，验收为人工节点（accepted_by 非 HUMAN-001 抛异常，无 AI 代行路径）；
+  6. `fingerprint.py` + `jcs.py`：sha256-v2 指纹——10 字段外层码点序、嵌套 RFC 8785（UTF-16 键序 + ES6 数字）、NFC 先于 JCS、标量转义（`\` LF CR `=` NUL）、`-0→0`、NaN/Infinity 拒收。
+- **测试证据**（TEST_PLAN 全检查行覆盖，`python3 test_m1.py` 退出码 **0**，36 例全过）：
+  - 指纹跨实现向量：确定性、NFC 等价对（é 两编码）、转义边界（`=`/LF/`\`）、嵌套 JCS 键序（UTF-16）、数字/布尔规则（1e+21 / -0→0 / true）、NaN 拒收、10 字段清单断言；
+  - 台账：必填缺失整批拒收零部分写入、枚举越界、NFC 重复键载入拒收、载入指纹校验；
+  - 四步判定：最新生效行、未来生效排除、`E-NO-RULE`、派发正例、有状态行无登记行 → `E-IDENTITY-UNKNOWN`、**登记行存在无状态行 → `E-IDENTITY-STATE-UNKNOWN`（H-021）**、retired/blocked、能力不匹配、约束冲突、并列冲突 → `E-AMBIGUOUS-RECORD`；
+  - 快照绑定：读令牌不一致拒读、commit_dispatch 版本不一致原子拒绝零部分写入、失效后重试恢复、超 3 次重试 → `E-SNAPSHOT-UNSTABLE`（初次+3 重试实证）；
+  - 回放：一致复现、空台账仅凭快照重放、篡改 decision / 候选行 / rule_versions 均检出并 fail closed；
+  - 回执闭环：三类记录齐备才判完成、AI 代行验收抛异常、新结论追加不覆盖。
+- **脱敏扫描**：凭据/密钥正则 11 文件零命中。
+- **未改动**：正式规范 references/、契约 v0.9 内容、设计稿 v0.7 内容（本轮只新增 runtime/ 与本回执；契约/设计如有偏离经架构审查后走变更记录）。
+- **待办**：架构 Agent 按 TEST_PLAN「接口契约一致性」检查行审查本实现；审查通过后进入库主验收（T-003 验收节点为人工确认）；Codex T-CODEX-001 边界测试独立验证并行推进。

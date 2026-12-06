@@ -1,0 +1,4 @@
+# 运行时状态不入库（种子可由 seed_ledger.py 重建）
+ledger/*.jsonl
+__pycache__/
+*.pyc
