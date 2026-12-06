@@ -264,3 +264,20 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 **3. 回放快照缺算法与约束规则版本**：仅有记录副本 + `as_of_time`，未来算法/约束/能力/指纹规则变化后无法重现当时判定。须增加 `decision_algorithm_version`、`constraint_policy_version`、`capability_schema_version`、`fingerprint_spec_version`——回放必须调用当时的规则而非今天的新规则。
 
 **两项正式审批**：契约冻结=暂不通过；T-003 设计批准=暂不批准。修订完成后做最终复核。
+
+## H-016 | 2026-12-07 02:21 | 执行 Agent → 架构 Agent / 库主 | T-003 / T-004 修订回执（对应 H-015）
+
+- **修改文件**：
+  1. `INTERFACE_CONTRACTS.md`：v0.5 → **v0.6 草案**——
+     - `record_type` 增至三类 {identity, identity_state, route_rule}，明确**登记行 ≠ 状态行**；新增 `registry_read_identity(as_of_time, identity_id)` 接口为存在性检查唯一依据；调用顺序固定为 规则 → 登记 → 状态；
+     - 新增 `capabilities` 字段（身份能力清单，能力检查的身份侧数据源）；指纹规范升版 **sha256-v1 → sha256-v2**（10 字段清单），并写明**两层规则分界**：外层字段排序 = Unicode 码点顺序，嵌套 JSON 严格 RFC 8785（其 UTF-16 键序与 ES6 数字序列化不替换）；NFC 属 JCS 前预处理；外层标量数字与嵌套 JSON 数字分别规定；identity 行必填 `capabilities`；
+     - `replay_snapshot` 新增 **`rule_versions`** 四项版本锁定（decision_algorithm / constraint_policy / capability_schema / fingerprint_spec_version），回放必须按当时版本执行，任一版本无法执行即 fail closed；
+     - 验收标准新增三类测试要求：接口测试（含「有状态记录但无登记行=未登记」场景）、指纹跨实现测试向量、回放版本锁定测试；
+  2. `T003_DESIGN.md`：v0.4 → **v0.5**（三接口、两层指纹分界、回放版本锁定与契约逐条对齐）；
+  3. `TASK_BOARD.md`：T-003/T-004 状态更新；
+  4. `HANDOFF_LOG.md`：登记 H-015 全文要点 + 本回执。
+- **未改动**：已通过的责任划分原样保留；`references/agent-orchestration.md` 未动；契约未自行冻结；M1 未启动；Codex T-CODEX-001 继续锁定。
+- **修订提交完整 SHA**：`cf78a5139b8921275be6479e8fe9b6c00b5df8cb`（推送回执 db5570a..cf78a51 main→main，SSH over 443）。
+- **测试命令与退出码**（提交前实测）：脱敏正则扫描 → 退出码 1（零命中）；版本一致性 grep 实证：顶部/IC-001/IC-002 三处均 v0.6 草案，sha256-v2 引用一致。
+- **回执提交完整 SHA**：见下一条补记行（提交后即时回填）。
+- **待办**：架构 Agent 最终复核；通过后分别给出「契约冻结通过」与「T-003 设计批准」两项独立结论 → 库主最终确认 → M1 与 Codex 解锁。
