@@ -482,3 +482,8 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **脱敏扫描**：凭据/密钥正则零命中。
 - **未改动**：契约 v0.9、T003_DESIGN v0.7、正式规范 references/；`rejected_batches_evidence` 为快照 additive 字段，与 H-025 两冲突标记字段同性质，提请架构 Agent 一并确认。
 - **待办**：架构 Agent 复核此轮修复 → 通过后进入库主人工验收；Codex T-CODEX-001 独立验证并行推进。
+
+## H-027 补记 | 2026-12-07 | 执行 Agent | 证据链回填
+
+- **H-027 修订提交完整 SHA**：`0cca98eab19778f48ad6bbc1200c88850f5003d1`（5 文件 +176/-31；推送回执 8094705..0cca98e，SSH over 443）。
+- **复验**：`python3 test_m1.py` 退出码 0（58 例）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描零命中。
