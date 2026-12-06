@@ -611,6 +611,67 @@ class TestH025Fixes(Base):
         self.assertEqual(seen["version_in_hook"], 1)     # 校验通过时版本未变（临界区内完成）
         self.assertEqual(len(self.dispatch.records), 1)  # 派发记录完整落账
 
+
+    # ---- H-026：JCS 负数序列化（负号不得丢失） ----
+    def test_jcs_negative_number_vectors(self):
+        from jcs import jcs as _jcs
+        vectors = [
+            (-1.5, "-1.5"), (-0.1, "-0.1"), (-123.456, "-123.456"),
+            (-1e-6, "-0.000001"), (-1e-7, "-1e-7"), (-2.0, "-2"),
+            (-1e20, "-100000000000000000000"), (-1e21, "-1e+21"),
+            (-1.7976931348623157e308, "-1.7976931348623157e+308"),
+        ]
+        for val, expect in vectors:
+            self.assertEqual(_jcs(val), expect, "jcs(%r)" % val)
+        self.assertEqual(_jcs(-0.0), "0")          # -0 仍归一为 0
+
+    # ---- H-026：有效记录缺指纹 → fail closed ----
+    def _dispatched(self, task_id):
+        self.seed_std()
+        result = route({"task_id": task_id, "task_type": "implementation", "stage": "execute",
+                        "capabilities": ["implementation"]}, self.registry, as_of_time=iso())
+        self.assertEqual(result["outcome"], "dispatched")
+        return result["replay_snapshot"]
+
+    def test_replay_missing_rule_candidate_fingerprint_fails_closed(self):
+        snap = self._dispatched("T-70")
+        del snap["decision_inputs"]["rule_candidates"][0]["fingerprint"]
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+        self.assertIn("missing fingerprint", rep["differences"][0])
+
+    def test_replay_missing_identity_row_fingerprint_fails_closed(self):
+        snap = self._dispatched("T-71")
+        del snap["decision_inputs"]["identity_row"]["fingerprint"]
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+        self.assertIn("identity_row missing fingerprint", rep["differences"][0])
+
+    def test_replay_missing_state_candidate_fingerprint_fails_closed(self):
+        snap = self._dispatched("T-72")
+        del snap["decision_inputs"]["identity_state_candidates"][0]["fingerprint"]
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+        self.assertIn("missing fingerprint", rep["differences"][0])
+
+    def test_replay_rejected_row_without_fingerprint_allowed(self):
+        # 拒收留痕行（disposition=rejected_batch）无指纹属正常，不触发 fail closed
+        snap = self._dispatched("T-73")
+        rej = {"identity_id": "", "record_type": "route_rule", "sequence": 0,
+               "effective_at": T0, "state": "", "rule_content": "",
+               "rule_version": "", "capabilities": [], "source_task_id": ""}
+        di = snap["decision_inputs"]
+        di["rule_candidates"].append(rej)
+        di["rule_filter_trace"].append({"record_ref": len(di["rule_candidates"]) - 1,
+                                        "candidate_fingerprint": "unverified",
+                                        "disposition": "rejected_batch",
+                                        "reason": "batch_rejected"})
+        rep = replay(snap)
+        self.assertTrue(rep["consistent"], rep["differences"])
+
     def test_commit_dispatch_concurrent_workers(self):
         import threading
         self.seed_std()

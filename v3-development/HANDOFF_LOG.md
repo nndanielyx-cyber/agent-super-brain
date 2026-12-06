@@ -454,3 +454,14 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 
 - **H-025 修订提交完整 SHA**：`9498210e63a5059c6f7fe5a1d0b683e1f0cb0b18`（10 文件 +451/-60；推送回执 4f45ec7..9498210，SSH over 443）。
 - **复验**：`python3 test_m1.py` 退出码 0（47 例）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描 11 文件零命中。
+
+## H-026 | 2026-12-07 | 执行 Agent | M1 二次修订完成（H-025 复核两项缺陷）
+
+- **审查单来源**：架构 Agent H-025 复核——① JCS 负数序列化丢符号（`_format_number` 丢弃 `_sign`）；② 回放完整性校验「缺指纹即跳过」可被绕过。未改动冻结契约。
+- **逐项修复**：
+  1. **JCS 负号（jcs.py）**：`_format_number` 恢复符号位——负号在最外层拼接；`-0` 仍归一为 `0`。新增 9 组负数标准向量逐字符断言：`-1.5→-1.5`、`-0.1→-0.1`、`-123.456→-123.456`、`-1e-6→-0.000001`、`-1e-7→-1e-7`、`-2.0→-2`、`-1e20→十进制全展开带负号`、`-1e21→-1e+21`、`-双精度上限→-1.7976931348623157e+308`。
+  2. **回放缺指纹（replay.py）**：`_verify_candidates` 按 filter_trace 处置区分——`disposition=rejected_batch` 的留痕行无指纹属正常（跳过）；其余有效决策记录（规则候选/状态候选）**缺指纹即 fail closed**（新增差异报告 `missing fingerprint (fail closed)`），有指纹则 sha256-v2 重算复验；身份登记副本同口径（缺指纹 fail closed）。新增 4 例测试：删规则候选指纹 / 删登记行指纹 / 删状态候选指纹均 fail closed；拒收留痕行无指纹不误报（回归）。
+- **测试证据**：`python3 test_m1.py` 退出码 **0**，**52 例全过**（47 + H-026 新增 5 例：负数向量 ×1、缺指纹 fail closed ×3、拒收行无指纹回归 ×1）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`。
+- **脱敏扫描**：凭据/密钥正则零命中。
+- **未改动**：契约 v0.9、T003_DESIGN v0.7、正式规范 references/。
+- **待办**：架构 Agent 复核此两项修复 → 通过后进入库主人工验收；Codex T-CODEX-001 独立验证并行推进。

@@ -44,15 +44,19 @@ def _shortest_digits(f):
 
 
 def _format_number(f):
-    (d, n), _sign = _shortest_digits(f)
+    (d, n), sign = _shortest_digits(f)
     if -6 < n <= 21:
         if n <= 0:
-            return "0." + "0" * (-n) + d
-        if n >= len(d):
-            return d + "0" * (n - len(d))
-        return d[:n] + "." + d[n:]
-    mant = d[0] + ("." + d[1:] if len(d) > 1 else "")
-    return "%se%s%d" % (mant, "+" if n - 1 >= 0 else "-", abs(n - 1))
+            body = "0." + "0" * (-n) + d
+        elif n >= len(d):
+            body = d + "0" * (n - len(d))
+        else:
+            body = d[:n] + "." + d[n:]
+    else:
+        mant = d[0] + ("." + d[1:] if len(d) > 1 else "")
+        body = "%se%s%d" % (mant, "+" if n - 1 >= 0 else "-", abs(n - 1))
+    # 负号必须在最外层恢复（H-026：此前被丢弃，-1.5 会序列化成 1.5）
+    return ("-" + body) if sign else body
 
 
 def _es6_number(x):

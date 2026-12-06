@@ -73,11 +73,23 @@ def _conflict_ok(effective):
     return True
 
 
-def _verify_candidates(candidates, label, differences):
-    """候选行指纹复验（sha256-v2 重算）；无有效指纹的拒收行跳过。"""
+def _verify_candidates(candidates, trace, label, differences):
+    """候选行指纹校验（H-026 口径）：
+
+    - disposition=rejected_batch 的留痕行：无指纹属正常，跳过；
+    - 其余（有效决策记录）：**缺指纹即 fail closed**，有指纹则 sha256-v2 重算复验，
+      不允许「没有指纹」被当成「校验通过」。
+    """
+    dispositions = _trace_dispositions(trace, len(candidates or []))
     bad = False
     for i, row in enumerate(candidates or []):
-        if row.get("fingerprint") and not verify_fingerprint(row):
+        if dispositions[i][0] == "rejected_batch":
+            continue
+        fp = row.get("fingerprint")
+        if not fp:
+            differences.append("%s candidate %d missing fingerprint (fail closed)" % (label, i))
+            bad = True
+        elif not verify_fingerprint(row):
             differences.append("%s candidate %d fingerprint invalid" % (label, i))
             bad = True
     return bad
@@ -109,14 +121,21 @@ def replay(snapshot):
     di = snapshot["decision_inputs"]
     as_of = snapshot["as_of_time"]
 
-    # 2. 完整性：全部参与决策的记录指纹复验（规则候选 + 状态候选 + 身份登记副本）
-    bad = _verify_candidates(di.get("rule_candidates"), "rule", differences)
-    bad = _verify_candidates(di.get("identity_state_candidates"), "identity_state", differences) or bad
+    # 2. 完整性：全部参与决策的记录指纹校验（规则候选 + 状态候选 + 身份登记副本）
+    bad = _verify_candidates(di.get("rule_candidates"), di.get("rule_filter_trace"),
+                             "rule", differences)
+    bad = _verify_candidates(di.get("identity_state_candidates"),
+                             di.get("identity_state_filter_trace"),
+                             "identity_state", differences) or bad
     identity_row = di.get("identity_row")
-    if identity_row is not None and identity_row.get("fingerprint") and \
-            not verify_fingerprint(identity_row):
-        differences.append("identity_row fingerprint invalid")
-        bad = True
+    if identity_row is not None:
+        # 身份登记副本是有效决策记录：缺指纹即 fail closed（H-026）
+        if not identity_row.get("fingerprint"):
+            differences.append("identity_row missing fingerprint (fail closed)")
+            bad = True
+        elif not verify_fingerprint(identity_row):
+            differences.append("identity_row fingerprint invalid")
+            bad = True
     if bad:
         return {"rerun": None, "original_decision": snapshot.get("decision"),
                 "consistent": False, "differences": differences, "fail_closed": True}
