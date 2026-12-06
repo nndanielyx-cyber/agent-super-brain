@@ -449,3 +449,8 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **脱敏扫描**：凭据/密钥正则 11 文件零命中。
 - **未改动**：契约 v0.9 内容、T003_DESIGN v0.7 内容、正式规范 references/；快照新增两字段为 additive，提请架构 Agent 复核确认不构成契约偏离。
 - **待办**：架构 Agent 按本轮问题清单逐项复核 → 通过后进入库主人工验收；Codex T-CODEX-001 独立验证并行推进。
+
+## H-025 补记 | 2026-12-07 | 执行 Agent | 证据链回填
+
+- **H-025 修订提交完整 SHA**：`9498210e63a5059c6f7fe5a1d0b683e1f0cb0b18`（10 文件 +451/-60；推送回执 4f45ec7..9498210，SSH over 443）。
+- **复验**：`python3 test_m1.py` 退出码 0（47 例）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描 11 文件零命中。
