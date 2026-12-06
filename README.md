@@ -71,7 +71,12 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
 | `references/release-checklist.md` | 脱敏与发布检查清单 |
 | `references/sync-and-versioning.md` | Agent 同步学习分层频率、水位机制与接入证明 |
 | `references/skill-package-distribution.md` | 技能包分发渠道安全：提示词注入宿主、批准面扩大、无 schema 校验的处置边界 |
+| `references/cross-domain-arbitration.md` | 外部对象归位与冲突仲裁：三类角色、五档仲裁顺序、跨域引用三要素 |
+| `references/device-identity-and-convergence.md` | 设备身份登记与写入收敛：登记表、W1–W4 判据、按内容指纹回滚 |
+| `references/scenarios-and-execution-surface.md` | 单点场景与执行面：动作白名单、可回滚性、零号闸门守卫 |
+| `references/code-distribution.md` | 代码经文档存储分发的抗损坏方法 |
 | `references/illegal-state-ruling.md` | 规范效力层级、非法状态整批拒收、五时点追平含 T5 即时追平 |
+| `references/agent-orchestration.md` | 多 AI 编排与调度：三层边界、身份登记、路由登记、效力仲裁、状态回执 |
 | `references/versioning.md` | 对外版本边界、语义化版本与发布工作流 |
 | `references/multi-device-delivery.md` | 多设备协同：另一台机器如何投递分片 |
 | `CHANGELOG.md` | 版本变更记录与更新时间表 |
@@ -97,7 +102,8 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
 | v2.1.0 | 2026-12-03 | 已发布 | 新增技能包分发安全边界、五档规范效力层级、非法状态整批拒收与 T1–T5 追平 |
 | v2.2.0 | 2026-12-04 | 已发布 | 内部维护版本，无用户可见变更 |
 | v2.2.1 | 2026-12-04 | 已发布 | `deliver_shard.py` 重复批次幂等护栏；`merge_shards.py` 加文件锁防并发重复行 |
-| v2.2.2 | 2026-12-05 | 已发布 · 当前 | 品牌命名：对外英文名 BrainHub（技术标识 `agent-super-brain` 不变） |
+| v2.2.2 | 2026-12-05 | 已发布 · 冻结 | 品牌命名：对外英文名 BrainHub（技术标识 `agent-super-brain` 不变） |
+| v2.3.0 | 2026-12-07 | 已发布 · 当前 | 新增 `references/agent-orchestration.md`：多 AI 编排与调度规范（三层边界、身份登记、路由登记、效力仲裁、状态回执） |
 | 后续 | 按需 | 未定 | 仅实质方法论增量才升版本，历史条目只追加不覆盖 |
 
 新版本与老版本界限、每次发布的变更内容与时间，均见 `CHANGELOG.md`。内外边界规则见 `references/versioning.md`：只发布方法论，不发布任何真实身份、库 ID、路径、凭据或私有约定。

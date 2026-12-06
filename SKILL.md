@@ -2,8 +2,8 @@
 name: agent-super-brain
 description: BrainHub（超级大脑的对外品牌名）——用于搭建、接入、维护多 Agent 共享的外置知识库（外置大脑），提供五份元规范模板、时间主线加多维标签的命名规范、可溯源写入、幂等并发、新设备接入清单、自检门禁与五阶段更新循环；v2.0 起新增外部对象归位与冲突仲裁、设备身份与写入收敛、单点场景与执行面白名单、代码分发抗损坏；v2.1 新增技能包分发渠道安全与非法状态裁定边界（含 T5 即时追平）。当需要让多个 Agent 共享背景知识、统一口径与写入规范、接入外部知识源时先定角色再引用、检查知识库结构，或建立更新后自检与测试闭环时，应使用此技能。
 agent_created: true
-version: v2.2.2
-released: 2026-12-05
+version: v2.3.0
+released: 2026-12-07
 ---
 
 # BrainHub · 共享外置大脑搭建与维护
@@ -177,6 +177,7 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
 - `references/skill-package-distribution.md`（v2.1 新增）：技能包分发渠道安全——提示词注入新宿主 / 批准面扩大 / 无 schema 校验，默认归位与引入三条件，检测型边界；
 - `references/illegal-state-ruling.md`（v2.1 新增）：规范效力层级五档、非法状态整批拒收、五时点追平含 T5 随时察觉立即追平；
 - `references/code-distribution.md`（v2.0 新增）：代码经文档存储分发的抗损坏方法——base64 分块 + 三重校验、写入即损坏的典型症状、自指陷阱；
+- `references/agent-orchestration.md`（v2.3 新增）：多 AI 编排与调度——三层边界、AI 身份登记、任务路由登记、效力仲裁、状态回执与闭环、资源约束原则；
 - `CHANGELOG.md`：版本变更记录与更新时间表；
 - `scripts/selfcheck.py`：结构、命名、元数据、敏感信息、硬编码路径检查，以及口径漂移检查（脚本清单、版本锚点与当前版本声明必须与文档一致）；
 - `scripts/verify_baseline.py`：元规范指纹与字节数一致性校验；

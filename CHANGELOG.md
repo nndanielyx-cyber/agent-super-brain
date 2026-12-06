@@ -13,6 +13,13 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v2.3.0] - 2026-12-07
+
+- **Type**: MINOR (backward-compatible addition; no template, directory, or exit-code change)
+- **Changes**: Added `references/agent-orchestration.md`: the collaboration runtime layer of the orchestration system — three-layer boundary (knowledge governance / unified protocol / orchestration runtime), AI identity registration via append-only ledgers (states `idle` / `working` / `blocked` / `retired`), task-routing registration, arbitration rules reusing the five-tier authority order, receipt-based task closure, and resource-constraint principles. `SKILL.md`: version anchor moved to v2.3.0; resource list extended with the new reference. `README.md`: version schedule extended through v2.3.0 and the directory table now lists all references.
+- **Impact**: None for behavior or existing installations. Purely additive: agents that never orchestrate multiple AIs are unaffected.
+- **Migration**: None.
+
 ## [v2.2.2] - 2026-12-05
 
 - **Type**: PATCH (brand naming only; no behavior, structure, or template change)
