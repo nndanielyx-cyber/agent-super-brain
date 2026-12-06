@@ -1,7 +1,7 @@
 # INTERFACE_CONTRACTS — 模块接口约定
 
 > 纪律：先定接口再开发。实现方按契约实现；实现中发现契约问题，提出变更建议，经架构 Agent 与库主确认后修改本文件，不得单方偏离。
-> **当前版本：v0.3 草案（2026-12-07）**——已并入架构 Agent H-006 五项修订要求，**待库主确认后冻结**；冻结前不得作为实现依据。
+> **当前版本：v0.4 草案（2026-12-07）**——已并入架构 Agent H-006 五项修订要求与 H-008 四项技术细节（两阶段判定、as_of_time、指纹完整规范化、可执行接口定义），**待库主确认后冻结**；冻结前不得作为实现依据。
 
 ## IC-001 调度运行时 ↔ 身份台账（v0.3 草案，待冻结）
 
@@ -21,24 +21,54 @@
 | 字段 | 约定 |
 | --- | --- |
 | `identity_id` | 身份唯一 ID，全局不与具体模型名绑定 |
+| `record_type` | 记录类型 ∈ {`identity_state`, `route_rule`}——身份状态与路由规则是两类独立记录，分开判定（见第 3 节） |
 | `rule_version` | 路由规则版本，规则变更追加新行并升版本 |
 | `sequence` | 写入顺序号，单调递增 |
-| `effective_at` | 生效时间（ISO 8601 UTC） |
+| `effective_at` | 生效时间（ISO 8601 UTC，毫秒精度，见第 5 节时间格式） |
 | `source_task_id` | 产生该行的任务 ID |
 | `batch_id` | 写入批次；同批次重复提交幂等 |
-| `state` | 身份状态 ∈ {idle, working, blocked, retired} |
+| `state` | 身份状态 ∈ {idle, working, blocked, retired}（仅 `record_type=identity_state` 的行有效） |
 | `fingerprint` | 行指纹，见第 5 节规范化规则 |
 
-### 3. 最新有效记录判定算法（确定性）
+### 3. 读取接口与最新有效记录判定算法（确定性）
 
-对任一查询键 `(identity_id, rule_type[, task_type, stage])`：
+#### 3.1 读取接口（可执行定义）
 
-1. **集合过滤**：取台账中匹配该键的全部行；
-2. **排除**：`effective_at` 晚于当前时间（未生效）的行；所属批次被拒收的行（被拒收批次整批不进入有效集合）；
-3. **身份状态过滤**：`retired` 身份的全部记录退出有效集合；`blocked` 身份的记录保留在集合中但不接新任务（由路由层拦截，见错误码表）；
-4. **排序**：按 `effective_at` 降序，相同则按 `sequence` 降序，仍相同则按 `batch_id` 降序；
-5. **取首行**为最新有效记录；
-6. **fail closed**：若排序后仍有无法判定的并列冲突（同 `effective_at` + 同 `sequence` + 同 `batch_id` 且内容不同的行），判定失败——阻止派发、返回错误码 `E-AMBIGUOUS-RECORD` 并记录原因，运行时不得自行猜测。
+统一读取入口由 Identity Registry 唯一实现，运行时只读：
+
+```
+registry_read(as_of_time, identity_id, record_type)
+  → { ledger_version, record | null, effective_at, sequence,
+      batch_id, state, rule_version, rule_content }
+
+registry_read_rule(as_of_time, task_type, stage)
+  → { ledger_version, rule | null, rule_version, identity_id,
+      effective_at, sequence, batch_id }
+```
+
+- `as_of_time`：**查询时间基准**。实时路由传当前时间；历史回放传当时决策时间。一切「未生效过滤」与状态判定均以 `as_of_time` 为准，禁止用当前时间重新解释历史决策。
+- `ledger_version`：台账版本标识，随每次响应返回；运行时缓存与派发决策必须携带并校验它，不一致返回 `E-LEDGER-VERSION-CHANGED` 强制重读重判。
+- `record | rule` 为 `null` 时表示该查询键在 `as_of_time` 无有效记录（对应 `E-NO-RULE` / `E-IDENTITY-UNKNOWN`）。
+
+#### 3.2 两阶段判定（身份状态与路由规则分开判定）
+
+**阶段 A——身份当前状态判定**（独立于路由规则）：
+1. 以查询键 `(identity_id, record_type=identity_state)` 取台账全部匹配行；
+2. 过滤：`effective_at > as_of_time` 的行、被拒收批次整批行，均不入集合；
+3. 排序：`effective_at` 降序 → `sequence` 降序 → `batch_id` 降序；
+4. 取首行为该身份在 `as_of_time` 的**当前状态**。禁止以任何更早的状态记录（如历史 `idle`）充当当前状态。
+
+**阶段 B——路由规则判定**：以查询键 `(task_type, stage, record_type=route_rule)` 取集合，同法过滤排序取首行，得到 `identity_id` 与 `rule_version`。
+
+**阶段 C——检查链**（依次执行，任一不过即 fail closed 并返回 §4 错误码）：
+1. 身份存在性检查（未登记 → `E-IDENTITY-UNKNOWN`）；
+2. 状态检查（基于阶段 A 结果：`retired` → `E-IDENTITY-RETIRED`；`blocked` → `E-IDENTITY-BLOCKED`）；
+3. 能力匹配检查（→ `E-CAPABILITY-MISMATCH`）；
+4. 约束检查（→ `E-CONSTRAINT-CONFLICT`）。
+
+#### 3.3 冲突与 fail closed
+
+排序后若仍有无法判定的并列冲突（同 `effective_at` + 同 `sequence` + 同 `batch_id` 且内容不同的行），判定失败——阻止派发、返回 `E-AMBIGUOUS-RECORD` 并记录原因，运行时不得自行猜测。
 
 ### 4. 失败原因与错误码（稳定枚举）
 
@@ -53,20 +83,23 @@
 | `E-LEDGER-VERSION-CHANGED` | 派发决策后台账版本已变化，须重读重判 |
 | `E-AMBIGUOUS-RECORD` | 有效记录无法唯一确定（fail closed） |
 
-### 5. 指纹规范化规则（跨环境可复现）
+### 5. 指纹规范化规则（`sha256-v1`，跨环境可复现）
 
 | 项 | 规定 |
 | --- | --- |
-| 参与字段 | 行内全部业务字段（`identity_id`、`rule_version`、`sequence`、`effective_at`、`source_task_id`、`batch_id`、`state` 及规则内容字段），**不含** `fingerprint` 自身 |
-| 排序 | 字段按名称字典序拼接为 `key=value` 列表 |
-| 字符编码 | UTF-8 |
-| 换行符 | LF（`\n`） |
-| 空值 | 统一为空串 `""`（不区分 null 与空） |
-| 数字 | 十进制，无前导零 |
-| 时间 | ISO 8601 UTC，格式 `YYYY-MM-DDTHH:MM:SSZ` |
+| 规范版本 | `sha256-v1`。任何规范化规则变更必须升版本（`sha256-v2`…），旧版本行按旧规则校验，不混用 |
+| 参与字段（固定清单，按名称字典序拼接） | `batch_id`、`effective_at`、`identity_id`、`record_type`、`rule_content`、`rule_version`、`sequence`、`source_task_id`、`state`——不含 `fingerprint` 自身；清单变更必须升规范版本 |
+| 拼接格式 | 逐字段 `key=<encoded_value>`，字段间以 LF（`\n`）连接，末尾不加换行 |
+| 值编码与转义 | 标量值：`\` → `\\`、LF → `\n`、CR → `\r`、`=` → `\=`、`\0` → `\0`（反斜杠前缀转义）；转义先于拼接 |
+| 字符编码 | UTF-8，全部字符串值先做 Unicode NFC 规范化 |
+| 嵌套对象 / 数组 | 序列化为**规范化 JSON**：键按字典序排序、无空白、UTF-8，再作为标量值参与上述转义 |
+| 空值 | 统一为空串 `""`（null、缺失与空串等价，不区分） |
 | 布尔 | 小写 `true` / `false` |
-| 哈希 | SHA-256，算法标识 `sha256-v1`，写入指纹字段 `sha256-v1:<hex>` |
-| 一致性 | 写入端与读取端使用同一规范化规则；算法标识缺失、不识别或指纹不一致时**整批原子拒收**，不产生部分写入 |
+| 整数 | 十进制，无前导零，负号仅 `-`，零为 `0` |
+| 小数 | 最短往返十进制表示（round-trip shortest），禁止科学计数法；`-0` 规范化为 `0`；精度不做四舍五入——写台账前由写入方定形，读取方原样比对 |
+| 时间 | ISO 8601 UTC，毫秒精度固定三位小数：`YYYY-MM-DDTHH:MM:SS.sssZ` |
+| 哈希 | SHA-256，对拼接后的 UTF-8 字节序列求摘要；指纹字段写 `sha256-v1:<hex小写>` |
+| 一致性 | 写入端与读取端必须使用同一规范版本；算法标识缺失、不识别或指纹不一致时**整批原子拒收**，不产生部分写入 |
 
 ### 6. 不变量
 
@@ -113,8 +146,27 @@
 
 - **失败**：路由失败按 IC-001 §4 错误码落账，任务进入 `blocked` 并记录原因；
 - **重试**：`blocked` 任务允许库主批准后重试；每次重试分配新 `attempt_id`（递增），失败历史保留；
-- **历史回放**：回放时必须使用当时的任务输入快照、身份台账版本、路由规则 `rule_version` 与决策结果，输出可比较的证据；不得以当前规则覆盖或重新解释历史决策依据；
+- **历史回放**：回放时必须使用**决策时点快照**（结构见下），以快照中的 `as_of_time` 为查询时间基准重跑判定算法，输出可比较证据；不得以当前规则或当前时间覆盖、重新解释历史决策依据；
 - **回执纪律**：回执缺失的任务不得标记成功。
+
+**回放快照结构（可执行定义，决策与回放共用）**：
+
+```
+replay_snapshot = {
+  task_input:   { task_id, task_type, stage,
+                  capabilities: [...], constraints: [...] },  # 任务输入快照
+  as_of_time:   "YYYY-MM-DDTHH:MM:SS.sssZ",                  # 决策时点（回放的时间基准）
+  ledger_version: <决策时的台账版本标识>,
+  rule_version: <命中规则版本 | null>,
+  decision:     { outcome: "dispatched" | "blocked",
+                  identity_id: <命中身份 | null>,
+                  error_code: <IC-001 §4 错误码 | null> },
+  decision_at:  "YYYY-MM-DDTHH:MM:SS.sssZ"
+}
+```
+
+- 快照在派发/阻塞判定**当场**生成并落账，回放时只读快照重跑，不读当前台账状态；
+- 回放输出 = 快照重跑结果 + 快照原文，两者并列形成可比较证据；结果不一致时报告差异并 fail closed，不静默采信任一方。
 
 ### 4. 验收标准
 

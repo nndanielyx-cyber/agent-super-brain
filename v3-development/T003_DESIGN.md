@@ -1,7 +1,7 @@
-# T003_DESIGN — 调度运行时任务路由设计（v0.2）
+# T003_DESIGN — 调度运行时任务路由设计（v0.3）
 
-> 来源：架构 Agent 设计稿（HANDOFF_LOG H-003）；v0.2 修订并入 H-006 五项修订要求（2026-12-07，执行 Agent）。
-> **状态：待库主确认**。确认前不得实施，契约（IC-001 / IC-002 v0.3）冻结后方可开工。
+> 来源：架构 Agent 设计稿（HANDOFF_LOG H-003）；v0.2 并入 H-006 五项修订；v0.3 并入 H-008 四项技术细节（2026-12-07，执行 Agent）。
+> **状态：待库主确认**。确认前不得实施，契约（IC-001 / IC-002 v0.4）冻结后方可开工。
 
 ## 1. 目标
 
@@ -33,9 +33,13 @@
 
 **数据源（唯一事实源）**：身份记录与路由规则的唯一权威存储为库内身份台账单一登记簿；六模块仅经 Identity Registry 按统一协议读取，运行时只读台账、按协议追加回执，不得自建第二套可独立生效的身份或路由事实源（详见 IC-001 §1）。
 
-**最新有效记录判定**：按 IC-001 §3 确定性算法执行——过滤未生效与被拒收批次、处理 retired/blocked、按 `effective_at` → `sequence` → `batch_id` 降序取首行；无法唯一确定时 fail closed（`E-AMBIGUOUS-RECORD`），不得猜测。
+**读取接口（可执行定义）**：`registry_read(as_of_time, identity_id, record_type)` 与 `registry_read_rule(as_of_time, task_type, stage)`，输入输出结构见 IC-001 §3.1；所有响应携带 `ledger_version`，运行时缓存与派发决策必须校验一致。
 
-**指纹校验**：台账行指纹按 IC-001 §5 规范化规则（`sha256-v1`）写入与校验；不一致或算法标识缺失时整批原子拒收。
+**两阶段判定**：身份状态与路由规则**分开判定**——阶段 A 先独立读取 `(identity_id, record_type=identity_state)` 的最新有效记录得当前状态（禁止以历史 `idle` 充当当前状态）；阶段 B 再读取 `(task_type, stage, record_type=route_rule)` 的最新有效规则；阶段 C 依次做存在性、状态、能力、约束检查，任一不过即按错误码 fail closed（详见 IC-001 §3.2）。
+
+**时间基准**：一切判定以 `as_of_time` 为准——实时路由传当前时间；历史回放传当时决策时间，禁止用当前时间重新解释历史。
+
+**指纹校验**：台账行指纹按 IC-001 §5 规范化规则（`sha256-v1`：固定字段清单、转义、NFC、规范化 JSON 嵌套序列化、毫秒时间、最短往返小数）写入与校验；不一致、算法标识缺失或版本不识别时整批原子拒收。
 
 路由决策本地确定性执行，不在 M1 调用大模型推理；复杂推理交给已登记的 AI 身份。
 
@@ -72,7 +76,7 @@
 | --- | --- |
 | 路由失败 | 按 IC-001 §4 稳定错误码落账（`E-NO-RULE` / `E-IDENTITY-UNKNOWN` / `E-IDENTITY-RETIRED` / `E-IDENTITY-BLOCKED` / `E-CAPABILITY-MISMATCH` / `E-CONSTRAINT-CONFLICT` / `E-LEDGER-VERSION-CHANGED` / `E-AMBIGUOUS-RECORD`），任务进入 `blocked` 并记录原因 |
 | 重试 | 经库主批准后重试；每次重试分配新 `attempt_id`（`A-1`、`A-2`…递增），失败历史保留不覆盖 |
-| 历史回放 | 回放必须使用当时的任务输入快照、身份台账版本、路由规则 `rule_version` 与决策结果，输出可比较证据；不得以当前规则覆盖或重新解释历史决策依据 |
+| 历史回放 | 以决策时点落账的 `replay_snapshot`（结构见 IC-002 §3：task_input / as_of_time / ledger_version / rule_version / decision / decision_at）为唯一输入，按快照内 `as_of_time` 重跑判定算法；回放输出 = 快照重跑结果 + 快照原文并列成可比较证据，不一致即报告差异并 fail closed；不得以当前规则或当前时间覆盖历史决策依据 |
 
 ## 7. M1 实现边界
 
