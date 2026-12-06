@@ -427,3 +427,9 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **脱敏扫描**：凭据/密钥正则 11 文件零命中。
 - **未改动**：正式规范 references/、契约 v0.9 内容、设计稿 v0.7 内容（本轮只新增 runtime/ 与本回执；契约/设计如有偏离经架构审查后走变更记录）。
 - **待办**：架构 Agent 按 TEST_PLAN「接口契约一致性」检查行审查本实现；审查通过后进入库主验收（T-003 验收节点为人工确认）；Codex T-CODEX-001 边界测试独立验证并行推进。
+
+## H-024 补记 | 2026-12-07 | 执行 Agent | 证据链回填
+
+- **确认批次提交完整 SHA**：`997def7f32341e4365c688fc515bbe4e999ae5a6`（H-023 库主确认登记：契约 v0.9 冻结 + T-003 批准 M1 + T-005 解锁；推送回执 082086c..997def7）。
+- **M1 实现提交完整 SHA**：`ecd977b625c937bcd7dab0ce4f8e2d57891e6707`（runtime/ 14 文件 +1790 行；推送回执 997def7..ecd977b，SSH over 443）。
+- **复验**：`python3 test_m1.py` 退出码 0（36 例）；`python3 seed_ledger.py` + `python3 scheduler.py demo` → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描 11 文件零命中。
