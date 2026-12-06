@@ -1,9 +1,9 @@
 # INTERFACE_CONTRACTS — 模块接口约定
 
 > 纪律：先定接口再开发。实现方按契约实现；实现中发现契约问题，提出变更建议，经架构 Agent 与库主确认后修改本文件，不得单方偏离。
-> **当前版本：v0.4 草案（2026-12-07）**——已并入架构 Agent H-006 五项修订要求与 H-008 四项技术细节（两阶段判定、as_of_time、指纹完整规范化、可执行接口定义），**待库主确认后冻结**；冻结前不得作为实现依据。
+> **当前版本：v0.5 草案（2026-12-07）**——已并入 H-006 五项修订 + H-008 四项技术细节 + H-013 四项修正（规则先行的四步判定、快照一致性约束、指纹歧义消除、replay_snapshot 完整决策输入），**待库主确认后冻结**；冻结前不得作为实现依据。
 
-## IC-001 调度运行时 ↔ 身份台账（v0.3 草案，待冻结）
+## IC-001 调度运行时 ↔ 身份台账（v0.5 草案，待冻结）
 
 ### 1. 数据源与读取边界（唯一事实源）
 
@@ -37,34 +37,38 @@
 统一读取入口由 Identity Registry 唯一实现，运行时只读：
 
 ```
-registry_read(as_of_time, identity_id, record_type)
-  → { ledger_version, record | null, effective_at, sequence,
-      batch_id, state, rule_version, rule_content }
-
 registry_read_rule(as_of_time, task_type, stage)
   → { ledger_version, rule | null, rule_version, identity_id,
       effective_at, sequence, batch_id }
+
+registry_read(as_of_time, identity_id, record_type)
+  → { ledger_version, record | null, effective_at, sequence,
+      batch_id, state, rule_version, rule_content }
 ```
 
+- **调用顺序固定**：先 `registry_read_rule`（路由规则先行——`identity_id` 只能从规则结果中取得），后 `registry_read`；禁止颠倒。
 - `as_of_time`：**查询时间基准**。实时路由传当前时间；历史回放传当时决策时间。一切「未生效过滤」与状态判定均以 `as_of_time` 为准，禁止用当前时间重新解释历史决策。
-- `ledger_version`：台账版本标识，随每次响应返回；运行时缓存与派发决策必须携带并校验它，不一致返回 `E-LEDGER-VERSION-CHANGED` 强制重读重判。
+- `ledger_version`：台账版本标识，随每次响应返回。
 - `record | rule` 为 `null` 时表示该查询键在 `as_of_time` 无有效记录（对应 `E-NO-RULE` / `E-IDENTITY-UNKNOWN`）。
 
-#### 3.2 两阶段判定（身份状态与路由规则分开判定）
+**快照一致性约束（同一次路由决策）**：
+1. 同一次决策内的全部读取必须返回**同一 `ledger_version`**（即同一台账快照）；
+2. 任一读取返回的版本与其他不一致，或决策提交前后台账版本变化（`E-LEDGER-VERSION-CHANGED`），必须**废弃此前全部读取结果**；
+3. 重读必须从**同一新版本**重新开始执行完整四步流程，不得混用新旧版本的结果。
 
-**阶段 A——身份当前状态判定**（独立于路由规则）：
-1. 以查询键 `(identity_id, record_type=identity_state)` 取台账全部匹配行；
-2. 过滤：`effective_at > as_of_time` 的行、被拒收批次整批行，均不入集合；
-3. 排序：`effective_at` 降序 → `sequence` 降序 → `batch_id` 降序；
-4. 取首行为该身份在 `as_of_time` 的**当前状态**。禁止以任何更早的状态记录（如历史 `idle`）充当当前状态。
+#### 3.2 四步判定流程（规则先行，确定性）
 
-**阶段 B——路由规则判定**：以查询键 `(task_type, stage, record_type=route_rule)` 取集合，同法过滤排序取首行，得到 `identity_id` 与 `rule_version`。
+**第一步——路由规则判定**：以查询键 `(task_type, stage, record_type=route_rule)` 取台账全部匹配行；过滤 `effective_at > as_of_time` 的行与被拒收批次整批行；按 `effective_at` 降序 → `sequence` 降序 → `batch_id` 降序取首行，得 `identity_id` 与 `rule_version`。无规则 → `E-NO-RULE`。
 
-**阶段 C——检查链**（依次执行，任一不过即 fail closed 并返回 §4 错误码）：
-1. 身份存在性检查（未登记 → `E-IDENTITY-UNKNOWN`）；
-2. 状态检查（基于阶段 A 结果：`retired` → `E-IDENTITY-RETIRED`；`blocked` → `E-IDENTITY-BLOCKED`）；
-3. 能力匹配检查（→ `E-CAPABILITY-MISMATCH`）；
-4. 约束检查（→ `E-CONSTRAINT-CONFLICT`）。
+**第二步——身份存在性**：以 `identity_id` 查询身份行；未登记 → `E-IDENTITY-UNKNOWN`。
+
+**第三步——身份当前状态判定**（独立于路由规则）：以查询键 `(identity_id, record_type=identity_state)` 取集合，同法过滤排序取首行，为该身份在 `as_of_time` 的**当前状态**。禁止以任何更早的状态记录（如历史 `idle`）充当当前状态。
+
+**第四步——检查链**（依次执行，任一不过即 fail closed 并返回 §4 错误码）：
+1. 状态检查（基于第三步结果：`retired` → `E-IDENTITY-RETIRED`；`blocked` → `E-IDENTITY-BLOCKED`）；
+2. 能力匹配检查（→ `E-CAPABILITY-MISMATCH`）；
+3. 约束检查（→ `E-CONSTRAINT-CONFLICT`）；
+4. 全部通过 → 派发；否则 → `blocked` 并记录原因。
 
 #### 3.3 冲突与 fail closed
 
@@ -90,9 +94,12 @@ registry_read_rule(as_of_time, task_type, stage)
 | 规范版本 | `sha256-v1`。任何规范化规则变更必须升版本（`sha256-v2`…），旧版本行按旧规则校验，不混用 |
 | 参与字段（固定清单，按名称字典序拼接） | `batch_id`、`effective_at`、`identity_id`、`record_type`、`rule_content`、`rule_version`、`sequence`、`source_task_id`、`state`——不含 `fingerprint` 自身；清单变更必须升规范版本 |
 | 拼接格式 | 逐字段 `key=<encoded_value>`，字段间以 LF（`\n`）连接，末尾不加换行 |
+| 字典序定义 | 本规范所有「按名称字典序」均指 **Unicode 码点顺序（code point order）**，不做区域设置或大小写折叠 |
+| 必填字段与不适用字段 | schema 校验先行：`record_type=identity_state` 的行必填 `state`；`record_type=route_rule` 的行必填 `rule_content` 与 `rule_version`；必填字段缺失 → **整批拒收，不入账**。非必填字段中，本行不适用的字段（如状态行的 `rule_content`）写入空串 |
 | 值编码与转义 | 标量值：`\` → `\\`、LF → `\n`、CR → `\r`、`=` → `\=`、`\0` → `\0`（反斜杠前缀转义）；转义先于拼接 |
 | 字符编码 | UTF-8，全部字符串值先做 Unicode NFC 规范化 |
-| 嵌套对象 / 数组 | 序列化为**规范化 JSON**：键按字典序排序、无空白、UTF-8，再作为标量值参与上述转义 |
+| 嵌套对象 / 数组 | 序列化采用 **RFC 8785（JSON Canonicalization Scheme）**，版本固定于 `sha256-v1`；JCS 序列化结果作为标量值参与上述转义。JSON 中数字与字符串的区分由 JCS 输出天然保留（字符串带引号、数字不带），无需额外规定 |
+| 空值等价与碰撞语义 | null、缺失与空串等价为空串——仅适用于非必填字段（必填缺失已在上游拒收）；必填字段保证同类行业务可区分。若写入端仍发现「内容不同但指纹相同」的行，视为规范化实现缺陷，**整批拒收并报告**，不得入账 |
 | 空值 | 统一为空串 `""`（null、缺失与空串等价，不区分） |
 | 布尔 | 小写 `true` / `false` |
 | 整数 | 十进制，无前导零，负号仅 `-`，零为 `0` |
@@ -116,7 +123,7 @@ registry_read_rule(as_of_time, task_type, stage)
 - 同批次重放幂等；指纹不一致整批拒收（退出码 3）且拒收后台账零变更；
 - 判定算法对「同时间不同序号」「同时间同序号」「未来生效」「拒收批次」「retired/blocked」等边界均有确定结果，可用边界测试验证。
 
-## IC-002 任务单 ↔ 交接记录（v0.3 草案，待冻结）
+## IC-002 任务单 ↔ 交接记录（v0.5 草案，待冻结）
 
 ### 1. 字段约定
 
@@ -158,6 +165,11 @@ replay_snapshot = {
   as_of_time:   "YYYY-MM-DDTHH:MM:SS.sssZ",                  # 决策时点（回放的时间基准）
   ledger_version: <决策时的台账版本标识>,
   rule_version: <命中规则版本 | null>,
+  decision_inputs: {                                          # 完整决策输入（独立重放的前提）
+    hit_rule:    <命中的路由规则行全字段副本（含指纹）| null>,
+    identity_state_row: <身份当前状态行全字段副本（含指纹）| null>,
+    identity_row: <身份行全字段副本（含指纹）| null>
+  },
   decision:     { outcome: "dispatched" | "blocked",
                   identity_id: <命中身份 | null>,
                   error_code: <IC-001 §4 错误码 | null> },
@@ -166,6 +178,7 @@ replay_snapshot = {
 ```
 
 - 快照在派发/阻塞判定**当场**生成并落账，回放时只读快照重跑，不读当前台账状态；
+- **独立重放保证**：`decision_inputs` 保存决策当时实际使用的全部输入记录副本（命中规则行、身份状态行、身份行，均含全字段与指纹）——回放不依赖任何当前数据或按版本检索历史存储；`ledger_version` / `rule_version` 仅作审计对照，不作回放数据来源；
 - 回放输出 = 快照重跑结果 + 快照原文，两者并列形成可比较证据；结果不一致时报告差异并 fail closed，不静默采信任一方。
 
 ### 4. 验收标准
