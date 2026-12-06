@@ -1,9 +1,9 @@
 # INTERFACE_CONTRACTS — 模块接口约定
 
 > 纪律：先定接口再开发。实现方按契约实现；实现中发现契约问题，提出变更建议，经架构 Agent 与库主确认后修改本文件，不得单方偏离。
-> **当前版本：v0.7 草案（2026-12-07）**——已并入 H-006 + H-008 + H-013 + H-015 + H-017 最终技术闭环修订（snapshot_token 版本绑定与原子派发校验、候选集合完整重放、逐字段 schema 与等价规则、规范化碰撞与哈希碰撞区分），**待库主确认后冻结**；冻结前不得作为实现依据。
+> **当前版本：v0.8 草案（2026-12-07）**——已并入 H-006 + H-008 + H-013 + H-015 + H-017 + H-019 最终收尾（过滤轨迹固定结构与枚举、候选集保存过滤前全集、NFC 重复键检测时序），**待库主确认后冻结**；冻结前不得作为实现依据。
 
-## IC-001 调度运行时 ↔ 身份台账（v0.7 草案，待冻结）
+## IC-001 调度运行时 ↔ 身份台账（v0.8 草案，待冻结）
 
 ### 1. 数据源与读取边界（唯一事实源）
 
@@ -133,7 +133,7 @@ commit_dispatch(dispatch_record, snapshot_token)
 | 布尔 | 小写 `true` / `false` |
 | JSON 数字与字符串区分 | 由 JCS 输出天然保留（字符串带引号、数字不带），无需额外规定 |
 | 空值等价与碰撞语义 | **逐字段等价规则以 §2.1 schema 表为准**（仅 `source_task_id` 允许 null/缺失/空串等价，其余字段缺失/空值按表拒收或定形）；「内容不同但指纹相同」的判定**不依赖哈希本身**：指纹相等时必须逐字节比较规范化后的原始载荷——载荷完全相同 = 幂等重复写入（正常）；载荷不同 = **哈希碰撞**（视为实现缺陷，整批拒收并报告，不得入账） |
-| 规范化碰撞与重复键 | 全部字符串值 NFC 后若产生重复键/重复字段（NFC 使原本不同的键变为相同）→ **整批拒收**；进入 JCS 的输入若含非有限数值（NaN / ±Infinity）、重复键或其他 RFC 8785 明确禁止的输入 → **整批拒收**，不产出指纹 |
+| 规范化碰撞与重复键 | **NFC 重复键检测时序**：原始 JSON 输入必须先经**保留重复键信息**的解析步骤取得全部原始键 → 对对象键做 NFC 规范化 → 检查规范化后是否出现重复键 → **出现即整批拒收** → 通过后才进入 JCS 序列化与指纹计算（禁止在解析器折叠重复键之后才检测）。进入 JCS 的输入若含非有限数值（NaN / ±Infinity）或其他 RFC 8785 明确禁止的输入 → **整批拒收**，不产出指纹 |
 | schema 完整校验 | 全部参与指纹的字段必须先通过 §2.1 完整 schema 校验（必填性、类型、枚举、条件必填），校验先于指纹计算；任一规范化或指纹验证失败仍须**整批原子拒收**，不产生部分写入 |
 | 时间 | ISO 8601 UTC，毫秒精度固定三位小数：`YYYY-MM-DDTHH:MM:SS.sssZ` |
 | 哈希 | SHA-256，对拼接后的 UTF-8 字节序列求摘要；指纹字段写 `sha256-v2:<hex小写>` |
@@ -158,7 +158,7 @@ commit_dispatch(dispatch_record, snapshot_token)
 - **指纹跨实现测试要求**：`sha256-v2` 规范化须有跨实现一致的测试向量（含嵌套 JSON、数字、Unicode NFC、转义边界），不同语言实现按同一向量必须得到同一指纹；
 - **回放测试要求**：回放必须验证「按快照 `rule_versions` 版本重跑 = 原决策结果」且**仅凭快照候选集可独立重现过滤、排序、冲突判定**（不读当前台账）；构造算法/约束/能力/指纹版本变化场景，验证回放按当时版本执行或 fail closed，不用当前规则替代。
 
-## IC-002 任务单 ↔ 交接记录（v0.7 草案，待冻结）
+## IC-002 任务单 ↔ 交接记录（v0.8 草案，待冻结）
 
 ### 1. 字段约定
 
@@ -202,14 +202,21 @@ replay_snapshot = {
   rule_version: <命中规则版本 | null>,
   decision_inputs: {                                          # 完整决策输入（独立重放的前提）
     identity_row: <身份登记行全字段副本（含指纹）>,
-    rule_candidates: [<匹配查询键且通过 schema 校验的路由规则候选行全字段副本…>],
-    rule_filter_trace: [{ record_ref, exclude_reason: "future_effective" | "rejected_batch" | "selected" | "loser" }…],
-    identity_state_candidates: [<匹配查询键的状态候选行全字段副本…>],
-    identity_state_filter_trace: [{ record_ref, exclude_reason: … }…],
+    rule_candidates: [<匹配查询键且通过 schema 校验的**全部**路由规则候选行全字段副本（含指纹）——**过滤前全集**，含未来生效与被拒收批次行，否则回放无法重算过滤>],
+    rule_filter_trace: [<filter_trace_item…>],
+    identity_state_candidates: [<匹配查询键的状态候选行全字段副本（过滤前全集）…>],
+    identity_state_filter_trace: [<filter_trace_item…>],
     selected: { rule: <命中规则行副本>, identity_state: <状态行副本 | null>,
                 sort_basis: "effective_at desc, sequence desc, batch_id desc" },
     conflict_check: "pass" | "E-AMBIGUOUS-RECORD"
   },
+
+  filter_trace_item = {
+    record_ref: <快照内候选行的唯一引用（候选行在 decision_inputs 数组内的下标或其指纹），**禁止引用当前台账记录**>,
+    candidate_fingerprint: <该候选行的行指纹>,
+    disposition: "selected" | "loser" | "future_effective" | "rejected_batch",   # 固定枚举
+    reason: "sort_rank" | "not_yet_effective" | "batch_rejected" | "ambiguity_fail_closed"  # 固定枚举
+  }
   rule_versions: {                                            # 规则版本锁定（回放调用当时的规则，不是今天的新规则）
     decision_algorithm_version: <四步判定流程与检查链的算法版本>,
     constraint_policy_version:  <约束检查策略版本>,

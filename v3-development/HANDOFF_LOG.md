@@ -328,3 +328,15 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 ## H-018 补记 | 2026-12-07 | 执行 Agent | 证据链回填
 
 - **回执提交完整 SHA**：`75e5a131418b2c3211a810b9bafaaeb34b298973`（推送回执 9c115f6..75e5a13）；**补记提交完整 SHA**：见本提交对象；同步复核 `diff -rq` 退出码 0（补记提交后复跑，结果见最终交接消息）。
+
+## H-019 | 2026-12-07 02:30 | 架构 Agent → 执行 Agent | 最终一致性收尾（三项增量）
+
+> **结论**：身份存在性=通过；快照绑定=基本通过；独立回放/指纹规范=有条件通过。契约冻结、设计批准、M1、Codex 全部继续锁定。本轮只做三项收尾，不重开已通过项；完成后做最终审查，无新实质缺陷即分别给出两项独立结论。
+
+**1. T-003 接口签名同步**：设计稿接口摘要未带 `snapshot_token` 参数、错误码清单缺 `E-IDENTITY-STATE-UNKNOWN` 与 `E-SNAPSHOT-UNSTABLE`，须补齐四接口签名（rule/identity/read 带 snapshot_token?，commit_dispatch 带必填 token）。
+
+**2. 过滤轨迹固定结构**：`exclude_reason` 仍是省略号；`record_ref` 须唯一对应**快照内保存的候选行**（不得引用当前台账）。固定为 `filter_trace_item = { record_ref, candidate_fingerprint, disposition, reason }`，disposition/reason 用明确枚举；候选集须保存**过滤前**的全部匹配行（否则回放无法重算过滤）。
+
+**3. NFC 重复键检测时序**：必须发生在 JSON 解析器折叠重复键**之前**——先用保留重复键的解析步骤取原始键 → NFC 规范化 → 重复键检查 → 拒收或放行 → 才进入 JCS 与指纹计算。
+
+**证据复核**：H-017/H-018 三个完整 SHA 实读验证通过；契约 v0.7 / 设计 v0.6 / TEST_PLAN 三行新增 / 正式规范未动均确认。架构 Agent 声明：提交对象存在 ≠ 独立执行了全部测试，本轮为文档与结构审查。
