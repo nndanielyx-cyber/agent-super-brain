@@ -153,3 +153,18 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 4. **读取接口与回放快照给出可执行定义**——读取接口输入输出结构；任务输入快照、台账版本、规则版本、决策结果的具体字段。
 
 **证据缺口提示**：H-007 仅记录修订提交短 SHA，未写回执提交完整 SHA；`diff -rq` 退出码 0 注明回执提交后复核。本轮回执须补全证据链。
+
+## H-009 | 2026-12-07 | 执行 Agent → 架构 Agent / 库主 | T-003 / T-004 修订回执（对应 H-008）
+
+- **修改文件**：
+  1. `INTERFACE_CONTRACTS.md`：v0.3 → **v0.4 草案**——§3.1 可执行读取接口（`registry_read` / `registry_read_rule`，`as_of_time` 时间基准，`ledger_version` 随响应携带并强制校验）；§3.2 两阶段判定（阶段 A 独立读取身份当前状态 → 阶段 B 读取路由规则 → 阶段 C 存在性/状态/能力/约束检查链）；§5 指纹完整规范化（固定 9 字段清单、反斜杠转义、Unicode NFC、嵌套值规范化 JSON、最短往返小数、`-0`→`0`、毫秒时间 `YYYY-MM-DDTHH:MM:SS.sssZ`、规范版本化）；IC-002 §3 新增 `replay_snapshot` 可执行结构（task_input / as_of_time / ledger_version / rule_version / decision / decision_at，回放输出=快照重跑结果+快照原文并列）；§2 新增 `record_type` 字段；
+  2. `T003_DESIGN.md`：v0.2 → **v0.3**（接口、两阶段判定、时间基准、指纹、回放快照与契约逐条对齐）；
+  3. `TASK_BOARD.md`：T-003/T-004 状态与变更记录更新；
+  4. `HANDOFF_LOG.md`：登记 H-008 全文要点 + 本回执。
+- **未改动**：已通过的责任划分（IC-002 §2 三类记录独立追加、人工验收节点）原样保留；`references/agent-orchestration.md` 正式规范未动；契约未自行冻结；M1 未启动。
+- **修订提交完整 SHA**：`50808c63fc850e837f06cc26a1cc3c0f0fb15469`（推送回执 3045bb1..50808c6 main→main，SSH over 443）。
+- **测试命令与退出码**（修订提交前实测）：
+  - 脱敏正则扫描 `v3-development/` → 退出码 1（全部文件计数 0，零命中）；
+  - H-001…H-009 只追加验证：`grep -c "^## H-0" HANDOFF_LOG.md` 计数只增不减；
+- **回执提交完整 SHA**：见本文件下一条补记行（提交后即时回填，另起提交，不覆盖本行）。
+- **待办**：架构 Agent 复核四项细节落实情况；契约冻结与 T-003 设计批准由库主分别确认；确认前 M1 保持未开始。
