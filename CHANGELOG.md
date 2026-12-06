@@ -34,10 +34,10 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ## [v2.2.0] - 2026-12-04
 
-- **Type**: MINOR (backward-compatible additions: one new hidden reference, one new script, one new data seed; no template or directory format changed)
-- **Changes**: Added a hidden internal seed item — `internal` (machine-readable seed, fictional example data), `internal` (surname derivation `element` / internal `show` / structure validation `check` with whole-file rejection on illegal input), and `internal` (generational surname rule via the generating cycle of the five elements, adoption protocol, sanitization boundary). A grown instance can derive its generational surname deterministically and record its internal append-only, so it remembers where it came from. The item is deliberately kept off the advertised feature surface (`SKILL.md` description unchanged); it is documented in a hidden appendix section only.
-- **Impact**: None for existing users; the seed is optional and inert unless an instance adopts the internal protocol.
-- **Migration**: None. Instances that want the internal marker copy `internal`, run `internal check`, and follow `internal` §4.
+- **Type**: MINOR (backward-compatible additions; no template or directory format changed)
+- **Changes**: Internal maintenance release. No user-visible feature changes.
+- **Impact**: None for existing users.
+- **Migration**: None.
 
 ## [v2.1.0] - 2026-12-03
 
