@@ -1,0 +1,19 @@
+=== ITEM 13: 证据引用一致性（orphan 可识别 + 租约防护 + 已提交引用可核验）===
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+        object_uri        |         verdict         
+--------------------------+-------------------------
+ ima://orphan/candidate-A | KEEP(lease:UPLOADING)
+ ima://orphan/candidate-B | KEEP(lease:UNCONFIRMED)
+ ima://orphan/candidate-C | CLEANABLE
+(3 rows)
+
+             check             |                              sha256                              | size_bytes 
+-------------------------------+------------------------------------------------------------------+------------
+ committed-evidence-verifiable | e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 |          0
+(1 row)
+
+ITEM13: PASS (lease guard + committed ref verifiable)

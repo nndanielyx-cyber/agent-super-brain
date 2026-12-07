@@ -1,0 +1,13 @@
+=== ITEM10 三跑（目标时刻取 A/B 提交之间 19:03:42）===
+pg_ctl: PID file "/tmp/pg-gate-pitr/postmaster.pid" does not exist
+Is server running?
+waiting for server to start.... done
+server started
+BEFORE_BACKUP
+MARKER_A_KEEP
+events_restored=6
+promoted_in_recovery=false
+2026-12-07 19:08:12.428 CST [27036] LOG:  recovery stopping before commit of transaction 817, time 2026-12-07 19:03:43.402126+08
+ITEM10: PASS (PITR to 19:03:42: MARKER_A kept, MARKER_B excluded at its commit, authoritative event history restored, cluster promoted)
+waiting for server to shut down.... done
+server stopped

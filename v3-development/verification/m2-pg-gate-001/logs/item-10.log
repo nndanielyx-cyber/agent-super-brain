@@ -1,0 +1,45 @@
+=== 配置归档 + wal_log_hints 并重启 ===
+ALTER SYSTEM
+ALTER SYSTEM
+ALTER SYSTEM
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+on
+on
+=== ITEM 10: 备份与时间点恢复（PITR）===
+CREATE TABLE
+INSERT 0 1
+ pg_switch_wal 
+---------------
+ 0/1A458B8
+(1 row)
+
+waiting for checkpoint
+   65/32088 kB (0%), 0/1 tablespace
+32099/32099 kB (100%), 0/1 tablespace
+32099/32099 kB (100%), 1/1 tablespace
+INSERT 0 1
+ pg_switch_wal 
+---------------
+ 0/3000120
+(1 row)
+
+INSERT 0 1
+ pg_switch_wal 
+---------------
+ 0/40000B8
+(1 row)
+
+TARGET_TS=2026-12-07 19:03:43.878748+08
+waiting for server to start.... stopped waiting
+pg_ctl: could not start server
+Examine the log output.
+psql: error: connection to server at "127.0.0.1", port 5434 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+psql: error: connection to server at "127.0.0.1", port 5434 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+ITEM10: FAIL
+pg_ctl: PID file "/tmp/pg-gate-pitr/postmaster.pid" does not exist
+Is server running?

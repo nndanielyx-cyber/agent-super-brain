@@ -1,0 +1,23 @@
+2026-12-07 19:03:46.774 CST [26118] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-07 19:03:46.775 CST [26118] LOG:  listening on IPv6 address "::1", port 5434
+2026-12-07 19:03:46.775 CST [26118] LOG:  listening on IPv4 address "127.0.0.1", port 5434
+2026-12-07 19:03:46.775 CST [26118] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5434"
+2026-12-07 19:03:46.777 CST [26121] LOG:  database system was interrupted; last known up at 2026-12-07 19:03:41 CST
+cp: /tmp/pg-gate-archive/00000002.history: No such file or directory
+2026-12-07 19:03:46.809 CST [26121] LOG:  starting backup recovery with redo LSN 0/2000028, checkpoint LSN 0/2000080, on timeline ID 1
+2026-12-07 19:03:46.824 CST [26121] LOG:  restored log file "000000010000000000000002" from archive
+2026-12-07 19:03:46.824 CST [26121] LOG:  starting point-in-time recovery to 2026-12-07 19:03:43.878748+08
+2026-12-07 19:03:46.825 CST [26121] LOG:  redo starts at 0/2000028
+2026-12-07 19:03:46.825 CST [26121] LOG:  completed backup recovery with redo LSN 0/2000028 and end LSN 0/2000120
+2026-12-07 19:03:46.825 CST [26121] LOG:  consistent recovery state reached at 0/2000120
+2026-12-07 19:03:46.825 CST [26118] LOG:  database system is ready to accept read-only connections
+2026-12-07 19:03:46.843 CST [26121] LOG:  restored log file "000000010000000000000003" from archive
+2026-12-07 19:03:46.860 CST [26121] LOG:  restored log file "000000010000000000000004" from archive
+cp: /tmp/pg-gate-archive/000000010000000000000005: No such file or directory
+2026-12-07 19:03:46.864 CST [26121] LOG:  redo done at 0/40000A0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.03 s
+2026-12-07 19:03:46.864 CST [26121] LOG:  last completed transaction was at log time 2026-12-07 19:03:43.402126+08
+2026-12-07 19:03:46.864 CST [26121] FATAL:  recovery ended before configured recovery target was reached
+2026-12-07 19:03:46.864 CST [26118] LOG:  startup process (PID 26121) exited with exit code 1
+2026-12-07 19:03:46.864 CST [26118] LOG:  terminating any other active server processes
+2026-12-07 19:03:46.864 CST [26118] LOG:  shutting down due to startup process failure
+2026-12-07 19:03:46.865 CST [26118] LOG:  database system is shut down

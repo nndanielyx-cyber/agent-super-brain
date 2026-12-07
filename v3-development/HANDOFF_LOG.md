@@ -890,3 +890,10 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **双基线冻结**：tag `m2-design-baseline-v0.4` @ 6360a3b、tag `m2-contract-v0.2` @ 6360a3b，已创建并推送。旧四 tag（m1-baseline 3671a0b / m2-design-baseline 4babfd8 / m2-design-baseline-v0.3 9138b59 / m2-contract-v0.1 1185987）经 git ls-remote 核验全部未动。
 - **解锁范围**：按架构明示顺序解锁下一阶段——PostgreSQL 14 项实测门禁启动（契约 11 章唯一清单，逐项真实运行证据：环境/版本、脚本、命令、退出码、查询结果、日志、故障恢复、独立验证；模拟测试不替代）。M2.1 代码实施仍待门禁全过 + 独立验证/架构验收 + 库主解锁授权。
 - **边界**：M1/Runtime 零变更；本地测试数据库不产生付费资源。
+
+## M2 PostgreSQL 14 项实测门禁完成（14/14 PASS） | 2026-12-07 19:10 | 执行 Agent | 库主解锁后按契约 11 章唯一清单执行
+
+- **执行**：brew 安装 PostgreSQL 17.12（本地免费资源，未动付费通道）→ 隔离实例（端口 5433，m2gate 库，m2_app/m2_evil/m2_admin 三角色最小权限）→ 按契约 11 章 14 项逐项真实运行。证据册 `verification/m2-pg-gate-001/EVIDENCE.md` + `scripts/`（schema/functions/7 个测试脚本）+ `logs/`（全量原始日志，含 5 次失败尝试全程保留）。
+- **核心实测亮点**：①项 4 复现 H-D6-001——并发同幂等键 1 任务/1 事件/1 幂等记录、第二写者 replayed=true；②项 10 PITR 恢复日志实锤「recovery stopping before commit of transaction 817」——MARKER_B 排除在提交边界、6 条权威事件完整还原；③项 11 完整 failover 演练——流复制→promote（timeline 2）→旧主 fence→pg_rewind（diverged@0/70001B0 timeline 1）→旧主以 timeline 2 只读 standby 回接，分裂写入被丢弃。
+- **如实登记**：项 10 两次参数性失败（归档滞后/目标时刻压到 B 提交前）、项 11 两次环境性失败（pg_rewind 选项、conninfo 误指自身），修正后重跑通过，失败记录未删。
+- **边界**：门禁全过≠M2.1 实施完成——按契约仍须独立验证（架构 Agent/Codex 独立复跑）→ 架构验收 → 库主授权后方可进入 M2.1 代码实施。M1/Runtime 零变更；未部署生产数据库；无付费资源。

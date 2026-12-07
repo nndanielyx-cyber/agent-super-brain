@@ -1,0 +1,9 @@
+=== ITEM 2: 任务级并发控制（行锁+expected_seq，仅合法写者提交）===
+                                                                                             create_task_tx                                                                                              
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ {"status": "CREATED", "task_id": "22222222-2222-2222-2222-222222222222", "event_id": "ee8ffcce-45b8-46db-bcbc-b03cde8f3ec3", "replayed": false, "operation_id": "59e8c1dc-fb57-44bc-af2f-46cec1f42bd5"}
+(1 row)
+
+writer1 exit=0 writer2 exit=1
+/tmp/asb-github/v3-development/verification/m2-pg-gate-001/logs/item-02-w2.log
+ITEM2: PASS

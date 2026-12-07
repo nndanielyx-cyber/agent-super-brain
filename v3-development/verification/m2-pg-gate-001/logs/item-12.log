@@ -1,0 +1,7 @@
+=== ITEM 12: 历史回放（EventRecord 重建 TaskProjection，验证序号/状态转换/幂等）===
+ seq_continuous | first_event_ok | projection_matches_replay 
+----------------+----------------+---------------------------
+ t              | t              | t
+(1 row)
+
+ITEM12: PASS

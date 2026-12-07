@@ -1,0 +1,11 @@
+=== ITEM10 重跑（归档已补齐，含段 5）===
+waiting for server to start.... done
+server started
+BEFORE_BACKUP
+MARKER_A_KEEP
+MARKER_B_EXCLUDE
+events_restored=6
+in_recovery=false
+ITEM10: FAIL
+waiting for server to shut down.... done
+server stopped

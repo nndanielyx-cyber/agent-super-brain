@@ -1,0 +1,4 @@
+=== ITEM 3: 唯一序号约束 UNIQUE(task_id, task_seq)===
+ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+DETAIL:  Key (task_id, task_seq)=(22222222-2222-2222-2222-222222222222, 1) already exists.
+ITEM3: PASS (unique violation rejected, exit=3)

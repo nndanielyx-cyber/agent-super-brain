@@ -1,0 +1,5 @@
+BEFORE_BACKUP
+MARKER_A_KEEP
+MARKER_B_EXCLUDE
+events_restored=6
+in_recovery=false

@@ -1,0 +1,11 @@
+=== ITEM 6: 事件追加保护（应用角色无法 UPDATE/DELETE 已提交事件）===
+UPDATE 0
+DELETE 0
+               event_id               | task_seq | new_status 
+--------------------------------------+----------+------------
+ ffa32ef6-62f4-469e-a941-8a189aeec0ab |        1 | CREATED
+(1 row)
+
+ITEM6: PASS (UPDATE/DELETE blocked, event intact)
+ERROR:  permission denied for table event_record
+ITEM6b: PASS (unauthorized role denied)

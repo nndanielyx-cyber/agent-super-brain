@@ -1,0 +1,5 @@
+BEFORE_BACKUP
+MARKER_A_KEEP
+events_restored=6
+promoted_in_recovery=false
+2026-12-07 19:08:12.428 CST [27036] LOG:  recovery stopping before commit of transaction 817, time 2026-12-07 19:03:43.402126+08

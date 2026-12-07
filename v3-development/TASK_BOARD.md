@@ -70,3 +70,4 @@
 - 2026-12-07 架构第二轮复核 d0aaa0f：**技术修订通过**（H-D6-001~007 全部通过，008 台账同步确认，复核记录已按架构给定文本归档契约第十五章）→ 裁定 v0.4/v0.2 允许提交库主最终审阅；不构成库主批准/基线冻结/M2.1 实施/数据库部署授权。后续顺序：库主确认 → 新设计 tag（旧 v0.3 不动）→ 新契约 tag（旧 v0.1 不动）→ PostgreSQL 14 项实测门禁 → 独立验证与架构验收 → 另行申请 M2.1 解锁。当前未创建新 tag，M2.1 继续冻结。
 
 - 2026-12-07 18:39 库主最终审阅通过并批准（「通过，并解锁」）：M2_DESIGN v0.4 + M2_INTERFACE_CONTRACT v0.2 正式生效 → 双基线冻结 tag m2-design-baseline-v0.4 + m2-contract-v0.2 创建并推送（均指向 6360a3b，旧 m2-design-baseline/m2-design-baseline-v0.3/m2-contract-v0.1/m1-baseline 未动）→ PostgreSQL 14 项实测门禁启动（契约 11 章唯一清单，逐项真实运行证据）；M2.1 代码实施仍待门禁全过+独立验证+库主解锁授权。
+- 2026-12-07 19:10 PostgreSQL 14 项实测门禁执行完成：14/14 PASS（PG 17.12 本地隔离实例，真实运行证据：EVIDENCE.md + scripts/ + logs/；项 4 实测 H-D6-001 幂等冲突恢复、项 10 PITR 提交边界精确停点、项 11 failover/fence/rewind/rejoin 全链路）→ 状态 → 待独立验证（架构 Agent 或 Codex 独立复跑）→ 架构验收 → 库主 M2.1 实施授权。M2.1 代码实施未开始。

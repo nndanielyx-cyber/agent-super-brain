@@ -1,0 +1,34 @@
+2026-12-07 19:08:12.335 CST [27033] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-07 19:08:12.336 CST [27033] LOG:  listening on IPv6 address "::1", port 5434
+2026-12-07 19:08:12.336 CST [27033] LOG:  listening on IPv4 address "127.0.0.1", port 5434
+2026-12-07 19:08:12.337 CST [27033] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5434"
+2026-12-07 19:08:12.339 CST [27036] LOG:  database system was interrupted; last known up at 2026-12-07 19:03:41 CST
+2026-12-07 19:08:12.370 CST [27036] LOG:  restored log file "00000002.history" from archive
+cp: /tmp/pg-gate-archive/00000003.history: No such file or directory
+2026-12-07 19:08:12.374 CST [27036] LOG:  starting backup recovery with redo LSN 0/2000028, checkpoint LSN 0/2000080, on timeline ID 1
+2026-12-07 19:08:12.378 CST [27036] LOG:  restored log file "00000002.history" from archive
+2026-12-07 19:08:12.394 CST [27036] LOG:  restored log file "000000010000000000000002" from archive
+2026-12-07 19:08:12.394 CST [27036] LOG:  starting point-in-time recovery to 2026-12-07 19:03:42+08
+2026-12-07 19:08:12.395 CST [27036] LOG:  redo starts at 0/2000028
+2026-12-07 19:08:12.395 CST [27036] LOG:  completed backup recovery with redo LSN 0/2000028 and end LSN 0/2000120
+2026-12-07 19:08:12.395 CST [27036] LOG:  consistent recovery state reached at 0/2000120
+2026-12-07 19:08:12.395 CST [27033] LOG:  database system is ready to accept read-only connections
+2026-12-07 19:08:12.411 CST [27036] LOG:  restored log file "000000010000000000000003" from archive
+2026-12-07 19:08:12.428 CST [27036] LOG:  restored log file "000000010000000000000004" from archive
+2026-12-07 19:08:12.428 CST [27036] LOG:  recovery stopping before commit of transaction 817, time 2026-12-07 19:03:43.402126+08
+2026-12-07 19:08:12.428 CST [27036] LOG:  redo done at 0/4000078 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.03 s
+2026-12-07 19:08:12.428 CST [27036] LOG:  last completed transaction was at log time 2026-12-07 19:03:41.29579+08
+cp: /tmp/pg-gate-archive/00000003.history: No such file or directory
+2026-12-07 19:08:12.433 CST [27036] LOG:  selected new timeline ID: 3
+2026-12-07 19:08:12.446 CST [27036] LOG:  restored log file "00000002.history" from archive
+2026-12-07 19:08:12.446 CST [27036] LOG:  archive recovery complete
+2026-12-07 19:08:12.447 CST [27034] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-12-07 19:08:12.447 CST [27034] LOG:  checkpoint complete: wrote 4 buffers (0.0%); 0 WAL file(s) added, 0 removed, 2 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=3, longest=0.001 s, average=0.001 s; distance=32768 kB, estimate=32768 kB; lsn=0/4000078, redo lsn=0/4000078
+2026-12-07 19:08:12.449 CST [27033] LOG:  database system is ready to accept connections
+2026-12-07 19:08:16.554 CST [27033] LOG:  received fast shutdown request
+2026-12-07 19:08:16.555 CST [27033] LOG:  aborting any active transactions
+2026-12-07 19:08:16.555 CST [27033] LOG:  background worker "logical replication launcher" (PID 27048) exited with exit code 1
+2026-12-07 19:08:16.555 CST [27034] LOG:  shutting down
+2026-12-07 19:08:16.555 CST [27034] LOG:  checkpoint starting: shutdown immediate
+2026-12-07 19:08:16.556 CST [27034] LOG:  checkpoint complete: wrote 1 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=1, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=29491 kB; lsn=0/40001E0, redo lsn=0/40001E0
+2026-12-07 19:08:16.556 CST [27033] LOG:  database system is shut down

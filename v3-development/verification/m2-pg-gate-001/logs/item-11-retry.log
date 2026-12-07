@@ -1,0 +1,10 @@
+=== ITEM11 重跑：pg_rewind（归档段 7 已在，配 restore-command）===
+waiting for server to shut down.... done
+server stopped
+pg_rewind: unrecognized option `--restore-command=cp /tmp/pg-gate-archive/%f %p'
+pg_rewind: hint: Try "pg_rewind --help" for more information.
+waiting for server to start.... stopped waiting
+pg_ctl: could not start server
+Examine the log output.
+rejoined-as-standby(5433): in_recovery= timeline= | new-primary(5435) timeline=2 | new_primary_marker_seen= divergent_write_survived=
+ITEM11: FAIL (ro= tl= d1= d2=)

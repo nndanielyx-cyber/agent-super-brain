@@ -1,0 +1,18 @@
+=== ITEM 14: 权限边界（应用角色不能 DDL/提权/改约束/篡改历史）===
+ERROR:  permission denied for schema m2
+LINE 1: CREATE TABLE m2.hack(id int)
+                     ^
+ERROR:  must be owner of table event_record
+ERROR:  must be owner of table event_record
+ERROR:  permission denied to grant role "m2_admin"
+DETAIL:  Only roles with the SUPERUSER attribute may grant roles with the SUPERUSER attribute.
+ERROR:  permission denied to alter role
+DETAIL:  Only roles with the CREATEROLE attribute and the ADMIN option on role "m2_app" may alter this role.
+UPDATE 0
+ERROR:  permission denied for schema m2
+LINE 1: CREATE TABLE m2.hack2(id int)
+                     ^
+ERROR:  permission denied for table task_record
+deny exit codes: create=1 alter=1 drop=1 grant=1 alterrole=1 update=0 evil-create=1 evil-read=1
+ITEM14: PASS (7/7 privileged attempts denied)
+ITEM14b: PASS (event history untampered)
