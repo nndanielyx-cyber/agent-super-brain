@@ -487,3 +487,14 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 
 - **H-027 修订提交完整 SHA**：`0cca98eab19778f48ad6bbc1200c88850f5003d1`（5 文件 +176/-31；推送回执 8094705..0cca98e，SSH over 443）。
 - **复验**：`python3 test_m1.py` 退出码 0（58 例）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描零命中。
+
+## H-027 复核登记 | 2026-12-07 | 执行 Agent | 架构初判收讫 + 五项复核点自查证据
+
+- **架构初判（库主转述）**：H-027 修复方向正确（信任根从轨迹自声明转移到独立证据）；暂不改契约 v0.9 / 设计稿 v0.7，暂不宣布验收；下一步架构 Agent 独立复核提交 0cca98e 实际 diff，有问题登记 H-028，无问题转 Codex 独立验证。
+- **执行 Agent 对五项复核点的自查证据**（供复核对照，如实标注边界）：
+  1. **证据来源真实性** ✓：`router.py _snapshot()` 在决策时点调用 `registry.ledger.rejected_rows()`（台账拒收留痕副本）写入 `decision_inputs.rejected_batches_evidence`；与 filter_trace 各自独立生成，无反向读取轨迹的路径。证据与轨迹均产出自同一决策时点的同一台账版本。
+  2. **证据与快照绑定** ⚠️ 如实申报边界：证据与轨迹同存于快照内部，当前无外置完整性锚（无 MAC / 签名 / 快照外哈希）。无密钥体系下防的是部分篡改与不一致（与指纹同威胁模型）；持有完整重算能力的全量伪造不在当前防线内。若架构裁定需要外置锚（如派发账记录快照哈希、回放时比对派发账副本），涉及快照结构扩展，请走正式修订单（H-028），执行 Agent 按单实施。
+  3. **规范化一致性** ✓（初步）：匹配口径为「canonical_payload 优先，异常回退 json.dumps(sort_keys)」；两种序列化输出格式不同（JCS 紧凑串 vs JSON 默认分隔符），不存在跨格式碰撞——混合情形只会匹配失败 → fail closed，不会误放行。不同原始行走同一格式不可能得到相同串（除非语义等价）。请架构复核确认。
+  4. **指纹复验边界** ✓：代码三分支互斥完备——`rejected_batch`（须证据背书 + 带指纹则复验指纹）/ 非 `rejected_batch`（缺指纹 fail closed / 有指纹 sha256-v2 复验）。无第三条绕过路径（test_replay_forged_rejected_batch_disposition_fails_closed 与 test_replay_tampered_disposition_with_valid_fingerprint_fails_closed 分别覆盖删指纹与保指纹两种伪造）。
+  5. **异常处理** ✓（缺一项待复核）：证据字段缺失（None）→ 全部 rejected 声明 fail closed；证据行规范化失败 → 从证据集合剔除（只会导致匹配失败 → fail closed，方向正确）；**「重复证据条目」未做显式结构检查**——重复条目为集合查找、无放行效应，但如架构要求显式校验可在 H-028 一并处理。
+- **未改动**：契约 v0.9、设计稿 v0.7、runtime/ 代码本轮零变更（等待架构独立复核结论）。
