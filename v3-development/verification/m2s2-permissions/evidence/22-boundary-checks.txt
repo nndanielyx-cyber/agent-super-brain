@@ -1,0 +1,11 @@
+=== S2 BOUNDARY CHECKS (executed 2026-12-07 23:48:37 +0800) ===
+application_roles=m2_app2,m2_evil2
+m2_admin_untouched=yes (pre-existing S1 executor)
+version=4 dirty=false
+faulty_function_count=0
+audit_log_app_select=f
+cascade_in_migrations=0
+-- GATE-001 (5433) --
+127.0.0.1:5433 - accepting connections
+-- architect verify (5435) --
+127.0.0.1:5435 - accepting connections

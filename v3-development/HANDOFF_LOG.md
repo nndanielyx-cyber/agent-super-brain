@@ -1020,3 +1020,13 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **六场景证据**：`evidence/r6/fail-drill-ownership-{nocomment,foreign,marker-collision,owned,ledger-collision,proof-tamper}.log` 全 PASS。6/6 两个变体（删除 version=0 / 篡改 nonce）均 `DOWN_SQL_RC=3` + ERROR 含 H-S1-001-R4，schema=1、账本表=1、version=1=1 三项全保留。
 - **全新空白库重跑**：`S1-RUN-FULL.log` 末三行 `S1_DRYRUN_RESULT=PASS` / `S1_DRYRUN_COMPLETE` / `RUN_RC=0`（原始日志内）；SHA 全 OK；PARITY=PASS；物理四维 diff 0 行；账本 public、2 条、创建凭证=1、schema OID 匹配=1；边界应用角色 `(none)`、CASCADE 0、5433/5435 未触碰。
 - **留痕与边界**：r1–r5 历史证据未覆盖；本轮一次通过无失败可归档；冻结基线零改动。仍停在 S1；新 SHA 见 `migrations/sha256.manifest.txt`，真实 diff 见 `evidence/r6/00-pre-post-diff.txt`；待架构独立复核，未经明确放行不进入 S2。
+
+## S1 正式验收通过 + S2 权限隔离工程完成 | 2026-12-07 23:49 | 执行 Agent | 架构裁定承接与阶段交付
+
+- **裁定承接**：架构正式裁定 S1 验收通过（基线 `9dc6bdf`，独立通道 Codex `CODEX_VERDICT=PASS`），批准进入 S2；状态 S1 PASS → S2 AUTHORIZED → S3 NOT AUTHORIZED。
+- **S2 工程**：独立目录 `verification/m2s2-permissions/`，foundation（000001–000003）逐字节复制 S1（SHA 一致、S1 目录零改动），新增 `000004_permissions.up/down.sql`；SHA-256 清单 8 文件全 OK。
+- **权限模型**：新建 m2_app2/m2_evil2（非超级/非建库/非建角色）；三受控函数 SECURITY DEFINER + owner=m2_admin + 固定 search_path（prosrc 不变）；PUBLIC EXECUTE 全撤销、app 精确授予三函数、audit_log 仅管理员、DEFAULT PRIVILEGES 防漂移；账本凭证 `public.m2s2_owned_objects`（OID/nonce 双因子，预存在 fail closed）。
+- **验证**：`S2-RUN-FULL.log` 末行 PASS / CHECKS 0 FAILED / RUN_RC=0；覆盖计划 3.4 九项隔离；四组失败注入（预存在角色/账本表、凭证篡改、脚本强制失败）全 PASS；回滚 down rc=0（角色/账本删除、函数回 INVOKER、函数体 md5 不变）+ 再 up rc=0。
+- **一致性**：函数体与 S1 基线 diff 0 行；物理结构 diff 0 行；faulty=0、audit_log 应用读=f、CASCADE=0、5433/5435 未触碰。
+- **留痕**：run1-fail / run2-rule-nothing / run3-inline-var / run4-count-assumption / run1-drill-dep 全部失败原始证据保留，均为演练脚本/前置状态问题，已定点修复重跑全 PASS，未改写失败。
+- **边界与状态**：停在 S2 待架构独立复核；未建生产角色/未连生产/未用付费资源；GATE-002 PARTIAL 不变；M1/Runtime/契约/设计/冻结 tag/gate-001 零改动；未经明确放行不进入 S3。

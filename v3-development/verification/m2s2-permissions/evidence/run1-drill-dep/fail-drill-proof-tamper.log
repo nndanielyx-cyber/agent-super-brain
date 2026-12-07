@@ -1,0 +1,6 @@
+=== H-S2 INJECTION 3/4: tamper role proof -> DOWN fail closed ===
+RUN_AT=2026-12-07 23:47:35 +0800
+NOTICE:  database "m2s2_drill_tamper" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+FAIL_DRILL_FAIL: setup UP failed

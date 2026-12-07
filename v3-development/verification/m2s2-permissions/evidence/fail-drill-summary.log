@@ -1,0 +1,5 @@
+ROLE_PREEXIST_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s2-permissions/evidence/fail-drill-role-preexist.log
+LEDGER_PREEXIST_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s2-permissions/evidence/fail-drill-ledger-preexist.log
+PROOF_TAMPER_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s2-permissions/evidence/fail-drill-proof-tamper.log
+SCRIPT_CLOSURE_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s2-permissions/evidence/fail-drill-script.log
+ALL_DRILLS=PASS

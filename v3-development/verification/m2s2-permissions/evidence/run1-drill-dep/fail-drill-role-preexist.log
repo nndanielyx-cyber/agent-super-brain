@@ -1,0 +1,10 @@
+=== H-S2 INJECTION 1/4: pre-existing m2_app2 role -> UP fail closed ===
+RUN_AT=2026-12-07 23:47:35 +0800
+NOTICE:  database "m2s2_drill_rolepre" does not exist, skipping
+DROP DATABASE
+ERROR:  role "m2_app2" already exists
+CREATE DATABASE
+UP_RC=1
+VERSION=4 dirty=true
+ROLE_STILL_PRESENT=1
+ROLE_PREEXIST_DRILL=PASS

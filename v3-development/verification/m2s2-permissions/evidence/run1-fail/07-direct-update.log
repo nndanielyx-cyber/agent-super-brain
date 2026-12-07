@@ -1,0 +1,3 @@
+ERROR:  permission denied for schema m2
+LINE 1: UPDATE m2.event_record SET actor_id='tamper' WHERE task_id='...
+               ^

@@ -1,0 +1,15 @@
+=== H-S2 INJECTION 4/4: forced migrate failure -> FAIL + exit 1 ===
+RUN_AT=2026-12-07 23:47:54 +0800
+=== S2 RUN META ===
+RUN_AT=2026-12-07 23:47:54 +0800
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_admin@127.0.0.1:5436/m2s2?sslmode=disable
+MIGRATION_DIR=//migrations
+EVIDENCE_DIR=/tmp/s2-fail-drill-evidence
+
+=== STEP 0: rebuild clean database m2s2 and cluster-level roles ===
+STEP0 drop roles rc=1 (may have dependent objects in another S2 db)
+S2_DRYRUN_RESULT=FAIL
+INJECTED_RUN_RC=1
+SCRIPT_CLOSURE_DRILL=PASS
