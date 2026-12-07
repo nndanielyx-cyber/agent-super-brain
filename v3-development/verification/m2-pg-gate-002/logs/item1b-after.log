@@ -1,5 +1,5 @@
                                                                            write_task_event                                                                            
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
- {"status": "SUBMITTED", "event_id": "32fbf583-f1d3-4f23-b6b2-6427b64ce974", "replayed": false, "task_seq": 2, "operation_id": "e703e2f9-2cc6-4601-bd80-87b171fa5f71"}
+ {"status": "SUBMITTED", "event_id": "c6ecbcdb-01f2-4eb3-925c-2d923f435373", "replayed": false, "task_seq": 2, "operation_id": "5ddb7df9-53df-4b67-8b72-3f3f7b384905"}
 (1 row)
 

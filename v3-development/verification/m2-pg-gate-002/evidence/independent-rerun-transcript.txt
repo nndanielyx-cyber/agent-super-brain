@@ -1,0 +1,45 @@
+=== INDEPENDENT REPLAY TRANSCRIPT (executor-side local PG; verbatim three-command sequence) ===
+RUN_AT=2026-12-07 21:06:44 +0800
+REVIEWED_CODE_HEAD=0919566fff0222d32ccc5f4e58790c2c589256f2
+WORKTREE_DIRTY_FILES_BEFORE=24
+PG_SERVER=PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+
+=== COMMAND 1: scripts/reset_db.sh ===
+RESET_OK
+
+=== COMMAND 2: scripts/run_all.sh ===
+===== test_item1 =====
+  -> script exit 0 (12 assertions passed)
+===== test_item2 =====
+  -> script exit 0 (7 assertions passed)
+===== test_items_3_5_7_9_14 =====
+  -> script exit 0 (8 assertions passed)
+===== test_item4 =====
+  -> script exit 0 (46 assertions passed)
+===== test_items_8_12 =====
+  -> script exit 0 (9 assertions passed)
+===== test_item13b =====
+  -> script exit 0 (24 assertions passed)
+================ 14-ITEM FINAL STATUS (per-item, input-validated) ================
+raw ITEMP records: 14 (must be exactly 14)
+  item1   PASS
+  item2   PASS
+  item3   PASS
+  item4   PASS
+  item5   PASS
+  item6   PASS
+  item7   PASS
+  item8   PARTIAL
+  item9   PASS
+  item10  PASS
+  item11  PARTIAL
+  item12  PASS
+  item13  PASS
+  item14  PASS
+=================================================================================
+counts: PASS=12 PARTIAL=2 FAIL=0 (raw records=14, expected exactly 14)
+GATE-002 OVERALL: PARTIAL (2 项为 PARTIAL，非完整 PASS，见 EVIDENCE.md 分级说明)
+EXIT_CODE=0
+
+=== COMMAND 3: echo "EXIT_CODE=$?" (verbatim above) ===
+GIT_SHA_AT_REPLAY=0919566fff0222d32ccc5f4e58790c2c589256f2

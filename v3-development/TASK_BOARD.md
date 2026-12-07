@@ -76,3 +76,4 @@
 - 2026-12-07 20:40 gate-002 R2 整改完成：4a/4b 键+task_id 隔离+同步屏障+双向竞态断言（两轮方向均验证）、run_all 三态 14 项（OVERALL: PARTIAL，12P+2Partial+0F）、双独立真实对象生命周期（O1 远端删除如实 PARTIAL）、gate-001 日志恢复至 3214f01（0 差异）→ 提交新 SHA 待架构复核。M2.1 继续冻结。
 - 2026-12-07 21:00 gate-002 R3 整改完成：4b 断言对象改 TD/TE+固定日志路由+6 轮双向竞态逐轮归档（r1~r5 TE-wins/r6 TD-wins）；run_all 14 项逐项独立三态（12P+2Partial+0F，计数=14 校验+缺项防护）+ 失败注入演练实测 FAIL/exit 1；13b 确定性规范化读回 SHA-256 双对象闭环 + 逐对象上传证据绑定 → 提交新 SHA 待架构复核+独立复跑。H-PG-007 关闭未触碰。M2.1 继续冻结。
 - 2026-12-07 21:15 gate-002 R4 定点整改：run_all report() 输入完整性/唯一性校验（raw=14、缺项/重复/未知/冲突一律 FAIL、状态冲突不采纳任何一条）+ fail_drill 四类注入全过 + 正常路径复跑 12P+2Partial+0F OVERALL: PARTIAL → 提交新 SHA 待架构复核+独立复跑。001-R3/004-R3 架构裁定通过。M2.1 继续冻结。
+- 2026-12-07 21:10 架构第四轮静态复核通过（H-PG-002-R4，R4 不再退回）：执行方按指定三命令序列提供复跑原始终端记录（evidence/independent-rerun-transcript.txt，HEAD=0919566，EXIT_CODE=0，raw=14、12P+2Partial+0F、OVERALL: PARTIAL）→ 状态：待库主最终验收；M2.1 继续冻结，不因执行方报告完成解冻。

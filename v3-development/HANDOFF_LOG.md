@@ -934,3 +934,10 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **正常路径复跑**：GATE-002-R4-FINAL.log raw=14、12P+2Partial(项8/11)+0F、OVERALL: PARTIAL exit 0；本轮竞态 2 轮覆盖双向（r1 TD-wins/r2 TE-wins）。
 - **范围纪律**：仅动 run_all.sh+fail_drill.sh；gate-001（diff vs 3214f01=0）、其他门禁脚本、四冻结 tag、M1/Runtime 均未触碰。
 - **边界**：M2.1 继续冻结；12 PASS + 2 PARTIAL ≠ 14 PASS，不人为升级；待架构复核真实 diff + 独立复跑 + 库主授权。
+
+## 独立复跑原始终端记录交付 | 2026-12-07 21:10 | 执行 Agent | 架构第四轮静态复核通过（R4 不再退回）
+
+- 架构静态复核裁定：H-PG-002-R4 通过（首条覆盖逻辑已废止、raw=14/重复/冲突/未知/缺项/未知态全 FAIL、S1~S4 归档符合预期）；001-R3 保留登记观察项；004-R3 规范化闭环通过，远端删除 PARTIAL 边界保留；M2.1 继续冻结，等待独立数据库复跑及库主验收。
+- 按架构指定逐字执行 `scripts/reset_db.sh` → `scripts/run_all.sh` → `echo "EXIT_CODE=$?"`（$? 紧跟 run_all）：完整输出+退出码+SHA 归档 `verification/m2-pg-gate-002/evidence/independent-rerun-transcript.txt`；被审代码 HEAD=0919566fff0222d32ccc5f4e58790c2c589256f2；结果 raw=14、12P+2Partial+0F、OVERALL: PARTIAL、**EXIT_CODE=0**。
+- 工作区如实登记：transcript 头部 dirty=24 均为本执行方连续复跑产生的日志覆盖（23 份 logs）+ 1 份新 transcript；逐项核对 scripts/ 与文档零变更，远端被审代码仍为 0919566。
+- 边界：本地 PG 复跑不冒充架构侧独立复跑；无 CI 状态记录；M2.1 继续冻结，待库主最终验收。本轮不再新增整改任务。

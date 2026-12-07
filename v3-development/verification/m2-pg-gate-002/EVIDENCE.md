@@ -152,3 +152,12 @@
 - `GATE-002 OVERALL: PARTIAL`（exit=0）——12 PASS + 项 8 PARTIAL + 项 11 PARTIAL + 0 FAIL；总控输入完整性/唯一性校验经四类注入实测闭环。
 - 独立复跑入口不变：`scripts/reset_db.sh && scripts/run_all.sh`（PG17 @ 5435 / m2gate2）。
 - M2.1 继续冻结：待架构复核真实 diff + 独立复跑 + 库主授权；12 PASS + 2 PARTIAL ≠ 14 PASS，不为通过门禁人为升级评级。
+
+## 八、独立复跑原始终端记录（架构第四轮复核通过后交付）
+
+- 原始终端记录：`evidence/independent-rerun-transcript.txt`（三段命令逐字执行，完整 stdout/stderr + 实际退出码 + Git SHA）。
+- 复跑时间：2026-12-07 21:06:44 +0800；被审代码 HEAD=`0919566fff0222d32ccc5f4e58790c2c589256f2`；PG 实例 PostgreSQL 17.12 (Homebrew, aarch64-apple-darwin)。
+- 命令序列（架构指定）：`scripts/reset_db.sh` → `scripts/run_all.sh` → `echo "EXIT_CODE=$?"`（`$?` 紧跟 run_all，未经过任何中间命令）。
+- 结果：reset 成功；run_all 14 项逐项输出 raw records=14、`PASS=12 PARTIAL=2 FAIL=0`、`GATE-002 OVERALL: PARTIAL`；**EXIT_CODE=0**；复跑末 `GIT_SHA_AT_REPLAY` 仍为 0919566。
+- 工作区状态如实登记：transcript 头部 `WORKTREE_DIRTY_FILES_BEFORE=24`——指本执行方连续复跑产生的 23 份日志覆盖 + 1 份新 transcript 归档；经 `git status --porcelain` 逐项核对，无任何 scripts/、设计/契约文档或台账变更（代码与文档零变更），GitHub 远端被审代码严格为 0919566。
+- 边界：这是执行方本地 PostgreSQL 实例上的复跑记录，不冒充架构侧数据库独立复跑；当前提交无 CI 状态检查记录。
