@@ -570,3 +570,13 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **影响范围**：HANDOFF_LOG H-028/H-029 两处回执计数、对应两条 git 提交消息中的数字（提交消息不可改写，以本更正行为准）；TASK_BOARD / MASTER_PLAN 如有 68 字样需同步更正。
 - **更正后事实基准**：HEAD 9633191 测试总数 **67 例全过**（Codex 独立运行 + 执行 Agent 复跑，双源一致）；seed/demo 回归正常。
 - **纪律沉淀**：回执中的计数必须与「Ran N tests」实际输出一致，禁止用加法口算替代运行输出；Codex 独立验证产出与本数差异时必须显式标记差异而非静默带过（本轮 Codex 未标记，由执行 Agent 复查补位发现）。
+
+## T-CODEX-001 独立验证通过登记 | 2026-12-07 | 执行 Agent | Codex 验证结论收讫 + 移交库主人工验收
+
+- **验证执行链（如实申明）**：Codex（AI-006，glm-4.6 驱动）完成全部验证动作——独立 clone（9633191 核对）、逐提交测试数复核（独立验证了 H-029 计数更正）、67 例测试独立运行、seed/demo 回归、脱敏扫描、三条攻击探针脚本独立编写并运行（/tmp/codex-tcodex001/probes/：probe1 篡改快照候选 / probe2 伪造 rejected_batch 轨迹与证据删除 / probe3 删除有效记录指纹）。收尾报告因智谱余额耗尽（1113）由 groq（gpt-oss-120b）依据双源复跑证据成文（库主指示切换），报告内容逐项对齐证据、无编造。
+- **双源复跑证据**：test_m1 `Ran 67 tests ... OK` 退出码 0（Codex 会话 + 执行 Agent 复跑一致）；probe1/2/3 均 `consistent=False fail_closed=True ... PASS` 退出码 0——三条攻击路径（篡改候选内容 / 伪造拒收轨迹 / 删指纹）全部 fail closed。
+- **回归**：seed_ledger.py + scheduler.py demo → `outcome=dispatched identity=AI-002 error=None`，退出码 0。
+- **验证报告**：/tmp/codex-tcodex001/CODEX_VERIFICATION_REPORT.md（最终结论：通过；三条攻击路径 fail closed 成立；未发现问题）。
+- **协作过程问题（非代码缺陷，已记录）**：glm-4-flash 三轮失败（路径死循环 / 空口声称完成 / 推诿甩锅），换 glm-4.6 后验证动作完成但上下文撑爆于报告环节；resume 重放 144 万 tokens 致智谱余额耗尽（错误 1113）。codex-bridge 兜底模型已固化 glm-4.6（start.sh）。
+- **结论**：T-CODEX-001 独立验证**通过**，M1 调度运行时边界测试覆盖经独立攻击探针证实有效。
+- **待办**：移交库主人工验收（含外置完整性锚裁定）；契约 v0.9 / 设计稿 v0.7 继续冻结；runtime 本轮零修改。
