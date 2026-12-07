@@ -547,3 +547,8 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **任务板/主计划同步**：T-003 状态与 MASTER_PLAN M1 里程碑随本提交一并更新至「H-029 修订完成，待架构第五次复核」（纪律：修订提交同步两文件）。
 - **未改动**：契约 v0.9、设计稿 v0.7、正式规范 references/；外置完整性锚仍待库主裁定。
 - **待办**：架构 Agent 复核此修复 → 通过后 Codex T-CODEX-001 独立验证 → 库主人工验收。
+
+## H-029 补记 | 2026-12-07 | 执行 Agent | 证据链回填
+
+- **H-029 修订提交完整 SHA**：`8b73ecd561eac710c371654a843789459284bcbe`（5 文件 +33/-4；推送回执 936d0b6..8b73ecd，SSH over 443）。
+- **复验**：`python3 test_m1.py` 退出码 0（68 例）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描零命中。
