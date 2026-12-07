@@ -1,0 +1,35 @@
+=== test_m1 ===
+Ran 67 tests in 0.028s
+
+OK
+exit=0
+=== seed_ledger ===
+ledger already exists: /private/tmp/codex-tcodex001/agent-super-brain/v3-development/runtime/ledger/identity_ledger.jsonl
+exit=0
+=== scheduler demo ===
+outcome=dispatched identity=AI-002 error=None
+exit=0
+=== probe1 ===
+PROBE1 tamper rule candidate capabilities
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 fingerprint invalid']
+  RESULT: PASS
+exit=0
+=== probe2 ===
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_B: PASS
+PROBE2C delete evidence under real rejected_batch
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_C: PASS
+OVERALL: PASS
+exit=0
+=== probe3 ===
+  RESULT_B: PASS
+PROBE3C delete state candidate fingerprint
+  consistent=False fail_closed=True
+  differences=['identity_state candidate 0 missing fingerprint (fail closed)']
+  RESULT_C: PASS
+OVERALL: PASS
+exit=0
