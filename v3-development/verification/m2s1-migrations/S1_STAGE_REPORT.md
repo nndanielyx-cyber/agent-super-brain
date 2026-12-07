@@ -59,3 +59,13 @@
 - 真实 diff：`evidence/r3/00-pre-post-diff.txt`（`git diff 011936c` 的 S1 迁移文件部分）；新 SHA 以 `migrations/sha256.manifest.txt` 为准。
 - 留痕：历史失败证据未删改；本轮注入副本的 shell 副作用文件已删除且脚本改从 `/tmp` 运行，首轮日志与说明分别保留为 `fail-drill-script-RUN1-fd-leak-retained.log`、`fail-drill-script-RUN1-side-effect-note.txt`。
 - 边界：仍停在 S1；未创建应用角色、未配置权限、未进入 S2；GATE-002 PARTIAL 未改；M1/Runtime/冻结契约/设计/冻结 tag/gate-001 原始证据零改动。
+
+## 八、R3 定点修订（归属标记碰撞）
+
+- 裁定：H-S1-001-R3——固定 comment 可被历史对象碰巧持有，DOWN 仅凭 comment 会误删；S1 暂不通过、不放行 S2；只改 H-S1-001 归属证明机制及测试证据。
+- 机制：000001 UP 仅在真实 CREATE 分支向 `public.m2s1_owned_objects` 写入对象 OID 与 marker（同事务）；000001 DOWN 以账本 OID 为主证据、comment 为副证据，账本缺失/OID 不符一律 SKIP，OID 匹配但 marker 漂移则 fail closed，仅双因子一致才 RESTRICT 删除并清理账本。未更换标记字符串规避问题，未使用 CASCADE。
+- 四场景原始日志（`evidence/r4/`）：无 comment / foreign comment / **相同归属标记碰撞** / 本次创建，各自独立日志均 PASS；碰撞场景关键证据为 `COMMENT_BEFORE_UP=COMMENT_AFTER_UP=m2-s1-migration-owned:000001` 且 `LEDGER_RECORDS_AFTER_UP=0`、`SCHEMA_REMAINS_AFTER_DOWN=1`。
+- 全新空白库重跑：`S1-RUN-FULL.log` = PASS / RUN_RC=0；`sha256-verify.log` 全 OK；`00-function-body-parity.txt` PARITY=PASS；`10-physical-parity-diff.txt` 0 行；`11-ownership-ledger.txt` 账本在 public、1 条、OID/marker 均匹配；`11-boundary-checks.txt` 应用角色 `(none)`、faulty=0、授权语句 0、CASCADE 0、5433/5435 未触碰。
+- 真实 diff：`evidence/r4/00-pre-post-diff.txt`（`git diff 92d661f` 的 S1 迁移文件部分）；新 SHA 以 `migrations/sha256.manifest.txt` 为准。
+- 留痕：r1/r2/r3 全部历史证据未覆盖；本轮统一编号前的注入日志存于 `r4-before-renumber/`，物理对比首次标题差异文件存于 `10-physical-parity-diff-RUN1-header-only.txt`。
+- 边界：仍停在 S1；未建应用角色、未授权、未进入 S2；GATE-002 PARTIAL 未改；M1/Runtime/冻结契约/设计/冻结 tag/gate-001 原始证据零改动。

@@ -1,0 +1,67 @@
+=== OWNERSHIP R3 INJECTION 1/4: pre-existing schema WITHOUT comment ===
+RUN_AT=2026-12-07 22:56:00 +0800
+DATABASE=m2s1_drill_nocomment
+DROP DATABASE
+CREATE DATABASE
+CREATE SCHEMA
+COMMENT_BEFORE_UP=(none)
+1/u create_schema (3.105ms)
+COMMENT_AFTER_UP=(none)
+LEDGER_RECORDS_AFTER_UP=0
+1/d create_schema (2.127125ms)
+SCHEMA_REMAINS_AFTER_DOWN=1
+COMMENT_AFTER_DOWN=(none)
+LEDGER_RECORDS_AFTER_DOWN=0
+OWNERSHIP_NOCOMMENT_DRILL=PASS
+OWNERSHIP_NOCOMMENT_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r4/fail-drill-ownership-nocomment.log
+=== OWNERSHIP R3 INJECTION 2/4: pre-existing schema WITH foreign comment ===
+RUN_AT=2026-12-07 22:56:01 +0800
+DATABASE=m2s1_drill_foreign
+DROP DATABASE
+CREATE DATABASE
+CREATE SCHEMA
+COMMENT
+COMMENT_BEFORE_UP=foreign-owner
+1/u create_schema (2.397125ms)
+COMMENT_AFTER_UP=foreign-owner
+LEDGER_RECORDS_AFTER_UP=0
+1/d create_schema (2.273583ms)
+SCHEMA_REMAINS_AFTER_DOWN=1
+COMMENT_AFTER_DOWN=foreign-owner
+LEDGER_RECORDS_AFTER_DOWN=0
+OWNERSHIP_FOREIGN_DRILL=PASS
+OWNERSHIP_FOREIGN_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r4/fail-drill-ownership-foreign.log
+=== OWNERSHIP R3 INJECTION 3/4: pre-existing schema WITH IDENTICAL marker comment ===
+RUN_AT=2026-12-07 22:56:01 +0800
+DATABASE=m2s1_drill_collision
+DROP DATABASE
+CREATE DATABASE
+CREATE SCHEMA
+COMMENT
+COMMENT_BEFORE_UP=m2-s1-migration-owned:000001
+1/u create_schema (2.075292ms)
+COMMENT_AFTER_UP=m2-s1-migration-owned:000001
+LEDGER_RECORDS_AFTER_UP=0
+1/d create_schema (2.194041ms)
+SCHEMA_REMAINS_AFTER_DOWN=1
+COMMENT_AFTER_DOWN=m2-s1-migration-owned:000001
+LEDGER_RECORDS_AFTER_DOWN=0
+OWNERSHIP_MARKER_COLLISION_DRILL=PASS
+OWNERSHIP_MARKER_COLLISION_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r4/fail-drill-ownership-marker-collision.log
+=== OWNERSHIP R3 INJECTION 4/4: schema CREATED by this migration ===
+RUN_AT=2026-12-07 22:56:01 +0800
+DATABASE=m2s1_drill_owned
+DROP DATABASE
+CREATE DATABASE
+SCHEMA_BEFORE_UP=0
+1/u create_schema (3.543708ms)
+COMMENT_AFTER_UP=m2-s1-migration-owned:000001
+LEDGER_RECORDS_AFTER_UP=1
+LEDGER_OID_MATCHES=1
+1/d create_schema (3.332792ms)
+SCHEMA_REMAINS_AFTER_DOWN=0
+LEDGER_TABLE_AFTER_DOWN=0
+OWNERSHIP_OWNED_DRILL=PASS
+OWNERSHIP_OWNED_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r4/fail-drill-ownership-owned.log
+INJECTED_RUN_RC_REPORTED=1
+SCRIPT_CLOSURE_DRILL=PASS

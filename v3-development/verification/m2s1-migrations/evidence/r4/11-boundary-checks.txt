@@ -1,0 +1,21 @@
+=== S1 BOUNDARY CHECKS R3 (executed 2026-12-07 22:56:37 +0800) ===
+-- test-only function excluded from deployed schema --
+deployed_faulty_count=0
+-- migration executor role (pre-existing, NOT created by S1) --
+executor_role=m2_admin
+-- application roles created by S1 (must be none) --
+application_roles=(none)
+-- schema ownership marker --
+marker=m2-s1-migration-owned:000001
+-- ownership ledger namespace (must be public, outside m2) --
+ledger_namespace=public
+-- migration state --
+schema_migrations=3 dirty=false
+-- non-comment privilege statements in production migrations --
+grep_hits=0 (S2 scope)
+-- DROP SCHEMA ... CASCADE must be absent --
+cascade_hits=0
+-- gate-001 instance (5433) --
+127.0.0.1:5433 - accepting connections
+-- architect verify instance (5435) --
+127.0.0.1:5435 - accepting connections

@@ -1,0 +1,17 @@
+=== OWNERSHIP R3 INJECTION 4/4: pre-existing schema WITH IDENTICAL marker comment ===
+RUN_AT=2026-12-07 22:55:42 +0800
+DATABASE=m2s1_drill_collision
+NOTICE:  database "m2s1_drill_collision" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+CREATE SCHEMA
+COMMENT
+COMMENT_BEFORE_UP=m2-s1-migration-owned:000001
+1/u create_schema (2.138291ms)
+COMMENT_AFTER_UP=m2-s1-migration-owned:000001
+LEDGER_RECORDS_AFTER_UP=0
+1/d create_schema (2.228958ms)
+SCHEMA_REMAINS_AFTER_DOWN=1
+COMMENT_AFTER_DOWN=m2-s1-migration-owned:000001
+LEDGER_RECORDS_AFTER_DOWN=0
+OWNERSHIP_MARKER_COLLISION_DRILL=PASS

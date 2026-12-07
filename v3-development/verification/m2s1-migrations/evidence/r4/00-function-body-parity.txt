@@ -1,0 +1,18 @@
+baseline_tables=['audit_log', 'event_record', 'evidence_reference', 'idempotency_record', 'task_projection', 'task_record', 'transactional_outbox', 'upload_intent']
+migration_tables=['audit_log', 'event_record', 'evidence_reference', 'idempotency_record', 'task_projection', 'task_record', 'transactional_outbox', 'upload_intent']
+table audit_log: baseline_lines=7 migration_lines=7 normalized_identical=True
+table event_record: baseline_lines=13 migration_lines=13 normalized_identical=True
+table evidence_reference: baseline_lines=11 migration_lines=11 normalized_identical=True
+table idempotency_record: baseline_lines=15 migration_lines=15 normalized_identical=True
+table task_projection: baseline_lines=6 migration_lines=6 normalized_identical=True
+table task_record: baseline_lines=8 migration_lines=8 normalized_identical=True
+table transactional_outbox: baseline_lines=10 migration_lines=10 normalized_identical=True
+table upload_intent: baseline_lines=9 migration_lines=9 normalized_identical=True
+prosrc_raw write_task_event: byte_identical=True baseline_bytes=3194 migration_bytes=3194
+prosrc_raw create_task_tx: byte_identical=True baseline_bytes=3438 migration_bytes=3438
+prosrc_raw orphan_cleanup_decision: byte_identical=True baseline_bytes=393 migration_bytes=393
+write_task_event: baseline_lines=49 migration_lines=49 normalized_identical=True
+create_task_tx: baseline_lines=47 migration_lines=47 normalized_identical=True
+orphan_cleanup_decision: baseline_lines=12 migration_lines=12 normalized_identical=True
+migration_function_set=['create_task_tx', 'orphan_cleanup_decision', 'write_task_event'] expected=['write_task_event', 'create_task_tx', 'orphan_cleanup_decision'] extra=[]
+PARITY=PASS

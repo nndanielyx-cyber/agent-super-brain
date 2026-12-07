@@ -994,3 +994,12 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **全新空白库重跑**：`evidence/r3/S1-RUN-FULL.log` = PASS / RUN_RC=0；SHA 校验全 OK；函数体 PARITY=PASS；物理四维 diff 0 行；强制步骤失败闭环仍为 FAIL + exit 1；边界检查应用角色 `(none)`、faulty=0、授权语句 0、5433/5435 未触碰。
 - **留痕**：r1/r2 历史失败证据未覆盖；本轮注入副本的 shell 副作用文件已删除、脚本改从 `/tmp` 运行，首轮日志与说明保留于 `fail-drill-script-RUN1-fd-leak-retained.log` 与 `fail-drill-script-RUN1-side-effect-note.txt`。
 - **边界与状态**：仍停在 S1；新 SHA 见 `migrations/sha256.manifest.txt`，真实 diff 见 `evidence/r3/00-pre-post-diff.txt`；待架构独立复核，未经明确放行不进入 S2。
+
+## S1 第三轮复核退回：H-S1-001-R3 归属标记碰撞 | 2026-12-07 22:56 | 执行 Agent | 架构正式裁定
+
+- **裁定承接**：前九项已通过；唯一剩余问题为固定 comment 碰撞——历史 schema 恰持相同标记时 DOWN 会误删。S1 暂不通过、暂不放行 S2；只允许修改 H-S1-001 归属证明机制及对应测试证据；GATE-002 继续 PARTIAL。
+- **机制重构**：000001 UP 仅在真实 CREATE 分支同事务写入 `public.m2s1_owned_objects` 账本（version / object_oid / marker）；DOWN 以账本 OID 为主证据、comment 为副证据，账本缺失或 OID 不符 SKIP，OID 匹配而 marker 漂移 fail closed，双因子一致才 RESTRICT 删除并清理账本。未换字符串规避、未用 CASCADE。
+- **四场景证据**：`evidence/r4/fail-drill-ownership-{nocomment,foreign,marker-collision,owned}.log` 全 PASS；碰撞场景 UP 后账本记录=0、DOWN 后 schema 保留=1；本次创建场景账本 OID 匹配=1、DOWN 后 schema=0 且账本清理。
+- **全新空白库重跑**：`S1-RUN-FULL.log` PASS / RUN_RC=0；SHA 全 OK；PARITY=PASS；物理四维 diff 0 行；账本状态与边界检查均通过（应用角色 none、CASCADE 0、5433/5435 未触碰）。
+- **留痕**：r1/r2/r3 未覆盖；统一编号前注入日志存 `r4-before-renumber/`，物理首次标题差异文件存 `10-physical-parity-diff-RUN1-header-only.txt`。
+- **边界与状态**：仍停在 S1；新 SHA 见 `migrations/sha256.manifest.txt`，真实 diff 见 `evidence/r4/00-pre-post-diff.txt`；待架构独立复核，未经明确放行不进入 S2。

@@ -1,0 +1,35 @@
+-- schema_migrations (version dirty) --
+3 dirty=false
+-- schema ownership marker --
+m2-s1-migration-owned:000001
+-- tables --
+audit_log
+event_record
+evidence_reference
+idempotency_record
+task_projection
+task_record
+transactional_outbox
+upload_intent
+-- functions --
+create_task_tx(p_task_id uuid, p_title text, p_actor text, p_idem_key text, p_fingerprint text)
+orphan_cleanup_decision(p_object_uri text)
+write_task_event(p_interface text, p_task_id uuid, p_actor text, p_idem_key text, p_fingerprint text, p_event_type text, p_prev jsonb, p_new text, p_expected_seq integer)
+-- indexes --
+audit_log_pkey
+event_record_pkey
+evidence_reference_pkey
+idempotency_record_pkey
+task_projection_pkey
+task_record_pkey
+transactional_outbox_pkey
+upload_intent_pkey
+uq_event_task_seq
+uq_idem_create
+uq_idem_task
+-- rules --
+event_no_delete
+event_no_update
+-- row counts --
+task_record=0
+event_record=0

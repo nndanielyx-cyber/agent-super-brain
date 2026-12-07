@@ -115,3 +115,39 @@ SHA-256 清单重锁（以 `migrations/sha256.manifest.txt` 为准）：
 
 - `evidence/r1-assert-fail/`、`evidence/r1-faildrill-path/`、`evidence/run1-func-comment-drift/` 等历史失败证据均未删除或覆盖。
 - 本轮首次脚本注入运行产生一个与迁移无关的 shell 副作用文件 `migrate`（120 B，内容 `.run_s1_inject.sh: line 81: 11: Bad file descriptor`）；已删除并将注入副本改为从 `/tmp` 运行。首轮日志保留为 `fail-drill-script-RUN1-fd-leak-retained.log`，副作用说明见 `fail-drill-script-RUN1-side-effect-note.txt`；修复后重跑 `fail-drill-script.log` = PASS / exit 1 闭环有效。摘要门禁在副作用发生前后均校验通过。
+
+## 七、H-S1-001-R3 归属标记碰撞修订（v1.3，2026-12-07 22:56 +0800）
+
+触发：架构复核 `011936c → 92d661f`，前九项已通过，唯一剩余问题为归属标记碰撞——历史 schema 的 comment 若恰为 `m2-s1-migration-owned:000001`，R2 的 DOWN 会误删。S1 暂不通过、不放行 S2；GATE-002 继续 PARTIAL。
+
+### 7.1 归属证明机制重构
+
+- 不再以固定 comment 作为授权删除的依据。000001 UP 仅在 `to_regnamespace('m2') IS NULL` 的真实 CREATE 分支中，于**同一事务**内向库外账本 `public.m2s1_owned_objects` 写入 `version / object_kind / object_oid / marker`；comment 保留为人工可读副证据。
+- 000001 DOWN 的主证据是账本记录中的 `object_oid`：账本表不存在或无 version 1 记录 → SKIP；当前 schema OID 与账本 OID 不符 → SKIP；OID 匹配但 comment 与账本 marker 不一致 → `RAISE EXCEPTION` fail closed；仅双因子一致才 `DROP SCHEMA m2 RESTRICT`，随后清理账本记录并在空表时删除账本表。
+- 账本位于 `public`，不属于 `m2` schema；物理一致性四维 dump 与 `m2` 对象清单均不受影响。`DROP SCHEMA ... CASCADE` 仍禁止（`11-boundary-checks.txt`: cascade_hits=0）。
+
+### 7.2 四组归属场景原始日志（`evidence/r4/`）
+
+| 场景 | 日志 | 关键观测 |
+| --- | --- | --- |
+| 1/4 既有 schema 无 comment | `fail-drill-ownership-nocomment.log` | COMMENT 全程 `(none)`，UP/DOWN 后账本记录 0，DOWN 后 schema 保留=1 |
+| 2/4 既有 schema foreign comment | `fail-drill-ownership-foreign.log` | 全程 `foreign-owner`，账本记录 0，schema 保留=1 |
+| 3/4 **既有 schema + 相同归属标记** | `fail-drill-ownership-marker-collision.log` | COMMENT 全程 `m2-s1-migration-owned:000001`，**UP 后账本记录仍为 0**，DOWN 后 schema 保留=1 |
+| 4/4 本次创建的 schema | `fail-drill-ownership-owned.log` | UP 后账本 1 条且 `LEDGER_OID_MATCHES=1`，DOWN 后 schema=0、账本表清理 |
+| 汇总 | `fail-drill-ownership-summary.log` | 四项均 PASS；`fail-drill-script.log` 强制失败仍 FAIL + exit 1 |
+
+### 7.3 全新空白库重跑与证据
+
+DROP/CREATE 重建 m2s1 空白库后完整重跑：`evidence/r4/S1-RUN-FULL.log` 末行 `S1_DRYRUN_RESULT=PASS`、`RUN_RC=0`；摘要门禁 0、重复 up 零差异、篡改 exit 1 且恢复后 0、三级 down 逐级归零、终态 3 dirty=false / 8 表 / 3 函数 / 2 规则；`00-function-body-parity.txt` PARITY=PASS；`10-physical-parity-diff.txt` 0 行；`sha256-verify.log` 全部 OK；`11-ownership-ledger.txt` 账本位于 public、1 条记录、OID 与 marker 均匹配；`11-boundary-checks.txt` 应用角色 `(none)`、faulty=0、授权语句 0、CASCADE 0、5433/5435 未触碰。
+
+SHA-256 清单重锁（以 `migrations/sha256.manifest.txt` 为准）：
+
+| 版本 | up SHA-256 | down SHA-256 |
+| --- | --- | --- |
+| 000001 | `eedec4b34ee49ec2319d5f35cf96c2298249fa7a333f773fbb76ab8e46bbe868` | `606c7f1a7133d952cfb5312eb466d6f770c8b4a5ad8be03fb327a1d60282bb2b` |
+| 000002 | `fe624a45946f75ebe82eeb864bee64156e465681345bba4bc1c1ef8902837aa8` | `06640cee188d279c1bcfd7c48ba593759eb65ba7783b98cffbe3c5388708a38d` |
+| 000003 | `71c124de5af7da2bfd8a10516f9593e848af9d4e9a727adc9be1176df78bb539` | `47a6be9942f65c01ee12682e3bd18b5b7310e5c800337204407a332fea3d5cdc` |
+
+### 7.4 历史证据保留
+
+`evidence/r1-*`、`r2/`、`r3/`、`run1-func-comment-drift/` 等历史失败与运行证据全部未删改。本轮首次四场景日志在统一编号前留存于 `evidence/r4-before-renumber/`；物理对比首次输出因证据标题简写产生 8 行标题差异，原文件保留为 `10-physical-parity-diff-RUN1-header-only.txt`，按基线标题重生成后为 0 行，对象定义本身始终一致。

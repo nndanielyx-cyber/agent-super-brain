@@ -1,0 +1,8 @@
+1c1
+< -- columns (table.column|type|nullable) --
+---
+> -- columns --
+64c64
+< -- functions (name(args)|md5(prosrc)) --
+---
+> -- functions --
