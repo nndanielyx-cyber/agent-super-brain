@@ -1,0 +1,20 @@
+=== OWNERSHIP R4 INJECTION 5/5: pre-existing EMPTY ledger table ===
+RUN_AT=2026-12-07 23:09:15 +0800
+DATABASE=m2s1_drill_ledger_collision
+NOTICE:  database "m2s1_drill_ledger_collision" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+CREATE TABLE
+LEDGER_STRUCT_BEFORE=version:integer:NO,object_kind:text:NO,object_oid:oid:NO,marker:text:YES,created_at:timestamp with time zone:NO
+LEDGER_ROWS_BEFORE=0
+psql:/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.up.sql:49: ERROR:  H-S1-001-R4: pre-existing public.m2s1_owned_objects detected; fail closed, no adoption
+CONTEXT:  PL/pgSQL function inline_code_block line 6 at RAISE
+UP_SQL_RC=3
+SCHEMA_AFTER_UP=0
+psql:/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.down.sql:64: NOTICE:  000001 DOWN: SKIP - no version 1 schema record; foreign object retained
+DO
+DOWN_SQL_RC=0
+LEDGER_TABLE_AFTER_UPDOWN=1
+LEDGER_STRUCT_AFTER=version:integer:NO,object_kind:text:NO,object_oid:oid:NO,marker:text:YES,created_at:timestamp with time zone:NO
+LEDGER_ROWS_AFTER=0
+OWNERSHIP_LEDGER_COLLISION_DRILL=PASS

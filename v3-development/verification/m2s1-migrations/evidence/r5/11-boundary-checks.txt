@@ -1,0 +1,12 @@
+=== S1 BOUNDARY CHECKS R4 (executed 2026-12-07 23:09:41 +0800) ===
+deployed_faulty_count=0
+executor_role=m2_admin (pre-existing, NOT created by S1)
+application_roles=(none)
+ledger_namespace=public
+schema_migrations=3 dirty=false
+grant_statements=0 (S2 scope)
+cascade_hits=0
+-- gate-001 (5433) --
+127.0.0.1:5433 - accepting connections
+-- architect verify (5435) --
+127.0.0.1:5435 - accepting connections

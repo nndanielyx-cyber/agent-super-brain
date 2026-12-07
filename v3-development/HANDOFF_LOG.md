@@ -995,6 +995,15 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **留痕**：r1/r2 历史失败证据未覆盖；本轮注入副本的 shell 副作用文件已删除、脚本改从 `/tmp` 运行，首轮日志与说明保留于 `fail-drill-script-RUN1-fd-leak-retained.log` 与 `fail-drill-script-RUN1-side-effect-note.txt`。
 - **边界与状态**：仍停在 S1；新 SHA 见 `migrations/sha256.manifest.txt`，真实 diff 见 `evidence/r3/00-pre-post-diff.txt`；待架构独立复核，未经明确放行不进入 S2。
 
+## S1 第四轮复核退回：H-S1-001-R4 账本表自身归属 | 2026-12-07 23:09 | 执行 Agent | 架构正式裁定
+
+- **裁定承接**：R3 九项通过不重复整改；新阻断问题是账本表自身归属不明——`CREATE TABLE IF NOT EXISTS` 复用历史空表，DOWN 可能误删。仅整改账本表归属证明及测试；不进 S2、不建角色、不配权限；GATE-002 继续 PARTIAL。
+- **机制**：UP 先查账本表，预存在即 `RAISE EXCEPTION` fail closed；本次创建时写 version=0 凭证（表自身 OID + 随机 nonce，与表 comment 双向绑定）。DOWN 仅凭证双向匹配时 DROP TABLE，否则保留账本表；schema 侧 R3 的 OID 主证据不变；无 CASCADE。
+- **五场景证据**：`evidence/r5/fail-drill-ownership-{nocomment,foreign,marker-collision,owned,ledger-collision}.log` 全 PASS；5/5 历史空账本表场景 `UP_SQL_RC=3` + ERROR 含 H-S1-001-R4、`SCHEMA_AFTER_UP=0`、`DOWN_SQL_RC=0`、`LEDGER_TABLE_AFTER_UPDOWN=1`、结构与行数前后不变。
+- **全新空白库重跑**：`S1-RUN-FULL.log` 末三行 `S1_DRYRUN_RESULT=PASS` / `S1_DRYRUN_COMPLETE` / `RUN_RC=0`（原始日志内）；SHA 全 OK；PARITY=PASS；物理四维 diff 0 行；账本在 public、2 条、创建凭证=1、schema OID 匹配=1；边界检查应用角色 `(none)`、CASCADE 0、5433/5435 未触碰。
+- **留痕**：首次演练 nonce 前缀不一致导致 `LEDGER_CREATION_PROOF=0` 真失败，原始日志保留于 `r5-before-proof-fix/`；修正后重锁 SHA 并重跑全 PASS，未改写失败。首次成功运行日志（RUN_RC 仅在终端显示）保留于 `r5-before-rrc-run/`，再次全新库重跑将 RUN_RC=0 写入原始日志。r1/r2/r3/r4 未覆盖。
+- **边界与状态**：仍停在 S1；新 SHA 见 `migrations/sha256.manifest.txt`，真实 diff 见 `evidence/r5/00-pre-post-diff.txt`；待架构独立复核，未经明确放行不进入 S2。
+
 ## S1 第三轮复核退回：H-S1-001-R3 归属标记碰撞 | 2026-12-07 22:56 | 执行 Agent | 架构正式裁定
 
 - **裁定承接**：前九项已通过；唯一剩余问题为固定 comment 碰撞——历史 schema 恰持相同标记时 DOWN 会误删。S1 暂不通过、暂不放行 S2；只允许修改 H-S1-001 归属证明机制及对应测试证据；GATE-002 继续 PARTIAL。

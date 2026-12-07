@@ -1,0 +1,315 @@
+diff --git a/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.down.sql b/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.down.sql
+index 920a9da..e075a8b 100644
+--- a/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.down.sql
++++ b/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.down.sql
+@@ -1,17 +1,20 @@
+ -- M2.1 S1 migration 000001 DOWN: remove ONLY the schema created by this version.
+--- H-S1-001-R3: ownership proof is the ledger OID written by 000001 UP's CREATE
+--- branch, with the marker as a secondary consistency check. A comment alone
+--- never authorises a drop, so a historical schema carrying the same marker is
+--- retained. RESTRICT (not CASCADE) still refuses to drop a non-empty schema.
++-- H-S1-001-R3: schema ownership is proven by the ledger OID, with the marker
++-- as a secondary consistency check. A comment alone never authorises a drop.
++-- H-S1-001-R4: the ledger table is dropped ONLY when its own creation proof
++-- still holds (version=0 record: table OID + nonce bound to the table comment).
++-- If that proof is absent or tampered with, the table is retained.
++-- RESTRICT (not CASCADE) still refuses to drop a non-empty schema.
+ DO $ownership$
+ DECLARE
+     v_oid oid;
+     v_marker text;
+     v_current oid;
+     v_comment text;
++    v_proof integer;
+ BEGIN
+     IF to_regclass('public.m2s1_owned_objects') IS NULL THEN
+-        RAISE NOTICE '000001 DOWN: SKIP - no ownership ledger table (H-S1-001-R3); foreign schema retained';
++        RAISE NOTICE '000001 DOWN: SKIP - no ownership ledger table; foreign object retained';
+         RETURN;
+     END IF;
+ 
+@@ -20,13 +23,13 @@ BEGIN
+      WHERE version = 1 AND object_kind = 'schema';
+ 
+     IF NOT FOUND THEN
+-        RAISE NOTICE '000001 DOWN: SKIP - no ledger record for version 1 (H-S1-001-R3); foreign schema retained';
++        RAISE NOTICE '000001 DOWN: SKIP - no version 1 schema record; foreign object retained';
+         RETURN;
+     END IF;
+ 
+     v_current := to_regnamespace('m2')::oid;
+     IF v_current IS NULL THEN
+-        RAISE NOTICE '000001 DOWN: SKIP - schema m2 no longer exists; stale ledger record cleared';
++        RAISE NOTICE '000001 DOWN: SKIP - schema m2 no longer exists; stale record cleared, ledger retained';
+         DELETE FROM public.m2s1_owned_objects WHERE version = 1;
+         RETURN;
+     END IF;
+@@ -43,9 +46,19 @@ BEGIN
+ 
+     DROP SCHEMA m2 RESTRICT;
+     DELETE FROM public.m2s1_owned_objects WHERE version = 1;
+-    IF NOT EXISTS (SELECT 1 FROM public.m2s1_owned_objects) THEN
++
++    SELECT count(*) INTO v_proof
++      FROM public.m2s1_owned_objects l
++     WHERE l.version = 0
++       AND l.object_kind = 'ledger'
++       AND l.object_oid = 'public.m2s1_owned_objects'::regclass::oid
++       AND 'm2-s1-ledger-owned:000001:' || l.marker = obj_description('public.m2s1_owned_objects'::regclass, 'pg_class');
++
++    IF v_proof = 1 THEN
+         DROP TABLE public.m2s1_owned_objects;
++        RAISE NOTICE '000001 DOWN: dropped owned schema and ledger; both creation proofs verified';
++    ELSE
++        RAISE NOTICE '000001 DOWN: ledger creation proof absent/mismatch - ledger table RETAINED (H-S1-001-R4)';
+     END IF;
+-    RAISE NOTICE '000001 DOWN: dropped schema m2 verified by ledger OID and marker';
+ END
+ $ownership$;
+diff --git a/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.up.sql b/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.up.sql
+index 7780afe..7cf159c 100644
+--- a/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.up.sql
++++ b/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.up.sql
+@@ -2,34 +2,48 @@
+ -- Owner is the migration executor (local test role). No role grants are performed here;
+ -- permission model is S2 scope.
+ --
+--- H-S1-001-R3: ownership is proven by an OUT-OF-BAND LEDGER record written in
+--- the same transaction as CREATE SCHEMA. The ledger lives outside m2 (public),
+--- stores the actual object OID, and is only written by the branch that really
+--- creates the schema. A comment is still written for human readability but is
+--- NOT the ownership proof: a pre-existing schema whose comment happens to
+--- equal the marker is never given a ledger record, so DOWN cannot delete it.
++-- H-S1-001-R3/R4: ownership is proven by an OUT-OF-BAND LEDGER written in the
++-- same transaction as CREATE SCHEMA. The ledger lives outside m2 (public) and
++-- stores actual object OIDs. A comment alone is never an ownership proof.
++--
++-- H-S1-001-R4: the ledger table itself needs a creation proof. A pre-existing
++-- ledger table is NEVER adopted or reused -- UP fails closed. When this
++-- migration creates the table it writes a version=0 creation proof holding
++-- the table's own OID and a nonce that is bound bidirectionally to the table
++-- comment. DOWN only drops the table when that proof still holds.
+ DO $ownership$
++DECLARE
++    v_nonce text;
+ BEGIN
+-    IF to_regnamespace('m2') IS NULL THEN
+-        CREATE SCHEMA m2;
+-
+-        CREATE TABLE IF NOT EXISTS public.m2s1_owned_objects (
+-            version integer PRIMARY KEY,
+-            object_kind text NOT NULL,
+-            object_oid oid NOT NULL,
+-            marker text,
+-            created_at timestamptz NOT NULL DEFAULT now()
+-        );
+-        IF EXISTS (SELECT 1 FROM public.m2s1_owned_objects WHERE version = 1) THEN
+-            RAISE EXCEPTION 'H-S1-001-R3: ownership ledger already has version 1 record; fail closed';
+-        END IF;
+-        INSERT INTO public.m2s1_owned_objects (version, object_kind, object_oid, marker)
+-        VALUES (1, 'schema', 'm2'::regnamespace::oid, 'm2-s1-migration-owned:000001');
++    IF to_regclass('public.m2s1_owned_objects') IS NOT NULL THEN
++        RAISE EXCEPTION 'H-S1-001-R4: pre-existing public.m2s1_owned_objects detected; fail closed, no adoption';
++    END IF;
+ 
+-        COMMENT ON SCHEMA m2 IS 'm2-s1-migration-owned:000001';
+-        RAISE NOTICE '000001 UP: created schema m2; ownership recorded by OID in public.m2s1_owned_objects';
+-    ELSE
+-        RAISE NOTICE '000001 UP: schema m2 pre-exists; no ledger record written, comment preserved';
++    IF to_regnamespace('m2') IS NOT NULL THEN
++        RAISE NOTICE '000001 UP: schema m2 pre-exists; no ledger written, comment preserved';
++        RETURN;
+     END IF;
++
++    CREATE SCHEMA m2;
++
++    CREATE TABLE public.m2s1_owned_objects (
++        version integer PRIMARY KEY,
++        object_kind text NOT NULL,
++        object_oid oid NOT NULL,
++        marker text,
++        created_at timestamptz NOT NULL DEFAULT now()
++    );
++
++    v_nonce := md5(clock_timestamp()::text || txid_current()::text || random()::text);
++    EXECUTE format('COMMENT ON TABLE public.m2s1_owned_objects IS %L',
++                   'm2-s1-ledger-owned:000001:' || v_nonce);
++    INSERT INTO public.m2s1_owned_objects (version, object_kind, object_oid, marker)
++    VALUES (0, 'ledger', 'public.m2s1_owned_objects'::regclass::oid, v_nonce);
++
++    INSERT INTO public.m2s1_owned_objects (version, object_kind, object_oid, marker)
++    VALUES (1, 'schema', 'm2'::regnamespace::oid, 'm2-s1-migration-owned:000001');
++
++    COMMENT ON SCHEMA m2 IS 'm2-s1-migration-owned:000001';
++    RAISE NOTICE '000001 UP: created schema m2 and ledger; table creation proof bound by OID and nonce';
+ END
+ $ownership$;
+diff --git a/v3-development/verification/m2s1-migrations/migrations/sha256.manifest.txt b/v3-development/verification/m2s1-migrations/migrations/sha256.manifest.txt
+index 786d5cc..90dc2ba 100644
+--- a/v3-development/verification/m2s1-migrations/migrations/sha256.manifest.txt
++++ b/v3-development/verification/m2s1-migrations/migrations/sha256.manifest.txt
+@@ -1,5 +1,5 @@
+-606c7f1a7133d952cfb5312eb466d6f770c8b4a5ad8be03fb327a1d60282bb2b  000001_create_schema.down.sql
+-eedec4b34ee49ec2319d5f35cf96c2298249fa7a333f773fbb76ab8e46bbe868  000001_create_schema.up.sql
++b309891598061bea423e8bd5ed8c9cd871db6a488280685dc5d30c6c26e47ed1  000001_create_schema.down.sql
++57c736a830adad42131bec83c5ad325d2a1db84b3cb9aa83c072e99955644339  000001_create_schema.up.sql
+ 06640cee188d279c1bcfd7c48ba593759eb65ba7783b98cffbe3c5388708a38d  000002_create_tables.down.sql
+ fe624a45946f75ebe82eeb864bee64156e465681345bba4bc1c1ef8902837aa8  000002_create_tables.up.sql
+ 47a6be9942f65c01ee12682e3bd18b5b7310e5c800337204407a332fea3d5cdc  000003_create_functions.down.sql
+diff --git a/v3-development/verification/m2s1-migrations/scripts/fail_drill.sh b/v3-development/verification/m2s1-migrations/scripts/fail_drill.sh
+index 4c736fe..ac99014 100644
+--- a/v3-development/verification/m2s1-migrations/scripts/fail_drill.sh
++++ b/v3-development/verification/m2s1-migrations/scripts/fail_drill.sh
+@@ -1,14 +1,16 @@
+ #!/usr/bin/env bash
+-# H-S1-001-R3 / H-S1-002-R1 failure-injection drills.
++# H-S1-001-R3/R4 / H-S1-002-R1 failure-injection drills.
+ #
+-#   ownership_nocomment      : pre-existing schema WITHOUT comment survives.
+-#   ownership_foreign        : pre-existing schema WITH foreign comment survives.
++#   ownership_nocomment       : pre-existing schema WITHOUT comment survives.
++#   ownership_foreign         : pre-existing schema WITH foreign comment survives.
+ #   ownership_marker_collision: pre-existing schema whose comment EQUALS the
+-#                              ownership marker must still survive (R3 case).
+-#   ownership_owned          : a schema ACTUALLY created by UP is recorded in
+-#                              the out-of-band ledger and removed by DOWN.
+-#   script                   : forced step failure in a COPY of run_s1.sh must
+-#                              produce S1_DRYRUN_RESULT=FAIL and exit 1.
++#                               ownership marker must still survive (R3).
++#   ownership_owned           : a schema ACTUALLY created by UP is recorded in
++#                               the ledger and removed by DOWN (R3/R4).
++#   ownership_ledger_collision: pre-existing EMPTY ledger table makes UP fail
++#                               closed and survives UP/DOWN unchanged (R4).
++#   script                    : forced step failure in a COPY of run_s1.sh must
++#                               produce S1_DRYRUN_RESULT=FAIL and exit 1.
+ #
+ # Raw logs are written per scenario into the evidence directory. Nothing here
+ # touches frozen baselines, roles, or other PG instances.
+@@ -39,7 +41,7 @@ ownership_nocomment() {
+     local log="$EVID/fail-drill-ownership-nocomment.log"
+     : > "$log"
+     {
+-        echo "=== OWNERSHIP R3 INJECTION 1/4: pre-existing schema WITHOUT comment ==="
++        echo "=== OWNERSHIP R3/R4 INJECTION 1/5: pre-existing schema WITHOUT comment ==="
+         echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
+         echo "DATABASE=$db"
+         psql_admin "DROP DATABASE IF EXISTS $db"
+@@ -76,7 +78,7 @@ ownership_foreign() {
+     local log="$EVID/fail-drill-ownership-foreign.log"
+     : > "$log"
+     {
+-        echo "=== OWNERSHIP R3 INJECTION 2/4: pre-existing schema WITH foreign comment ==="
++        echo "=== OWNERSHIP R3/R4 INJECTION 2/5: pre-existing schema WITH foreign comment ==="
+         echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
+         echo "DATABASE=$db"
+         psql_admin "DROP DATABASE IF EXISTS $db"
+@@ -113,7 +115,7 @@ ownership_owned() {
+     local log="$EVID/fail-drill-ownership-owned.log"
+     : > "$log"
+     {
+-        echo "=== OWNERSHIP R3 INJECTION 4/4: schema CREATED by this migration ==="
++        echo "=== OWNERSHIP R3/R4 INJECTION 4/5: schema CREATED by this migration ==="
+         echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
+         echo "DATABASE=$db"
+         psql_admin "DROP DATABASE IF EXISTS $db"
+@@ -128,11 +130,14 @@ ownership_owned() {
+         echo "COMMENT_AFTER_UP=$marker"
+         [ "$marker" = "m2-s1-migration-owned:000001" ] || die "created schema did not receive ownership marker"
+         echo "LEDGER_RECORDS_AFTER_UP=$(ledger_record_count "$db")"
+-        [ "$(ledger_record_count "$db")" = "1" ] || die "created schema was not recorded in ownership ledger"
+-        local oid_match
++        [ "$(ledger_record_count "$db")" = "2" ] || die "created schema/ledger were not both recorded (version 0 + 1 expected)"
++        local oid_match ledger_proof
+         oid_match="$(psql_db "$db" "SELECT count(*) FROM public.m2s1_owned_objects WHERE version=1 AND object_kind='schema' AND object_oid='m2'::regnamespace::oid")"
+         echo "LEDGER_OID_MATCHES=$oid_match"
+         [ "$oid_match" = "1" ] || die "ledger OID does not match the created schema"
++        ledger_proof="$(psql_db "$db" "SELECT count(*) FROM public.m2s1_owned_objects l WHERE l.version=0 AND l.object_kind='ledger' AND l.object_oid='public.m2s1_owned_objects'::regclass::oid AND 'm2-s1-ledger-owned:000001:' || l.marker=obj_description('public.m2s1_owned_objects'::regclass,'pg_class')")"
++        echo "LEDGER_CREATION_PROOF=$ledger_proof"
++        [ "$ledger_proof" = "1" ] || die "ledger creation proof not bound by OID and nonce"
+         migrate -path "$MIG" -database "$DBURL_BASE/$db?sslmode=disable" down 1
+         local remains
+         remains="$(psql_db "$db" "SELECT count(*) FROM pg_namespace WHERE nspname='m2'")"
+@@ -151,7 +156,7 @@ ownership_marker_collision() {
+     local log="$EVID/fail-drill-ownership-marker-collision.log"
+     : > "$log"
+     {
+-        echo "=== OWNERSHIP R3 INJECTION 3/4: pre-existing schema WITH IDENTICAL marker comment ==="
++        echo "=== OWNERSHIP R3/R4 INJECTION 3/5: pre-existing schema WITH IDENTICAL marker comment ==="
+         echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
+         echo "DATABASE=$db"
+         psql_admin "DROP DATABASE IF EXISTS $db"
+@@ -183,6 +188,56 @@ ownership_marker_collision() {
+     summarize "OWNERSHIP_MARKER_COLLISION_DRILL=PASS  log=$log"
+ }
+ 
++ownership_ledger_collision() {
++    local db=m2s1_drill_ledger_collision
++    local log="$EVID/fail-drill-ownership-ledger-collision.log"
++    : > "$log"
++    {
++        echo "=== OWNERSHIP R4 INJECTION 5/5: pre-existing EMPTY ledger table ==="
++        echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
++        echo "DATABASE=$db"
++        psql_admin "DROP DATABASE IF EXISTS $db"
++        psql_admin "CREATE DATABASE $db"
++        psql_db "$db" "CREATE TABLE public.m2s1_owned_objects (version integer PRIMARY KEY, object_kind text NOT NULL, object_oid oid NOT NULL, marker text, created_at timestamptz NOT NULL DEFAULT now());"
++        local struct_before rows_before
++        struct_before="$(psql_db "$db" "SELECT string_agg(column_name||':'||data_type||':'||is_nullable, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='public' AND table_name='m2s1_owned_objects'")"
++        rows_before="$(psql_db "$db" "SELECT count(*) FROM public.m2s1_owned_objects")"
++        echo "LEDGER_STRUCT_BEFORE=$struct_before"
++        echo "LEDGER_ROWS_BEFORE=$rows_before"
++        [ "$rows_before" = "0" ] || die "pre-existing ledger table is not empty"
++
++        local up_out up_rc
++        up_out="$(psql -h "$PGH" -p "$PGP" -U "$PGU" -d "$db" -v ON_ERROR_STOP=1 -f "$MIG/000001_create_schema.up.sql" 2>&1)"
++        up_rc=$?
++        echo "$up_out"
++        echo "UP_SQL_RC=$up_rc"
++        [ "$up_rc" -ne 0 ] || die "UP adopted a pre-existing ledger table instead of failing closed"
++        echo "$up_out" | grep -q 'H-S1-001-R4' || die "UP failure did not identify H-S1-001-R4"
++        echo "SCHEMA_AFTER_UP=$(psql_db "$db" "SELECT count(*) FROM pg_namespace WHERE nspname='m2'")"
++
++        local down_out down_rc
++        down_out="$(psql -h "$PGH" -p "$PGP" -U "$PGU" -d "$db" -v ON_ERROR_STOP=1 -f "$MIG/000001_create_schema.down.sql" 2>&1)"
++        down_rc=$?
++        echo "$down_out"
++        echo "DOWN_SQL_RC=$down_rc"
++        [ "$down_rc" -eq 0 ] || die "DOWN failed on a pre-existing ledger table"
++
++        local table_after struct_after rows_after
++        table_after="$(ledger_table_exists "$db")"
++        struct_after="$(psql_db "$db" "SELECT string_agg(column_name||':'||data_type||':'||is_nullable, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='public' AND table_name='m2s1_owned_objects'")"
++        rows_after="$(psql_db "$db" "SELECT count(*) FROM public.m2s1_owned_objects")"
++        echo "LEDGER_TABLE_AFTER_UPDOWN=$table_after"
++        echo "LEDGER_STRUCT_AFTER=$struct_after"
++        echo "LEDGER_ROWS_AFTER=$rows_after"
++        [ "$table_after" = "1" ] || die "DOWN dropped a pre-existing ledger table"
++        [ "$struct_after" = "$struct_before" ] || die "pre-existing ledger structure changed"
++        [ "$rows_after" = "0" ] || die "pre-existing ledger contents changed"
++        echo "OWNERSHIP_LEDGER_COLLISION_DRILL=PASS"
++    } 2>&1 | tee -a "$log"
++    [ "${PIPESTATUS[0]}" -eq 0 ] || die "ownership-ledger-collision drill command failed"
++    summarize "OWNERSHIP_LEDGER_COLLISION_DRILL=PASS  log=$log"
++}
++
+ script_closure() {
+     local log="$EVID/fail-drill-script.log"
+     local inj_evid=/tmp/s1-fail-drill-evidence
+@@ -216,6 +271,7 @@ ownership_all() {
+     ownership_foreign
+     ownership_marker_collision
+     ownership_owned
++    ownership_ledger_collision
+ }
+ 
+ case "${1:-all}" in
+@@ -224,7 +280,8 @@ case "${1:-all}" in
+     ownership_foreign) ownership_foreign ;;
+     ownership_marker_collision) ownership_marker_collision ;;
+     ownership_owned) ownership_owned ;;
++    ownership_ledger_collision) ownership_ledger_collision ;;
+     script) script_closure ;;
+     all) ownership_all; script_closure ;;
+-    *) die "usage: $0 {ownership|ownership_nocomment|ownership_foreign|ownership_marker_collision|ownership_owned|script|all}" ;;
++    *) die "usage: $0 {ownership|ownership_nocomment|ownership_foreign|ownership_marker_collision|ownership_owned|ownership_ledger_collision|script|all}" ;;
+ esac

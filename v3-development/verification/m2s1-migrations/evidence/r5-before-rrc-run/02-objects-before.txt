@@ -1,0 +1,23 @@
+-- schema_migrations (version dirty) --
+ERROR:  relation "schema_migrations" does not exist
+LINE 1: SELECT version::text || ' dirty=' || dirty FROM schema_migra...
+                                                        ^
+(PSQL_UNAVAILABLE)
+-- schema ownership marker --
+ERROR:  schema "m2" does not exist
+LINE 1: SELECT coalesce(obj_description('m2'::regnamespace,'pg_names...
+                                        ^
+(PSQL_UNAVAILABLE)
+-- tables --
+-- functions --
+-- indexes --
+-- rules --
+-- row counts --
+ERROR:  relation "m2.task_record" does not exist
+LINE 1: SELECT 'task_record=' || count(*) FROM m2.task_record
+                                               ^
+(PSQL_UNAVAILABLE)
+ERROR:  relation "m2.event_record" does not exist
+LINE 1: SELECT 'event_record=' || count(*) FROM m2.event_record
+                                                ^
+(PSQL_UNAVAILABLE)

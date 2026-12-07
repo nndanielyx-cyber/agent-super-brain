@@ -151,3 +151,40 @@ SHA-256 清单重锁（以 `migrations/sha256.manifest.txt` 为准）：
 ### 7.4 历史证据保留
 
 `evidence/r1-*`、`r2/`、`r3/`、`run1-func-comment-drift/` 等历史失败与运行证据全部未删改。本轮首次四场景日志在统一编号前留存于 `evidence/r4-before-renumber/`；物理对比首次输出因证据标题简写产生 8 行标题差异，原文件保留为 `10-physical-parity-diff-RUN1-header-only.txt`，按基线标题重生成后为 0 行，对象定义本身始终一致。
+
+## 八、H-S1-001-R4 账本表自身归属修订（v1.4，2026-12-07 23:09 +0800）
+
+触发：架构复核 `92d661f → f42cc3a`，R3 九项通过；新增阻断问题为账本表自身归属不明——`CREATE TABLE IF NOT EXISTS` 会复用历史空表，DOWN 可能连历史表一起删。S1 暂不通过、不放行 S2；仅整改 H-S1-001 账本表归属证明及测试；GATE-002 继续 PARTIAL。
+
+### 8.1 账本表创建归属证明
+
+- 000001 UP 现在**先**检查 `to_regclass('public.m2s1_owned_objects')`：若账本表已存在，立即 `RAISE EXCEPTION 'H-S1-001-R4: pre-existing ... fail closed, no adoption'`；不再有 `IF NOT EXISTS` 复用路径。
+- 只有本次实际 `CREATE TABLE` 才写入 version=0 创建凭证：`object_kind='ledger'`、`object_oid` 为账本表自身 OID、`marker` 为随机 nonce；同一事务内把 `'m2-s1-ledger-owned:000001:' || nonce` 写为账本表 comment，形成 OID + nonce 双向绑定。随后写 version=1 schema 归属记录。
+- 000001 DOWN 保留 R3 的 schema OID 主证据逻辑；删除 schema 与 version=1 记录后，只有当 version=0 凭证的 OID 与表 comment 双向匹配时才 `DROP TABLE`；凭证缺失或被篡改则打印 `ledger creation proof absent/mismatch - ledger table RETAINED` 并保留账本表。全程无 CASCADE。
+
+### 8.2 五组归属场景原始日志（`evidence/r5/`）
+
+| 场景 | 日志 | 关键观测 |
+| --- | --- | --- |
+| 1/5 既有 schema 无 comment | `fail-drill-ownership-nocomment.log` | COMMENT 全程 `(none)`，账本记录 0，schema 保留=1 |
+| 2/5 既有 schema foreign comment | `fail-drill-ownership-foreign.log` | 全程 `foreign-owner`，账本记录 0，schema 保留=1 |
+| 3/5 既有 schema + 相同 marker | `fail-drill-ownership-marker-collision.log` | COMMENT 全程 marker，UP 后账本=0，DOWN 后 schema=1 |
+| 4/5 本次创建 schema + 账本 | `fail-drill-ownership-owned.log` | 账本 2 条（version 0/1）、OID 匹配=1、创建凭证=1；DOWN 后 schema=0 且账本表清理 |
+| 5/5 **历史空账本表碰撞** | `fail-drill-ownership-ledger-collision.log` | `UP_SQL_RC=3` + ERROR 含 `H-S1-001-R4`、`SCHEMA_AFTER_UP=0`、`DOWN_SQL_RC=0`、`LEDGER_TABLE_AFTER_UPDOWN=1`，结构串与行数 0 前后完全一致 |
+| 汇总 | `fail-drill-ownership-summary.log` | 五项均 PASS；`fail-drill-script.log` 强制失败仍 FAIL + exit 1 |
+
+### 8.3 全新空白库重跑与证据
+
+DROP/CREATE 重建 m2s1 空白库后完整重跑：`evidence/r5/S1-RUN-FULL.log` 末三行为 `S1_DRYRUN_RESULT=PASS` / `S1_DRYRUN_COMPLETE` / `RUN_RC=0`（原始日志内显式记录）；摘要门禁 0、重复 up 零差异、篡改 exit 1 且恢复后 0、三级 down 逐级归零、终态 3 dirty=false / 8 表 / 3 函数 / 2 规则；`00-function-body-parity.txt` PARITY=PASS；`10-physical-parity-diff.txt` 0 行；`sha256-verify.log` 全部 OK；`11-ownership-ledger.txt` 账本在 public、2 条记录、创建凭证=1、schema OID 匹配=1；`11-boundary-checks.txt` 应用角色 `(none)`、faulty=0、授权语句 0、CASCADE 0、5433/5435 未触碰。
+
+SHA-256 清单重锁（以 `migrations/sha256.manifest.txt` 为准）：
+
+| 版本 | up SHA-256 | down SHA-256 |
+| --- | --- | --- |
+| 000001 | `57c736a830adad42131bec83c5ad325d2a1db84b3cb9aa83c072e99955644339` | `b309891598061bea423e8bd5ed8c9cd871db6a488280685dc5d30c6c26e47ed1` |
+| 000002 | `fe624a45946f75ebe82eeb864bee64156e465681345bba4bc1c1ef8902837aa8` | `06640cee188d279c1bcfd7c48ba593759eb65ba7783b98cffbe3c5388708a38d` |
+| 000003 | `71c124de5af7da2bfd8a10516f9593e848af9d4e9a727adc9be1176df78bb539` | `47a6be9942f65c01ee12682e3bd18b5b7310e5c800337204407a332fea3d5cdc` |
+
+### 8.4 失败留痕
+
+首次五场景演练在 4/5「本次创建」步骤真失败：账本表 comment 带前缀而 version=0 marker 仅存 nonce，双向绑定查询返回 `LEDGER_CREATION_PROOF=0`。失败原始日志保留于 `evidence/r5-before-proof-fix/`；修复为 `'m2-s1-ledger-owned:000001:' || marker` 后重锁 SHA、重跑五场景全 PASS。该失败是校验逻辑真实暴露，未删改、未改写为 PASS。首次成功运行的完整日志（当时 RUN_RC 仅由外层 shell 显示、未写入文件）原样保留于 `evidence/r5-before-rrc-run/`；为满足「原始日志明确记录 RUN_RC=0」再次全新库重跑并把退出码写入日志。r1/r2/r3/r4 全部历史证据同样未覆盖。

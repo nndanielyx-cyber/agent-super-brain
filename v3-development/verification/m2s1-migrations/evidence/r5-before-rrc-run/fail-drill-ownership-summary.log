@@ -1,0 +1,5 @@
+OWNERSHIP_NOCOMMENT_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r5/fail-drill-ownership-nocomment.log
+OWNERSHIP_FOREIGN_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r5/fail-drill-ownership-foreign.log
+OWNERSHIP_MARKER_COLLISION_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r5/fail-drill-ownership-marker-collision.log
+OWNERSHIP_OWNED_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r5/fail-drill-ownership-owned.log
+OWNERSHIP_LEDGER_COLLISION_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r5/fail-drill-ownership-ledger-collision.log

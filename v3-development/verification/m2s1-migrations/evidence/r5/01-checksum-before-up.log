@@ -1,0 +1,7 @@
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: OK
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+CHECKSUM_OK: all migration files match locked manifest

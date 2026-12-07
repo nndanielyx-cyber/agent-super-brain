@@ -69,3 +69,13 @@
 - 真实 diff：`evidence/r4/00-pre-post-diff.txt`（`git diff 92d661f` 的 S1 迁移文件部分）；新 SHA 以 `migrations/sha256.manifest.txt` 为准。
 - 留痕：r1/r2/r3 全部历史证据未覆盖；本轮统一编号前的注入日志存于 `r4-before-renumber/`，物理对比首次标题差异文件存于 `10-physical-parity-diff-RUN1-header-only.txt`。
 - 边界：仍停在 S1；未建应用角色、未授权、未进入 S2；GATE-002 PARTIAL 未改；M1/Runtime/冻结契约/设计/冻结 tag/gate-001 原始证据零改动。
+
+## 九、R4 定点修订（账本表自身归属）
+
+- 裁定：H-S1-001-R4——R3 已通过的九项不重复整改；新阻断问题是账本表用 `CREATE TABLE IF NOT EXISTS` 复用了历史空表，DOWN 可能连历史表一起删。仅改账本表归属证明及测试；S1 暂不通过、不放行 S2。
+- 机制：UP 先检查账本表是否已存在，存在即 `RAISE EXCEPTION`（H-S1-001-R4），不再有复用路径；本次创建时写 version=0 凭证（账本表自身 OID + 随机 nonce，并与表 comment 双向绑定）。DOWN 仅在凭证 OID 与 nonce 双向匹配时才 DROP TABLE，否则保留账本表；schema 侧 R3 的 OID 主证据逻辑不变；无 CASCADE。
+- 五场景原始日志（`evidence/r5/`）：`fail-drill-ownership-{nocomment,foreign,marker-collision,owned,ledger-collision}.log` 全 PASS；新增 5/5 关键证据 `UP_SQL_RC=3` + ERROR 含 H-S1-001-R4、`SCHEMA_AFTER_UP=0`、`DOWN_SQL_RC=0`、`LEDGER_TABLE_AFTER_UPDOWN=1`、结构串与行数 0 前后完全一致。
+- 全新空白库重跑：`S1-RUN-FULL.log` 末三行显式 `S1_DRYRUN_RESULT=PASS` / `S1_DRYRUN_COMPLETE` / `RUN_RC=0`；`sha256-verify.log` 全 OK；PARITY=PASS；物理四维 diff 0 行；`11-ownership-ledger.txt` 账本在 public、2 条记录、创建凭证=1、schema OID 匹配=1；`11-boundary-checks.txt` 应用角色 `(none)`、faulty=0、授权语句 0、CASCADE 0、5433/5435 未触碰。
+- 真实 diff：`evidence/r5/00-pre-post-diff.txt`（`git diff f42cc3a` 的 S1 迁移文件部分）；新 SHA 以 `migrations/sha256.manifest.txt` 为准。
+- 留痕：首次演练因 nonce 前缀不一致真失败（`LEDGER_CREATION_PROOF=0`），原始日志保留于 `r5-before-proof-fix/`；修正双向绑定表达式后重锁 SHA、重跑全 PASS，未把失败改写为 PASS。首次成功运行日志（RUN_RC 仅显示于终端）保留于 `r5-before-rrc-run/`，再次全新库重跑将 RUN_RC=0 写入原始日志。r1/r2/r3/r4 历史证据未覆盖。
+- 边界：仍停在 S1；未建应用角色、未授权、未进入 S2；GATE-002 PARTIAL 未改；M1/Runtime/冻结契约/设计/冻结 tag/gate-001 原始证据零改动。

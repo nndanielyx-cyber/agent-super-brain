@@ -1,0 +1,6 @@
+=== OWNERSHIP LEDGER STATE AFTER FINAL UP (R4) ===
+RUN_AT=2026-12-07 23:09:34 +0800
+ledger_namespace=public
+ledger_records=2
+ledger_creation_proof=1
+schema_oid_matches=1
