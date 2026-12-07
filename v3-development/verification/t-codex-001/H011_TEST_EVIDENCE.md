@@ -23,7 +23,7 @@ M1 调度运行时边界测试独立验证：Codex（AI-006）不轻信执行 Ag
 - 回归：`python3 seed_ledger.py`（退出码 0）；`python3 scheduler.py demo`（输出 `outcome=dispatched identity=AI-002 error=None`，退出码 0）
 - 环境：macOS（darwin）+ 系统 python3；验证由 Codex CLI 0.174.0 独立执行（会话日志见 codex_session_probe_outputs.txt 头部说明）；执行 Agent 双源复跑一致
 
-## 4. 退出码汇总（多源一致）
+## 4. 退出码汇总（多源一致；逐例明细见 H011_TEST_MATRIX.md）
 | 项目 | Codex 会话内 | 执行 Agent 复跑 | 退出码 |
 |---|---|---|---|
 | test_m1.py（67 例） | Ran 67 OK | Ran 67 OK | 0 |
@@ -31,6 +31,9 @@ M1 调度运行时边界测试独立验证：Codex（AI-006）不轻信执行 Ag
 | probe1（1 子例） | PASS | PASS | 0 |
 | probe2（3 子例 A/B/C） | 最终版 PASS（含中间迭代，见下） | PASS | 0 |
 | probe3（3 子例 A/B/C） | PASS | PASS | 0 |
+| **攻击探针合计（7 个子场景）** | PASS | PASS | — |
+
+> 计数勘误：初稿与提交 dadbb34 说明中「8 个子例」实为 **7 个攻击探针子场景**（probe1×1 + probe2×3 + probe3×3），67 项单元测试不计入探针子场景；逐例 verbose 运行结果另见 test_m1_verbose_run_2026-12-07.txt，逐项编号矩阵见 H011_TEST_MATRIX.md，双布局实测见 probe_dual_layout_evidence_2026-12-07.txt。
 
 ## 5. 风险与复现步骤（攻击路径 → 复现命令）
 | 风险 | 对应修复 | 复现命令 | 预期结果 |

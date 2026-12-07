@@ -1,0 +1,61 @@
+# 探针双布局独立实测证据（2026-12-07 09:5x，架构复核后补证）
+# 每个布局独立记录：运行目录、探针文件 SHA256（证明同一版本）、逐条命令、完整输出尾部、退出码
+
+===================================================================
+【布局 A：归档仓库布局】（探针位于 v3-development/verification/t-codex-001/probes/，runtime 按相对路径自动定位）
+运行目录: /tmp/asb-github/v3-development/verification/t-codex-001/probes
+--- 探针文件 SHA256（布局内自证） ---
+524e67d0756718698cc5892db1e65ed5bf6922069b538193899461cf79046395  probe1_tamper_snapshot_candidate.py
+d00026151cd2fe95f5f9e962fd8e4e9d2071ca6ddf0b7f63054d68df7c061419  probe2_forge_rejected_batch.py
+a6ac69b5ce44267a4c44548eb841fdce7158a38a4361b7b5ca3e4d90b0979dc9  probe3_delete_fingerprint.py
+--- 逐条执行 ---
+$ python3 probe1_tamper_snapshot_candidate.py
+PROBE1 tamper rule candidate capabilities
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 fingerprint invalid']
+  RESULT: PASS
+exit=0
+
+$ python3 probe2_forge_rejected_batch.py
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_C: PASS
+OVERALL: PASS
+exit=0
+
+$ python3 probe3_delete_fingerprint.py
+  consistent=False fail_closed=True
+  differences=['identity_state candidate 0 missing fingerprint (fail closed)']
+  RESULT_C: PASS
+OVERALL: PASS
+exit=0
+
+===================================================================
+【布局 B：临时工作区布局】（探针位于 /tmp/codex-tcodex001/probes/，runtime 按 /tmp 布局自动定位）
+运行目录: /tmp/codex-tcodex001/probes
+--- 探针文件 SHA256（布局内自证） ---
+524e67d0756718698cc5892db1e65ed5bf6922069b538193899461cf79046395  probe1_tamper_snapshot_candidate.py
+d00026151cd2fe95f5f9e962fd8e4e9d2071ca6ddf0b7f63054d68df7c061419  probe2_forge_rejected_batch.py
+a6ac69b5ce44267a4c44548eb841fdce7158a38a4361b7b5ca3e4d90b0979dc9  probe3_delete_fingerprint.py
+--- 逐条执行 ---
+$ python3 probe1_tamper_snapshot_candidate.py
+PROBE1 tamper rule candidate capabilities
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 fingerprint invalid']
+  RESULT: PASS
+exit=0
+
+$ python3 probe2_forge_rejected_batch.py
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_C: PASS
+OVERALL: PASS
+exit=0
+
+$ python3 probe3_delete_fingerprint.py
+  consistent=False fail_closed=True
+  differences=['identity_state candidate 0 missing fingerprint (fail closed)']
+  RESULT_C: PASS
+OVERALL: PASS
+exit=0
+
