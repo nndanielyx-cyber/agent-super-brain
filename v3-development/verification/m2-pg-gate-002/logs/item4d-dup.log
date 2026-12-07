@@ -1,0 +1,2 @@
+ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.

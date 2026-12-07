@@ -1,0 +1,14 @@
+  PASS: setup: 基线任务创建成功
+  PASS: 项1: expected=99 序号冲突被拒绝（命令非零退出）
+  PASS: 项1: 拒绝原因为 TASK_SEQUENCE_CONFLICT
+  PASS: 项1: 拒绝后任务序号未变（=1）
+  PASS: 项1b: 故障注入命令非零退出（注入点 Outbox 阶段）
+  PASS: 项1b: 故障发生在 Outbox 写入阶段
+  PASS: 项1b: event_record 无 seq=2 残留
+  PASS: 项1b: task_record 回滚（last_task_seq=1）
+  PASS: 项1b: task_projection 回滚（applied_seq=1）
+  PASS: 项1b: idempotency_record 无残留
+  PASS: 项1b: transactional_outbox 无故障事件残留（仅 setup 合法 TASK_CREATED）
+  PASS: 项1b: 回滚干净——同序号正常写入随后成功
+SUMMARY[ITEM1]: pass=12 fail=0
+OVERALL[ITEM1]: PASS

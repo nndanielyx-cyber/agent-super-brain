@@ -1,0 +1,32 @@
+===== item1 =====
+  -> FAIL
+  FAIL: 项1: 拒绝后任务序号未变（=1）
+  FAIL: 项1b: 故障发生在 Outbox 写入阶段
+  FAIL: 项1b: event_record 无 seq=2 残留
+  FAIL: 项1b: task_record 回滚（last_task_seq=1）
+  FAIL: 项1b: task_projection 回滚（applied_seq=1）
+===== item2 =====
+  -> PASS (SUMMARY[ITEM2]: pass=7 fail=0)
+===== items_3_5_7_9_14 =====
+  -> FAIL
+  FAIL: setup: 基线任务+首事件写入
+OVERALL[ITEMS_3_5_7_9_14]: FAIL
+===== item4 =====
+  -> PASS (SUMMARY[ITEM4]: pass=15 fail=0)
+===== items_8_12 =====
+  -> FAIL
+  FAIL: 项8: Outbox 记录与权威事件同事务建立（PENDING）
+  FAIL: 项12: 快照开启时可见 2 条事件
+  FAIL: 项12: 并发提交后同一快照内读数仍为 2（跨语句快照一致，非 READ COMMITTED 各自快照）
+OVERALL[ITEMS_8_12]: FAIL
+
+================ FINAL ================
+  item1:FAIL
+  item2:PASS
+  items_3_5_7_9_14:FAIL
+  item4:PASS
+  items_8_12:FAIL
+  item10:PASS(carry-over from gate-001, raw logs retained)
+  item11:PARTIAL(local drill passed; production fencing mechanism pending separate verification item)
+=======================================
+GATE-002 OVERALL: FAIL (3 项失败)

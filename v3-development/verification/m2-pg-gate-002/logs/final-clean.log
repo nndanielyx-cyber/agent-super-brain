@@ -1,0 +1,26 @@
+===== item1 =====
+  -> PASS (SUMMARY[ITEM1]: pass=12 fail=0)
+===== item2 =====
+  -> PASS (SUMMARY[ITEM2]: pass=7 fail=0)
+===== items_3_5_7_9_14 =====
+  -> FAIL
+  FAIL: 项1: 拒绝后任务序号未变（=1）
+  FAIL: 项1b: 故障发生在 Outbox 写入阶段
+  FAIL: 项1b: event_record 无 seq=2 残留
+  FAIL: 项1b: task_record 回滚（last_task_seq=1）
+  FAIL: 项1b: task_projection 回滚（applied_seq=1）
+===== item4 =====
+  -> PASS (SUMMARY[ITEM4]: pass=15 fail=0)
+===== items_8_12 =====
+  -> PASS (SUMMARY[ITEMS_8_12]: pass=9 fail=0)
+
+================ FINAL ================
+  item1:PASS
+  item2:PASS
+  items_3_5_7_9_14:FAIL
+  item4:PASS
+  items_8_12:PASS
+  item10:PASS(carry-over from gate-001, raw logs retained)
+  item11:PARTIAL(local drill passed; production fencing mechanism pending separate verification item)
+=======================================
+GATE-002 OVERALL: FAIL (1 项失败)

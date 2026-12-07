@@ -178,3 +178,612 @@
 2026-12-07 19:09:56.478 CST [27372] LOG:  archive command failed with exit code 1
 2026-12-07 19:09:56.478 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
 2026-12-07 19:09:56.478 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:10:56.493 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:10:56.493 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:10:57.507 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:10:57.507 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:10:58.520 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:10:58.520 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:10:58.520 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:11:58.535 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:11:58.535 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:11:59.547 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:11:59.547 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:12:00.561 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:12:00.561 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:12:00.561 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:13:00.576 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:13:00.576 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:13:01.590 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:13:01.590 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:13:02.600 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:13:02.600 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:13:02.600 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:14:02.609 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:14:02.609 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:14:03.623 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:14:03.623 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:14:04.641 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:14:04.641 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:14:04.641 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:14:54.445 CST [27367] LOG:  checkpoint starting: time
+2026-12-07 19:14:54.450 CST [27367] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.002 s, sync=0.001 s, total=0.005 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/8000130, redo lsn=0/80000D8
+2026-12-07 19:15:04.653 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:15:04.653 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:15:05.666 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:15:05.666 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:15:06.680 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:15:06.680 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:15:06.681 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:16:06.696 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:16:06.696 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:16:07.709 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:16:07.709 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:16:08.722 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:16:08.722 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:16:08.722 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:17:08.737 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:17:08.737 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:17:09.751 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:17:09.751 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:17:10.765 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:17:10.765 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:17:10.765 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:18:10.779 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:18:10.779 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:18:11.793 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:18:11.793 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:18:12.806 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:18:12.806 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:18:12.806 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:19:12.820 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:19:12.820 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:19:13.834 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:19:13.834 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:19:14.848 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:19:14.848 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:19:14.848 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:20:14.862 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:20:14.862 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:20:15.876 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:20:15.876 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:20:16.889 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:20:16.889 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:20:16.889 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:21:16.903 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:21:16.903 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:21:17.917 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:21:17.917 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:21:18.931 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:21:18.931 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:21:18.931 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:22:18.945 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:22:18.945 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:22:19.959 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:22:19.959 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:22:20.974 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:22:20.974 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:22:20.974 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:23:20.987 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:23:20.987 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:23:22.001 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:23:22.001 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:23:23.015 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:23:23.015 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:23:23.015 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:24:23.027 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:24:23.027 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:24:24.038 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:24:24.038 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:24:25.050 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:24:25.050 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:24:25.050 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:25:25.066 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:25:25.066 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:25:26.072 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:25:26.072 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:25:27.086 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:25:27.086 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:25:27.086 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:26:27.101 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:26:27.101 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:26:28.115 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:26:28.115 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:26:29.129 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:26:29.129 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:26:29.129 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:27:29.145 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:27:29.145 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:27:30.156 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:27:30.156 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:27:31.169 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:27:31.169 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:27:31.169 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:28:31.181 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:28:31.181 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:28:32.194 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:28:32.194 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:28:33.206 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:28:33.206 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:28:33.206 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:29:33.222 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:29:33.222 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:29:34.235 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:29:34.235 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:29:35.249 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:29:35.249 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:29:35.249 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:30:35.258 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:30:35.258 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:30:36.271 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:30:36.271 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:30:37.284 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:30:37.284 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:30:37.285 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:31:37.298 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:31:37.298 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:31:38.309 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:31:38.309 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:31:39.323 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:31:39.323 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:31:39.324 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:32:39.337 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:32:39.337 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:32:40.351 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:32:40.351 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:32:41.363 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:32:41.363 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:32:41.363 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:33:41.378 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:33:41.378 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:33:42.388 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:33:42.388 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:33:43.402 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:33:43.402 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:33:43.402 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:34:43.415 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:34:43.415 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:34:44.429 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:34:44.429 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:34:45.443 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:34:45.443 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:34:45.443 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:35:45.457 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:35:45.457 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:35:46.470 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:35:46.470 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:35:47.483 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:35:47.483 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:35:47.483 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:36:47.495 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:36:47.495 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:36:48.508 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:36:48.508 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:36:49.522 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:36:49.522 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:36:49.522 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:37:49.537 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:37:49.537 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:37:50.550 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:37:50.550 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:37:51.562 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:37:51.562 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:37:51.562 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:38:51.578 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:38:51.578 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:38:52.591 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:38:52.591 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:38:53.605 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:38:53.605 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:38:53.606 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:39:53.621 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:39:53.621 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:39:54.630 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:39:54.630 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:39:55.638 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:39:55.638 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:39:55.638 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:40:55.652 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:40:55.652 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:40:56.664 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:40:56.664 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:40:57.676 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:40:57.676 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:40:57.676 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:41:57.687 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:41:57.687 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:41:58.699 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:41:58.699 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:41:59.713 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:41:59.713 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:41:59.713 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:42:48.917 CST [31819] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=1
+2026-12-07 19:42:48.917 CST [31819] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:42:48.917 CST [31819] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:42:48.951 CST [31825] ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+2026-12-07 19:42:48.951 CST [31825] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE
+2026-12-07 19:42:48.951 CST [31825] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:42:57.242 CST [31912] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:42:57.242 CST [31912] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:42:57.242 CST [31912] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:42:57.258 CST [31914] ERROR:  invalid input syntax for type json at character 130
+2026-12-07 19:42:57.258 CST [31914] DETAIL:  Token "SUBMITTED" is invalid.
+2026-12-07 19:42:57.258 CST [31914] CONTEXT:  JSON data, line 1: SUBMITTED
+2026-12-07 19:42:57.258 CST [31914] STATEMENT:  SELECT m2.write_task_event('approve','22222222-4444-1111-1111-111111111111','agent-3','key-i3-s1','fp-DIFFERENT','TASK_APPROVED','SUBMITTED','APPROVED',2)
+2026-12-07 19:42:57.305 CST [31925] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:42:57.305 CST [31925] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:42:57.305 CST [31925] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:42:59.729 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:42:59.729 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:43:00.386 CST [31934] WARNING:  PID 31932 is not a PostgreSQL backend process
+2026-12-07 19:43:00.420 CST [31939] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:43:00.420 CST [31939] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:43:00.435 CST [31941] ERROR:  permission denied for table audit_log
+2026-12-07 19:43:00.435 CST [31941] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:43:00.731 CST [32006] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:43:00.731 CST [32006] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:43:00.731 CST [32006] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:43:00.734 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:43:00.734 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:43:00.854 CST [32033] ERROR:  invalid input syntax for type json at character 126
+2026-12-07 19:43:00.854 CST [32033] DETAIL:  Token "CREATED" is invalid.
+2026-12-07 19:43:00.854 CST [32033] CONTEXT:  JSON data, line 1: CREATED
+2026-12-07 19:43:00.854 CST [32033] STATEMENT:  SELECT m2.write_task_event('approve','22222222-5555-1111-1111-111111111111','agent-8','key-i8-ap','fp-i8-ap','TASK_APPROVED','CREATED','APPROVED',1)
+2026-12-07 19:43:00.902 CST [32039] ERROR:  invalid input syntax for type json at character 125
+2026-12-07 19:43:00.902 CST [32039] DETAIL:  Token "APPROVED" is invalid.
+2026-12-07 19:43:00.902 CST [32039] CONTEXT:  JSON data, line 1: APPROVED
+2026-12-07 19:43:00.902 CST [32039] STATEMENT:  SELECT m2.write_task_event('reject','22222222-5555-1111-1111-111111111111','agent-8','key-i8-rj','fp-i8-rj','TASK_REJECTED','APPROVED','REJECTED',2)
+2026-12-07 19:43:00.918 CST [32041] WARNING:  there is no transaction in progress
+2026-12-07 19:43:01.746 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:43:01.746 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:43:01.746 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:44:01.762 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:44:01.762 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:44:02.777 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:44:02.777 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:44:03.789 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:44:03.789 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:44:03.789 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:44:54.470 CST [27367] LOG:  checkpoint starting: time
+2026-12-07 19:45:03.807 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:45:03.807 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:45:04.812 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:45:04.812 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:45:05.824 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:45:05.824 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:45:05.824 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:45:49.808 CST [32490] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=2
+2026-12-07 19:45:49.808 CST [32490] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:45:49.808 CST [32490] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:45:49.842 CST [32496] ERROR:  TASK_SEQUENCE_CONFLICT expected=1 actual=2
+2026-12-07 19:45:49.842 CST [32496] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 8 at RAISE
+2026-12-07 19:45:49.842 CST [32496] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:45:58.128 CST [32584] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:45:58.128 CST [32584] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:45:58.128 CST [32584] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:45:58.194 CST [32598] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:45:58.194 CST [32598] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:45:58.194 CST [32598] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:46:01.273 CST [32607] WARNING:  PID 32605 is not a PostgreSQL backend process
+2026-12-07 19:46:01.305 CST [32612] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:46:01.305 CST [32612] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:46:01.321 CST [32614] ERROR:  permission denied for table audit_log
+2026-12-07 19:46:01.321 CST [32614] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:46:01.616 CST [32680] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:46:01.616 CST [32680] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:46:01.616 CST [32680] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:46:05.836 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:46:05.836 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:46:06.848 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:46:06.848 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:46:07.853 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:46:07.853 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:46:07.853 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:46:28.000 CST [32796] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=1
+2026-12-07 19:46:28.000 CST [32796] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:46:28.000 CST [32796] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:46:28.035 CST [32802] ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+2026-12-07 19:46:28.035 CST [32802] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE
+2026-12-07 19:46:28.035 CST [32802] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:46:36.205 CST [32847] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:46:36.205 CST [32847] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:46:36.205 CST [32847] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:46:36.320 CST [32891] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:46:36.320 CST [32891] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:46:36.320 CST [32891] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:46:36.387 CST [32905] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:46:36.387 CST [32905] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:46:36.387 CST [32905] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:46:37.324 CST [27367] LOG:  checkpoint complete: wrote 989 buffers (6.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=102.841 s, sync=0.012 s, total=102.855 s; sync files=376, longest=0.001 s, average=0.001 s; distance=4667 kB, estimate=4667 kB; lsn=0/84ABF70, redo lsn=0/848EE68
+2026-12-07 19:46:39.468 CST [32914] WARNING:  PID 32912 is not a PostgreSQL backend process
+2026-12-07 19:46:39.501 CST [32919] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:46:39.501 CST [32919] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:46:39.516 CST [32921] ERROR:  permission denied for table audit_log
+2026-12-07 19:46:39.516 CST [32921] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:46:39.811 CST [32986] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:46:39.811 CST [32986] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:46:39.811 CST [32986] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:47:02.674 CST [33086] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=1
+2026-12-07 19:47:02.674 CST [33086] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:47:02.674 CST [33086] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:47:02.709 CST [33092] ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+2026-12-07 19:47:02.709 CST [33092] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE
+2026-12-07 19:47:02.709 CST [33092] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:47:07.867 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:47:07.867 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:47:08.881 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:47:08.881 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:47:09.895 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:47:09.895 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:47:09.896 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:47:10.885 CST [33150] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:47:10.885 CST [33150] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:47:10.885 CST [33150] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:47:11.003 CST [33182] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:47:11.003 CST [33182] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:47:11.003 CST [33182] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:47:11.073 CST [33197] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:47:11.073 CST [33197] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:47:11.073 CST [33197] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:47:14.153 CST [33205] WARNING:  PID 33203 is not a PostgreSQL backend process
+2026-12-07 19:47:14.187 CST [33210] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:47:14.187 CST [33210] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:47:14.202 CST [33212] ERROR:  permission denied for table audit_log
+2026-12-07 19:47:14.202 CST [33212] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:47:14.498 CST [33292] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:47:14.498 CST [33292] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:47:14.498 CST [33292] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:47:30.601 CST [33371] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=2
+2026-12-07 19:47:30.601 CST [33371] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:47:30.601 CST [33371] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:47:30.634 CST [33377] ERROR:  TASK_SEQUENCE_CONFLICT expected=1 actual=2
+2026-12-07 19:47:30.634 CST [33377] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 8 at RAISE
+2026-12-07 19:47:30.634 CST [33377] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:47:38.807 CST [33420] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:47:38.807 CST [33420] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:47:38.807 CST [33420] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:47:38.921 CST [33463] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:47:38.921 CST [33463] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:47:38.921 CST [33463] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:47:38.988 CST [33478] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:47:38.988 CST [33478] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:47:38.988 CST [33478] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:47:42.069 CST [33490] WARNING:  PID 33488 is not a PostgreSQL backend process
+2026-12-07 19:47:42.102 CST [33495] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:47:42.102 CST [33495] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:47:42.118 CST [33497] ERROR:  permission denied for table audit_log
+2026-12-07 19:47:42.118 CST [33497] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:47:42.414 CST [33563] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:47:42.414 CST [33563] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:47:42.414 CST [33563] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:47:48.671 CST [33639] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=2
+2026-12-07 19:47:48.671 CST [33639] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:47:48.671 CST [33639] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:47:48.704 CST [33645] ERROR:  TASK_SEQUENCE_CONFLICT expected=1 actual=2
+2026-12-07 19:47:48.704 CST [33645] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 8 at RAISE
+2026-12-07 19:47:48.704 CST [33645] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:47:56.870 CST [33690] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:47:56.870 CST [33690] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:47:56.870 CST [33690] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:47:56.987 CST [33734] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:47:56.987 CST [33734] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:47:56.987 CST [33734] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:47:57.055 CST [33749] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:47:57.055 CST [33749] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:47:57.055 CST [33749] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:48:00.137 CST [33758] WARNING:  PID 33756 is not a PostgreSQL backend process
+2026-12-07 19:48:00.170 CST [33763] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:48:00.170 CST [33763] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:48:00.185 CST [33765] ERROR:  permission denied for table audit_log
+2026-12-07 19:48:00.185 CST [33765] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:48:00.480 CST [33830] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:48:00.480 CST [33830] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:48:00.480 CST [33830] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:48:06.773 CST [33924] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=1
+2026-12-07 19:48:06.773 CST [33924] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:48:06.773 CST [33924] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:48:06.807 CST [33930] ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+2026-12-07 19:48:06.807 CST [33930] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE
+2026-12-07 19:48:06.807 CST [33930] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:48:09.910 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:48:09.910 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:48:10.924 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:48:10.924 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:48:11.937 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:48:11.937 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:48:11.937 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:48:14.978 CST [33974] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:48:14.978 CST [33974] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:48:14.978 CST [33974] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:48:15.094 CST [34025] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=2
+2026-12-07 19:48:15.094 CST [34025] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:48:15.094 CST [34025] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:48:15.127 CST [34031] ERROR:  TASK_SEQUENCE_CONFLICT expected=1 actual=2
+2026-12-07 19:48:15.127 CST [34031] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 8 at RAISE
+2026-12-07 19:48:15.127 CST [34031] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:48:15.481 CST [34111] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:48:15.481 CST [34111] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:48:15.481 CST [34111] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:49:11.947 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:49:11.947 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:49:12.959 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:49:12.959 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:49:13.970 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:49:13.970 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:49:13.970 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:49:29.399 CST [34303] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=1
+2026-12-07 19:49:29.399 CST [34303] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:49:29.399 CST [34303] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:49:29.433 CST [34309] ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+2026-12-07 19:49:29.433 CST [34309] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE
+2026-12-07 19:49:29.433 CST [34309] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:49:37.604 CST [34356] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:49:37.604 CST [34356] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:49:37.604 CST [34356] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:49:37.721 CST [34399] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:49:37.721 CST [34399] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:49:37.721 CST [34399] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:49:37.795 CST [34414] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:49:37.795 CST [34414] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:49:37.795 CST [34414] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:49:40.872 CST [34423] WARNING:  PID 34421 is not a PostgreSQL backend process
+2026-12-07 19:49:40.906 CST [34428] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:49:40.906 CST [34428] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:49:40.921 CST [34430] ERROR:  permission denied for table audit_log
+2026-12-07 19:49:40.921 CST [34430] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:49:41.225 CST [34498] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:49:41.225 CST [34498] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:49:41.225 CST [34498] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:49:47.526 CST [34578] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=1
+2026-12-07 19:49:47.526 CST [34578] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:49:47.526 CST [34578] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:49:47.558 CST [34584] ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+2026-12-07 19:49:47.558 CST [34584] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE
+2026-12-07 19:49:47.558 CST [34584] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:49:54.328 CST [27367] LOG:  checkpoint starting: time
+2026-12-07 19:49:55.730 CST [34628] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:49:55.730 CST [34628] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:49:55.730 CST [34628] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:49:55.850 CST [34678] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:49:55.850 CST [34678] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:49:55.850 CST [34678] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:49:55.920 CST [34693] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:49:55.920 CST [34693] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:49:55.920 CST [34693] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:49:58.995 CST [34701] WARNING:  PID 34699 is not a PostgreSQL backend process
+2026-12-07 19:49:59.027 CST [34706] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:49:59.027 CST [34706] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:49:59.032 CST [27367] LOG:  checkpoint complete: wrote 48 buffers (0.3%); 0 WAL file(s) added, 0 removed, 0 recycled; write=4.695 s, sync=0.004 s, total=4.704 s; sync files=137, longest=0.001 s, average=0.001 s; distance=320 kB, estimate=4232 kB; lsn=0/84E0E40, redo lsn=0/84DEEC0
+2026-12-07 19:49:59.043 CST [34708] ERROR:  permission denied for table audit_log
+2026-12-07 19:49:59.043 CST [34708] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:49:59.330 CST [34774] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:49:59.330 CST [34774] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:49:59.330 CST [34774] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:50:05.615 CST [34953] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=1
+2026-12-07 19:50:05.615 CST [34953] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:50:05.615 CST [34953] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:50:05.650 CST [34959] ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+2026-12-07 19:50:05.650 CST [34959] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE
+2026-12-07 19:50:05.650 CST [34959] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:50:13.825 CST [35003] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:50:13.825 CST [35003] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:50:13.825 CST [35003] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:50:13.942 CST [35032] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:50:13.942 CST [35032] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:50:13.942 CST [35032] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:50:13.976 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:50:13.976 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:50:14.013 CST [35048] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:50:14.013 CST [35048] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:50:14.013 CST [35048] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:50:14.989 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:50:14.989 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:50:16.003 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:50:16.003 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:50:16.003 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:50:17.091 CST [35073] WARNING:  PID 35071 is not a PostgreSQL backend process
+2026-12-07 19:50:17.122 CST [35078] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:50:17.122 CST [35078] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:50:17.136 CST [35080] ERROR:  permission denied for table audit_log
+2026-12-07 19:50:17.136 CST [35080] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:50:17.424 CST [35146] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:50:17.424 CST [35146] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:50:17.424 CST [35146] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:50:33.045 CST [35232] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=1
+2026-12-07 19:50:33.045 CST [35232] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:50:33.045 CST [35232] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:50:33.080 CST [35238] ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+2026-12-07 19:50:33.080 CST [35238] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE
+2026-12-07 19:50:33.080 CST [35238] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:50:41.256 CST [35296] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:50:41.256 CST [35296] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:50:41.256 CST [35296] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:50:41.373 CST [35325] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:50:41.373 CST [35325] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:50:41.373 CST [35325] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:50:41.444 CST [35340] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:50:41.444 CST [35340] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:50:41.444 CST [35340] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:50:44.519 CST [35348] WARNING:  PID 35346 is not a PostgreSQL backend process
+2026-12-07 19:50:44.552 CST [35353] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:50:44.552 CST [35353] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:50:44.567 CST [35355] ERROR:  permission denied for table audit_log
+2026-12-07 19:50:44.567 CST [35355] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:50:44.862 CST [35435] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:50:44.862 CST [35435] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:50:44.862 CST [35435] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:50:51.145 CST [35500] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=1
+2026-12-07 19:50:51.145 CST [35500] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:50:51.145 CST [35500] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:50:51.179 CST [35506] ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+2026-12-07 19:50:51.179 CST [35506] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE
+2026-12-07 19:50:51.179 CST [35506] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:50:59.352 CST [35551] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:50:59.352 CST [35551] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:50:59.352 CST [35551] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:50:59.468 CST [35597] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:50:59.468 CST [35597] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:50:59.468 CST [35597] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:50:59.536 CST [35612] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:50:59.536 CST [35612] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:50:59.536 CST [35612] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:51:02.617 CST [35621] WARNING:  PID 35619 is not a PostgreSQL backend process
+2026-12-07 19:51:02.650 CST [35626] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:51:02.650 CST [35626] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:51:02.665 CST [35628] ERROR:  permission denied for table audit_log
+2026-12-07 19:51:02.665 CST [35628] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:51:02.962 CST [35694] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:51:02.962 CST [35694] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:51:02.962 CST [35694] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:51:16.017 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:51:16.017 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:51:17.028 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:51:17.028 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:51:18.041 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:51:18.041 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:51:18.041 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:52:18.052 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:52:18.052 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:52:19.064 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:52:19.064 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:52:20.074 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:52:20.074 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:52:20.074 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later
+2026-12-07 19:52:28.639 CST [35935] ERROR:  syntax error at or near "RAISE" at character 590
+2026-12-07 19:52:28.639 CST [35935] STATEMENT:  BEGIN; UPDATE m2.upload_intent SET status='REGISTERED', updated_at=now() WHERE object_uri='ima://media/txt_cls1_245ac44c60891be653e41ef6ff15de91_19dc56ab41f6f0bd5e15954700173dfd001ac28c9f8051a1'; INSERT INTO m2.evidence_reference(evidence_id,task_id,object_uri,sha256,size_bytes,media_type,purpose,uploaded_by) VALUES (gen_random_uuid(),'22222222-6666-1111-1111-111111111111','ima://media/txt_cls1_245ac44c60891be653e41ef6ff15de91_19dc56ab41f6f0bd5e15954700173dfd001ac28c9f8051a1','e0ff4345523ade2633ad831429bc572ffc5b4ff91422a699a001cf54def7d16d',532,'text/plain','gate-13b','agent-13'); RAISE EXCEPTION 'REGISTRATION_FAULT_INJECTED gate=13b';
+2026-12-07 19:52:44.568 CST [36013] ERROR:  REGISTRATION_FAULT_INJECTED gate=13b
+2026-12-07 19:52:44.568 CST [36013] CONTEXT:  PL/pgSQL function inline_code_block line 1 at RAISE
+2026-12-07 19:52:44.568 CST [36013] STATEMENT:  BEGIN; UPDATE m2.upload_intent SET status='REGISTERED', updated_at=now() WHERE object_uri='ima://media/txt_cls1_245ac44c60891be653e41ef6ff15de91_19dc56ab41f6f0bd5e15954700173dfd001ac28c9f8051a1'; INSERT INTO m2.evidence_reference(evidence_id,task_id,object_uri,sha256,size_bytes,media_type,purpose,uploaded_by) VALUES (gen_random_uuid(),'22222222-6666-1111-1111-111111111111','ima://media/txt_cls1_245ac44c60891be653e41ef6ff15de91_19dc56ab41f6f0bd5e15954700173dfd001ac28c9f8051a1','e0ff4345523ade2633ad831429bc572ffc5b4ff91422a699a001cf54def7d16d',532,'text/plain','gate-13b','agent-13'); DO $$ BEGIN RAISE EXCEPTION 'REGISTRATION_FAULT_INJECTED gate=13b'; END $$;
+2026-12-07 19:52:50.016 CST [36076] ERROR:  TASK_SEQUENCE_CONFLICT expected=99 actual=1
+2026-12-07 19:52:50.016 CST [36076] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:52:50.016 CST [36076] STATEMENT:  SELECT m2.write_task_event('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-bad','fp-x','TASK_SUBMITTED',NULL,'SUBMITTED',99)
+2026-12-07 19:52:50.049 CST [36082] ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+2026-12-07 19:52:50.049 CST [36082] CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE
+2026-12-07 19:52:50.049 CST [36082] STATEMENT:  SELECT m2.write_task_event_faulty('submit','22222222-1111-1111-1111-111111111111','agent-1','key-i1-fault','fp-fault','TASK_SUBMITTED',NULL,'SUBMITTED',1)
+2026-12-07 19:52:58.218 CST [36127] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=1
+2026-12-07 19:52:58.218 CST [36127] CONTEXT:  PL/pgSQL function m2.write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-07 19:52:58.218 CST [36127] STATEMENT:  SELECT m2.write_task_event('submit','22222222-2222-1111-1111-111111111111','agent-2','key-i2-lock','fp-lock','TASK_SUBMITTED',NULL,'SUBMITTED',0)
+2026-12-07 19:52:58.327 CST [36172] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:52:58.327 CST [36172] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 1) already exists.
+2026-12-07 19:52:58.327 CST [36172] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',1,'DUPLICATE','SUBMITTED','agent-3')
+2026-12-07 19:52:58.394 CST [36187] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-07 19:52:58.394 CST [36187] DETAIL:  Key (task_id, task_seq)=(22222222-4444-1111-1111-111111111111, 2) already exists.
+2026-12-07 19:52:58.394 CST [36187] STATEMENT:  BEGIN; INSERT INTO m2.event_record(event_id,task_id,task_seq,event_type,new_status,actor_id) VALUES (gen_random_uuid(),'22222222-4444-1111-1111-111111111111',2,'GHOST','APPROVED','agent-3'); SELECT pg_sleep(30);
+2026-12-07 19:53:01.474 CST [36196] WARNING:  PID 36194 is not a PostgreSQL backend process
+2026-12-07 19:53:01.505 CST [36201] ERROR:  permission denied for schema m2 at character 14
+2026-12-07 19:53:01.505 CST [36201] STATEMENT:  CREATE TABLE m2.evil(x int)
+2026-12-07 19:53:01.521 CST [36203] ERROR:  permission denied for table audit_log
+2026-12-07 19:53:01.521 CST [36203] STATEMENT:  SELECT * FROM m2.audit_log
+2026-12-07 19:53:01.810 CST [36269] ERROR:  duplicate key value violates unique constraint "uq_idem_create"
+2026-12-07 19:53:01.810 CST [36269] DETAIL:  Key (interface_name, actor_id, idempotency_key)=(create_task, agent-4, key-create-race-001) already exists.
+2026-12-07 19:53:01.810 CST [36269] STATEMENT:  INSERT INTO m2.idempotency_record(operation_id,interface_name,task_id,scope,actor_id,idempotency_key,request_fingerprint,operation_status) VALUES (gen_random_uuid(),'create_task',NULL,'create','agent-4','key-create-race-001','fp-direct','COMPLETED')
+2026-12-07 19:53:08.112 CST [36350] ERROR:  REGISTRATION_FAULT_INJECTED gate=13b
+2026-12-07 19:53:08.112 CST [36350] CONTEXT:  PL/pgSQL function inline_code_block line 1 at RAISE
+2026-12-07 19:53:08.112 CST [36350] STATEMENT:  BEGIN; UPDATE m2.upload_intent SET status='REGISTERED', updated_at=now() WHERE object_uri='ima://media/txt_cls1_245ac44c60891be653e41ef6ff15de91_19dc56ab41f6f0bd5e15954700173dfd001ac28c9f8051a1'; INSERT INTO m2.evidence_reference(evidence_id,task_id,object_uri,sha256,size_bytes,media_type,purpose,uploaded_by) VALUES (gen_random_uuid(),'22222222-6666-1111-1111-111111111111','ima://media/txt_cls1_245ac44c60891be653e41ef6ff15de91_19dc56ab41f6f0bd5e15954700173dfd001ac28c9f8051a1','e0ff4345523ade2633ad831429bc572ffc5b4ff91422a699a001cf54def7d16d',532,'text/plain','gate-13b','agent-13'); DO $$ BEGIN RAISE EXCEPTION 'REGISTRATION_FAULT_INJECTED gate=13b'; END $$;
+2026-12-07 19:53:20.087 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:53:20.087 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:53:21.098 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:53:21.098 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:53:22.112 CST [27372] LOG:  archive command failed with exit code 1
+2026-12-07 19:53:22.112 CST [27372] DETAIL:  The failed archive command was: test ! -f /tmp/pg-gate-archive/000000010000000000000006 && cp pg_wal/000000010000000000000006 /tmp/pg-gate-archive/000000010000000000000006
+2026-12-07 19:53:22.112 CST [27372] WARNING:  archiving write-ahead log file "000000010000000000000006" failed too many times, will try again later

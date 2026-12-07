@@ -1,0 +1,12 @@
+BEGIN
+ last_task_seq 
+---------------
+             1
+(1 row)
+
+ pg_sleep 
+----------
+ 
+(1 row)
+
+ROLLBACK

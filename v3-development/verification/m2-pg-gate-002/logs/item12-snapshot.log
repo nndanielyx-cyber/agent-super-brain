@@ -1,0 +1,17 @@
+BEGIN
+ ?column? 
+----------
+ SNAP1=2
+(1 row)
+
+ pg_sleep 
+----------
+ 
+(1 row)
+
+ ?column? 
+----------
+ SNAP2=2
+(1 row)
+
+COMMIT

@@ -1,0 +1,18 @@
+BEGIN
+ events_in_snapshot_1 
+----------------------
+                    1
+(1 row)
+
+ERROR:  invalid input syntax for type json
+LINE 1: ...,'agent-8','key-i8-rj','fp-i8-rj','TASK_REJECTED','APPROVED'...
+                                                             ^
+DETAIL:  Token "APPROVED" is invalid.
+CONTEXT:  JSON data, line 1: APPROVED
+ events_in_snapshot_2 
+----------------------
+                    1
+(1 row)
+
+WARNING:  there is no transaction in progress
+COMMIT

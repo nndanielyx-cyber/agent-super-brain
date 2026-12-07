@@ -1,0 +1,10 @@
+  PASS: setup: 基线任务+首事件写入
+  PASS: 项3: 直插重复 (task_id,task_seq) 被 UNIQUE 约束拒绝
+  PASS: 项5: 同幂等键不同指纹拒绝（IDEMPOTENCY_KEY_REUSED）
+  PASS: 项7: task_projection 与事件历史末端一致 (SUBMITTED@2)
+  PASS: 项9: 会话被强制终止后未提交写入全部回滚（无 GHOST 事件残留）
+  PASS: 项14: m2_app2 DDL 被拒绝
+  PASS: 项14: m2_app2 读审计表被拒绝
+  PASS: 项14: UPDATE/DELETE 事件被追加保护拦截（历史零篡改）
+SUMMARY[ITEMS_3_5_7_9_14]: pass=8 fail=0
+OVERALL[ITEMS_3_5_7_9_14]: PASS

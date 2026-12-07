@@ -1,0 +1,2 @@
+ERROR:  FAULT_INJECTED_AT_OUTBOX_STAGE gate=1b
+CONTEXT:  PL/pgSQL function m2.write_task_event_faulty(text,uuid,text,text,text,text,jsonb,text,integer) line 21 at RAISE

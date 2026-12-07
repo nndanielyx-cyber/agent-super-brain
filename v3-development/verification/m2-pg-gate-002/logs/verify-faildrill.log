@@ -1,0 +1,23 @@
+===== item1 =====
+  -> FAIL
+  FAIL: 项1b: 故障注入命令非零退出（注入点 Outbox 阶段）
+OVERALL[ITEM1]: FAIL
+===== item2 =====
+  -> PASS (SUMMARY[ITEM2]: pass=7 fail=0)
+===== items_3_5_7_9_14 =====
+  -> PASS (SUMMARY[ITEMS_3_5_7_9_14]: pass=8 fail=0)
+===== item4 =====
+  -> PASS (SUMMARY[ITEM4]: pass=15 fail=0)
+===== items_8_12 =====
+  -> PASS (SUMMARY[ITEMS_8_12]: pass=9 fail=0)
+
+================ FINAL ================
+  item1:FAIL
+  item2:PASS
+  items_3_5_7_9_14:PASS
+  item4:PASS
+  items_8_12:PASS
+  item10:PASS(carry-over from gate-001, raw logs retained)
+  item11:PARTIAL(local drill passed; production fencing mechanism pending separate verification item)
+=======================================
+GATE-002 OVERALL: FAIL (1 项失败)

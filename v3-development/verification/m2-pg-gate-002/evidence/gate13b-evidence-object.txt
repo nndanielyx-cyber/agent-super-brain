@@ -1,0 +1,5 @@
+M2-PG-GATE-002 item13b real ima object-storage integration evidence
+Generated: 2026-12-07 19:51:19 +0800
+Baseline: m2-contract-v0.2 @ 6360a3b (contract ch11 item 13)
+Purpose: real non-empty evidence object for upload -> registration-failure -> orphan lifecycle test
+Content: 093370a18e9713b37587e950d81ac9666ceec0ed8f4732cc9d5252374a84a29e2d2592af4c16714d152ef0c04a543f8b4f607fea3ef6e07c07be74b484b9c77720c9f7df0f8fe78586fae92fcd53bc03727091170e2ea34cdcf3263b49458430f2bbc815afb74ae02977947882853c87a96b567b1bde81f33fe77846eebb8ae6

@@ -897,3 +897,12 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **核心实测亮点**：①项 4 复现 H-D6-001——并发同幂等键 1 任务/1 事件/1 幂等记录、第二写者 replayed=true；②项 10 PITR 恢复日志实锤「recovery stopping before commit of transaction 817」——MARKER_B 排除在提交边界、6 条权威事件完整还原；③项 11 完整 failover 演练——流复制→promote（timeline 2）→旧主 fence→pg_rewind（diverged@0/70001B0 timeline 1）→旧主以 timeline 2 只读 standby 回接，分裂写入被丢弃。
 - **如实登记**：项 10 两次参数性失败（归档滞后/目标时刻压到 B 提交前）、项 11 两次环境性失败（pg_rewind 选项、conninfo 误指自身），修正后重跑通过，失败记录未删。
 - **边界**：门禁全过≠M2.1 实施完成——按契约仍须独立验证（架构 Agent/Codex 独立复跑）→ 架构验收 → 库主授权后方可进入 M2.1 代码实施。M1/Runtime 零变更；未部署生产数据库；无付费资源。
+
+## M2-PG-GATE-002 H-PG-001~006 定点整改完成 | 2026-12-07 20:05 | 执行 Agent | 架构审查 3214f01「暂不接受 14/14 PASS」意见落实
+
+- **架构审查结论（转录）**：gate-001 证据静态审查发现 H-PG-001（创建幂等唯一约束失效：uq_idem_create WHERE task_id IS NULL 与 create_task_tx 写非空 task_id 矛盾，项 4 未覆盖创建作用域）/002（脚本失败仍 exit 0）/003（项 1 缺部分写入后回滚证据）/004（项 13 缺真实对象存储集成，空内容哈希）/005（项 2 缺确定性锁等待证据）/006（项 11 本地演练≠生产 fencing）；退回定点整改，不扩大设计修订范围，不重新冻结基线。
+- **整改证据册**：`verification/m2-pg-gate-002/`（gate-001 原样保留）。核心修复：idempotency_record 加 scope 列、唯一索引按 scope 分域、create_task_tx 预检不看 task_id、异常按约束名区分（幂等冲突恢复 vs TASK_ID_CONFLICT fail closed）；lib.sh 统一断言+非零退出；write_task_event_faulty 故障注入；真实 ima 集成（532B 真实文件 COS PUT 200 + add_knowledge，双路径租约生命周期 12/12）；pg_stat_activity/pg_locks 确定性锁等待证据。
+- **终态**：run_all.sh exit=0（logs/GATE-002-FINAL.log）；14 项评级 = 12 PASS + 项 8 PARTIAL（真实投递重试待 M2.1 集成）+ 项 11 PARTIAL（生产 fencing 另行立项）。退出码双向验证：干净 0 / 注入失败 1。
+- **如实登记**：整改过程 5 组失败尝试日志全保留；gate13b 证据对象已入 ima 知识库无法删除，计入 ima 清理待办。
+- **边界**：gate-001 证据未覆盖；四冻结 tag 未动；M1/Runtime 零变更；M2.1 继续冻结；本册为执行侧自测，不构成独立验证/架构验收/库主授权。
+- **下一步**：提交新 SHA → 架构按真实 diff 复核 + 独立复跑（reset_db.sh && run_all.sh）→ 架构验收意见 → 库主 M2.1 实施授权。

@@ -1,0 +1,11 @@
+  PASS: setup: 任务创建
+  PASS: 项8: Outbox 记录与权威事件同事务建立（PENDING）
+  PASS: 项8: 每条权威事件均有对应 Outbox 记录（无遗漏）
+  PASS: 项8: Outbox 状态机 PENDING→SENT 可转移（真实投递重试见 EVIDENCE-002 分级说明）
+  PASS: 项12 setup: 第二条事件写入成功
+  PASS: 项12: 快照保持期间并发提交成功（事件总数=3）
+  PASS: 项12: 快照开启时可见 2 条事件
+  PASS: 项12: 并发提交后同一快照内读数仍为 2（跨语句快照一致，非 READ COMMITTED 各自快照）
+  PASS: 项12: 事务结束后新事件可见（总数=3，REPEATABLE READ 语义正确）
+SUMMARY[ITEMS_8_12]: pass=9 fail=0
+OVERALL[ITEMS_8_12]: PASS

@@ -1,0 +1,9 @@
+  PASS: setup: 基线任务创建成功
+  PASS: 项2b: pg_stat_activity 实测 B 等待 A 的事务锁（Lock/transactionid）
+  PASS: 项2b: pg_locks 实测存在未授予的锁请求（granted=false）
+  PASS: 项2b: B 在 A 持锁期间确实处于阻塞状态（进程未结束）
+  PASS: 项2b: B 获锁后因序号过期被拒绝（expected=1 vs actual=1→冲突）
+  PASS: 项2b: B 拒绝原因为 TASK_SEQUENCE_CONFLICT（锁内重读序号生效）
+  PASS: 项2b: 该任务仍只有 1 条事件（B 未写入）
+SUMMARY[ITEM2]: pass=7 fail=0
+OVERALL[ITEM2]: PASS
