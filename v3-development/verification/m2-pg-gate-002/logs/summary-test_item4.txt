@@ -1,0 +1,94 @@
+  PASS: 项4a: 首次创建成功（replayed=false）
+  PASS: 项4a: 顺序同键重放 replayed=true（恢复原响应）
+  PASS: 项4b 前置: 仅 4a 的 TA 存在（TB 不存在，4a 数据不影响 4b 断言对象）
+  PASS: 项4b r1 前置: 竞态键 key-create-race-4b-r1 不存在（全新隔离）
+  PASS: 项4b r1 前置: 本轮两个 task_id（TD/TE）均不存在
+  PASS: 项4b r1: 双向响应成立——恰一个 replayed=false（A:0/B:1）+ 一个 replayed=true（A:1/B:0）
+r1 direction: TE-wins (B created, A recovered)
+  PASS: 项4b r1: 获胜请求（task_id=22222222-3333-bbbb-1222-111111111111）正常返回 CREATED（完整创建响应）
+  PASS: 项4b r1: 落败请求（task_id=22222222-3333-bbbb-1111-111111111111）日志确有 replayed=true（冲突恢复路径）
+  PASS: 项4b r1: 落败请求恢复的响应指向获胜 task_id=22222222-3333-bbbb-1222-111111111111（同一原结果，非伪造）
+  PASS: 项4b r1: 真并发下本轮恰好 1 个任务被创建（TD/TE 计数）
+  PASS: 项4b r1: 恰好 1 条 TASK_CREATED 首事件
+  PASS: 项4b r1: scope='create' 幂等记录恰 1 条（并发下唯一约束生效）
+  PASS: 项4b r1: 原响应快照记录获胜 task_id
+  PASS: 项4b r1: 落败 task_id=22222222-3333-bbbb-1111-111111111111 无事件残留
+  PASS: 项4b r1: 落败 task_id 无投影残留
+  PASS: 项4b r1: 落败 task_id 无 Outbox 残留
+  PASS: 项4b r2 前置: 竞态键 key-create-race-4b-r2 不存在（全新隔离）
+  PASS: 项4b r2 前置: 本轮两个 task_id（TD/TE）均不存在
+  PASS: 项4b r2: 双向响应成立——恰一个 replayed=false（A:0/B:1）+ 一个 replayed=true（A:1/B:0）
+r2 direction: TE-wins (B created, A recovered)
+  PASS: 项4b r2: 获胜请求（task_id=22222222-3333-bbbb-2222-111111111111）正常返回 CREATED（完整创建响应）
+  PASS: 项4b r2: 落败请求（task_id=22222222-3333-bbbb-2111-111111111111）日志确有 replayed=true（冲突恢复路径）
+  PASS: 项4b r2: 落败请求恢复的响应指向获胜 task_id=22222222-3333-bbbb-2222-111111111111（同一原结果，非伪造）
+  PASS: 项4b r2: 真并发下本轮恰好 1 个任务被创建（TD/TE 计数）
+  PASS: 项4b r2: 恰好 1 条 TASK_CREATED 首事件
+  PASS: 项4b r2: scope='create' 幂等记录恰 1 条（并发下唯一约束生效）
+  PASS: 项4b r2: 原响应快照记录获胜 task_id
+  PASS: 项4b r2: 落败 task_id=22222222-3333-bbbb-2111-111111111111 无事件残留
+  PASS: 项4b r2: 落败 task_id 无投影残留
+  PASS: 项4b r2: 落败 task_id 无 Outbox 残留
+  PASS: 项4b r3 前置: 竞态键 key-create-race-4b-r3 不存在（全新隔离）
+  PASS: 项4b r3 前置: 本轮两个 task_id（TD/TE）均不存在
+  PASS: 项4b r3: 双向响应成立——恰一个 replayed=false（A:0/B:1）+ 一个 replayed=true（A:1/B:0）
+r3 direction: TE-wins (B created, A recovered)
+  PASS: 项4b r3: 获胜请求（task_id=22222222-3333-bbbb-3222-111111111111）正常返回 CREATED（完整创建响应）
+  PASS: 项4b r3: 落败请求（task_id=22222222-3333-bbbb-3111-111111111111）日志确有 replayed=true（冲突恢复路径）
+  PASS: 项4b r3: 落败请求恢复的响应指向获胜 task_id=22222222-3333-bbbb-3222-111111111111（同一原结果，非伪造）
+  PASS: 项4b r3: 真并发下本轮恰好 1 个任务被创建（TD/TE 计数）
+  PASS: 项4b r3: 恰好 1 条 TASK_CREATED 首事件
+  PASS: 项4b r3: scope='create' 幂等记录恰 1 条（并发下唯一约束生效）
+  PASS: 项4b r3: 原响应快照记录获胜 task_id
+  PASS: 项4b r3: 落败 task_id=22222222-3333-bbbb-3111-111111111111 无事件残留
+  PASS: 项4b r3: 落败 task_id 无投影残留
+  PASS: 项4b r3: 落败 task_id 无 Outbox 残留
+  PASS: 项4b r4 前置: 竞态键 key-create-race-4b-r4 不存在（全新隔离）
+  PASS: 项4b r4 前置: 本轮两个 task_id（TD/TE）均不存在
+  PASS: 项4b r4: 双向响应成立——恰一个 replayed=false（A:0/B:1）+ 一个 replayed=true（A:1/B:0）
+r4 direction: TE-wins (B created, A recovered)
+  PASS: 项4b r4: 获胜请求（task_id=22222222-3333-bbbb-4222-111111111111）正常返回 CREATED（完整创建响应）
+  PASS: 项4b r4: 落败请求（task_id=22222222-3333-bbbb-4111-111111111111）日志确有 replayed=true（冲突恢复路径）
+  PASS: 项4b r4: 落败请求恢复的响应指向获胜 task_id=22222222-3333-bbbb-4222-111111111111（同一原结果，非伪造）
+  PASS: 项4b r4: 真并发下本轮恰好 1 个任务被创建（TD/TE 计数）
+  PASS: 项4b r4: 恰好 1 条 TASK_CREATED 首事件
+  PASS: 项4b r4: scope='create' 幂等记录恰 1 条（并发下唯一约束生效）
+  PASS: 项4b r4: 原响应快照记录获胜 task_id
+  PASS: 项4b r4: 落败 task_id=22222222-3333-bbbb-4111-111111111111 无事件残留
+  PASS: 项4b r4: 落败 task_id 无投影残留
+  PASS: 项4b r4: 落败 task_id 无 Outbox 残留
+  PASS: 项4b r5 前置: 竞态键 key-create-race-4b-r5 不存在（全新隔离）
+  PASS: 项4b r5 前置: 本轮两个 task_id（TD/TE）均不存在
+  PASS: 项4b r5: 双向响应成立——恰一个 replayed=false（A:0/B:1）+ 一个 replayed=true（A:1/B:0）
+r5 direction: TE-wins (B created, A recovered)
+  PASS: 项4b r5: 获胜请求（task_id=22222222-3333-bbbb-5222-111111111111）正常返回 CREATED（完整创建响应）
+  PASS: 项4b r5: 落败请求（task_id=22222222-3333-bbbb-5111-111111111111）日志确有 replayed=true（冲突恢复路径）
+  PASS: 项4b r5: 落败请求恢复的响应指向获胜 task_id=22222222-3333-bbbb-5222-111111111111（同一原结果，非伪造）
+  PASS: 项4b r5: 真并发下本轮恰好 1 个任务被创建（TD/TE 计数）
+  PASS: 项4b r5: 恰好 1 条 TASK_CREATED 首事件
+  PASS: 项4b r5: scope='create' 幂等记录恰 1 条（并发下唯一约束生效）
+  PASS: 项4b r5: 原响应快照记录获胜 task_id
+  PASS: 项4b r5: 落败 task_id=22222222-3333-bbbb-5111-111111111111 无事件残留
+  PASS: 项4b r5: 落败 task_id 无投影残留
+  PASS: 项4b r5: 落败 task_id 无 Outbox 残留
+  PASS: 项4b r6 前置: 竞态键 key-create-race-4b-r6 不存在（全新隔离）
+  PASS: 项4b r6 前置: 本轮两个 task_id（TD/TE）均不存在
+  PASS: 项4b r6: 双向响应成立——恰一个 replayed=false（A:1/B:0）+ 一个 replayed=true（A:0/B:1）
+r6 direction: TD-wins (A created, B recovered)
+  PASS: 项4b r6: 获胜请求（task_id=22222222-3333-bbbb-6111-111111111111）正常返回 CREATED（完整创建响应）
+  PASS: 项4b r6: 落败请求（task_id=22222222-3333-bbbb-6222-111111111111）日志确有 replayed=true（冲突恢复路径）
+  PASS: 项4b r6: 落败请求恢复的响应指向获胜 task_id=22222222-3333-bbbb-6111-111111111111（同一原结果，非伪造）
+  PASS: 项4b r6: 真并发下本轮恰好 1 个任务被创建（TD/TE 计数）
+  PASS: 项4b r6: 恰好 1 条 TASK_CREATED 首事件
+  PASS: 项4b r6: scope='create' 幂等记录恰 1 条（并发下唯一约束生效）
+  PASS: 项4b r6: 原响应快照记录获胜 task_id
+  PASS: 项4b r6: 落败 task_id=22222222-3333-bbbb-6222-111111111111 无事件残留
+  PASS: 项4b r6: 落败 task_id 无投影残留
+  PASS: 项4b r6: 落败 task_id 无 Outbox 残留
+  PASS: 项4b R3核心: 两个竞态方向均已观测并逐轮归档（共 6 轮：TD-wins 与 TE-wins 各至少 1 轮，日志 item4b-r1..r6-A/B.log）
+  PASS: 项4c: 同创建键不同指纹被拒绝（IDEMPOTENCY_KEY_REUSED）
+  PASS: 项4c: 指纹不符的请求未创建任何任务
+  PASS: 项4d: 直插重复创建键被 uq_idem_create 拒绝（SQLSTATE 23505）
+ITEMSTATUS 4=PASS
+SUMMARY[ITEM4]: pass=85 fail=0
+OVERALL[ITEM4]: PASS

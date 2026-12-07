@@ -1,0 +1,12 @@
+{
+  "object": "O2 (registered evidence path)",
+  "media_id": "txt_cls1_245ac44c60891be653e41ef6ff15de91_36f93e510b5c488a8085d8de380e400b001ac28c9f8051a1",
+  "fetched_at": "2026-12-07 20:40 +0800",
+  "method": "mcp__ima-mcp__fetch_media_content (FULL response, no truncation)",
+  "raw_response": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<body>\n    <p id=\"p-1\">M2-PG-GATE-002 item13b-R2 OBJECT-O2 (registered evidence path)</p>\n    <p id=\"p-2\">Generated: 2026-12-07 19:59:44 +0800</p>\n    <p id=\"p-3\">Content: 4e25f78a86873ef946ba041faee696eb9476eaf8cb05571a381a2d1388b40d8a3906f7a899935123f86fa3948f7e482bab2ec3628ab10bfc8ff555d5f580f3768f927cd88ac30ca376240f8ef263cee4301e3ce8bfe92d0eb8c75ab77783fed87ea5125c6d26daabda7a57069e5391e4a1c68dc6531a05c164c898fc6b2d8d55</p>\n    <p id=\"p-4\"></p>\n</body>",
+  "normalization_rule": "ima returns parsed XML, not original bytes, so byte-level sha256 is impossible via this API. Deterministic rule: extract text of <p id=p-1..p-3> in order, join with \\n (no trailing newline), sha256. Local file normalized the same way: its first three non-empty lines joined with \\n. Extraction is deterministic and independently re-computable.",
+  "normalized_sha256_readback": "b7bd8e7c0365f5b732e19946ccde14be6d2c1ef75cbfde1b6ab52fec9f9960ff",
+  "normalized_sha256_local_reference": "b7bd8e7c0365f5b732e19946ccde14be6d2c1ef75cbfde1b6ab52fec9f9960ff",
+  "raw_file_sha256_local": "6b2304bae869422e42fe25fdfa4954f4e709e9a31ea5764b0932a01c604bc0b8",
+  "raw_file_size_bytes_local": 366
+}

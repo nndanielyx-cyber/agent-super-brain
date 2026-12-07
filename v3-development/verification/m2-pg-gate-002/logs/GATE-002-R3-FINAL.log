@@ -1,0 +1,30 @@
+===== test_item1 =====
+  -> script exit 0 (12 assertions passed)
+===== test_item2 =====
+  -> script exit 0 (7 assertions passed)
+===== test_items_3_5_7_9_14 =====
+  -> script exit 0 (8 assertions passed)
+===== test_item4 =====
+  -> script exit 0 (85 assertions passed)
+===== test_items_8_12 =====
+  -> script exit 0 (9 assertions passed)
+===== test_item13b =====
+  -> script exit 0 (24 assertions passed)
+================ 14-ITEM FINAL STATUS (per-item) ================
+  item1   PASS
+  item2   PASS
+  item3   PASS
+  item4   PASS
+  item5   PASS
+  item6   PASS
+  item7   PASS
+  item8   PARTIAL
+  item9   PASS
+  item10  PASS
+  item11  PARTIAL
+  item12  PASS
+  item13  PASS
+  item14  PASS
+=================================================================
+counts: PASS=12 PARTIAL=2 FAIL=0 (must sum to 14)
+GATE-002 OVERALL: PARTIAL (2 项为 PARTIAL，非完整 PASS，见 EVIDENCE.md 分级说明)

@@ -1,0 +1,20 @@
+================ 14-ITEM FINAL STATUS (per-item) ================
+  item1   PASS
+  item2   FAIL
+  item3   PASS
+  item4   PASS
+  item5   FAIL(MISSING)
+  item6   PASS
+  item7   FAIL(MISSING)
+  item8   PARTIAL
+  item9   FAIL(MISSING)
+  item10  PASS
+  item11  PARTIAL
+  item12  PASS
+  item13  PASS
+  item14  PASS
+=================================================================
+counts: PASS=8 PARTIAL=2 FAIL=4 (must sum to 14)
+missing item statuses: 5 7 9 (treated as FAIL)
+GATE-002 OVERALL: FAIL
+drill exit code: 1

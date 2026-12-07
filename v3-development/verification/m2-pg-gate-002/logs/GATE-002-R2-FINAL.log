@@ -1,3 +1,4 @@
+[HISTORY-NOTICE] 本日志为 H-PG-002-R2 轮产物：总控按测试组计数（PASS=7 而非 14 项展开），已被 GATE-002-R3-FINAL.log（14 项逐项）取代，仅供过程追溯，不是终态。
 ===== item1 =====
   -> PASS (SUMMARY[ITEM1]: pass=12 fail=0)
 ===== item2 =====

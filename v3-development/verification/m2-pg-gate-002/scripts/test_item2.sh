@@ -3,6 +3,7 @@
 set -u
 GATE=$(cd "$(dirname "$0")/.." && pwd); L=$GATE/logs; S=$GATE/scripts
 source $S/lib.sh
+set_item_scope 2
 export PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH
 P() { psql -h 127.0.0.1 -p 5435 -U m2_admin -d m2gate2 -v ON_ERROR_STOP=1 "$@"; }
 PQ() { psql -h 127.0.0.1 -p 5435 -U m2_admin -d m2gate2 -tAc "$1"; }
@@ -40,4 +41,5 @@ assert "[ \"\$(cat $L/item2-writerB.exit)\" -ne 0 ]" "项2b: B 获锁后因序�
 assert_log "$L/item2-writerB.log" "TASK_SEQUENCE_CONFLICT" "项2b: B 拒绝原因为 TASK_SEQUENCE_CONFLICT（锁内重读序号生效）"
 assert "[ \"\$(PQ \"SELECT count(*) FROM m2.event_record WHERE task_id='$T2'\")\" = 1 ]" "项2b: 该任务仍只有 1 条事件（B 未写入）"
 
+emit_item_status 2
 finish "ITEM2"

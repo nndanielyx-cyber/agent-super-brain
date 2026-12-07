@@ -1,3 +1,4 @@
+[HISTORY-NOTICE] 本日志为 002 首轮产物（OVERALL: PASS 为旧计数语义，内含 PARTIAL 项），已被 R2/R3 轮取代，仅供过程追溯，不是终态。
 ===== item1 =====
   -> PASS (SUMMARY[ITEM1]: pass=12 fail=0)
 ===== item2 =====

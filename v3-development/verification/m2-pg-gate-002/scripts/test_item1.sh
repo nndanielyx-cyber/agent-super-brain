@@ -3,6 +3,7 @@
 set -u
 GATE=$(cd "$(dirname "$0")/.." && pwd); L=$GATE/logs; S=$GATE/scripts
 source $S/lib.sh
+set_item_scope 1
 export PATH=/opt/homebrew/opt/postgresql@17/bin:$PATH
 P() { psql -h 127.0.0.1 -p 5435 -U m2_admin -d m2gate2 -v ON_ERROR_STOP=1 "$@"; }
 PQ() { psql -h 127.0.0.1 -p 5435 -U m2_admin -d m2gate2 -tAc "$1"; }
@@ -31,4 +32,5 @@ assert "[ \"\$(PQ \"SELECT count(*) FROM m2.transactional_outbox WHERE task_id='
 P -c "SELECT m2.write_task_event('submit','$T1','agent-1','key-i1-ok','fp-ok','TASK_SUBMITTED',NULL,'SUBMITTED',1)" > $L/item1b-after.log 2>&1
 assert "[ $? -eq 0 ] && PQ \"SELECT count(*) FROM m2.event_record WHERE task_id='$T1' AND task_seq=2\" | grep -q 1" "项1b: 回滚干净——同序号正常写入随后成功"
 
+emit_item_status 1
 finish "ITEM1"

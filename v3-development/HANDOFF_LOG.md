@@ -916,3 +916,12 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **过程如实记录**：bash 3.2 的 && / || 同优先级左结合（布尔分组错）、$VAR 后跟全角标点的变量名解析怪癖、4b 复用 4a task_id 致主键冲突路径——均已修复，全部日志保留。
 - **边界**：四冻结 tag 未动；M1/Runtime 零变更；M2.1 继续冻结；不构成独立验证/架构验收/库主授权。
 - **下一步**：提交新 SHA → 架构复核 + 独立复跑（reset_db.sh && run_all.sh）→ 架构验收 → 库主 M2.1 授权。
+
+## R3 定点整改入库（H-PG-001-R3/002-R3/004-R3） | 2026-12-07 21:00 | 执行 Agent | 架构第三轮审查「暂不通过」意见落实
+
+- **H-PG-001-R3（架构指出两处致命断言错误，核实属实）**：① 4b 任务计数原查 TA/TB（TA 为 4a 已建，count=1 被代答）→ 全部改逐轮 TD/TE；② 胜/负日志路由原判 `$WIN = "$TA"` 恒假致双双指向 B 日志 → 改固定映射（进程 A↔TD、B↔TE）；③ 落败日志显式断言 replayed=true + 响应指向获胜 task_id；④ 竞态改循环（每轮全新键+task_id，同步屏障），实测 6 轮（r1~r5 TE-wins、r6 TD-wins）双向覆盖，12 份日志逐轮归档 item4b-r{1..6}-{A,B}.log，抽查确认落败方响应指向获胜者。
+- **H-PG-002-R3（原总控按测试组计数实际 7 PASS 与宣称 12 不符，核实属实）**：lib.sh 新增项级作用域归因（set_item_scope/emit_item_status），6 个脚本逐项输出 ITEMP 行；run_all 重写为 14 项逐项解析+计数严格=14 校验（缺项/未知态计 FAIL）+ OVERALL 三态规则；失败注入演练 fail_drill.sh（注入 item2 FAIL + 缺 item5/7/9）实测 OVERALL: FAIL + exit 1 归档 GATE-002-R3-FAILDRILL.log；旧两轮总控日志加 HISTORY-NOTICE。
+- **H-PG-004-R3**：fetch 返回 parsed XML（字节级 SHA 不可行，如实登记）→ 确定性规范化闭环（读回 p-1..p-3 join \n 取 SHA vs 本地前三非空行同规则），完整读回归档 ima-fetch-full-O1/O2.json，O1=5f20eb3f...84374 / O2=b7bd8e7c...60ff 双双相等；上传证据恰 2 条 200 且逐对象 media_id 绑定；远端删除维持如实 PARTIAL。
+- **终态**：`GATE-002-R3-FINAL.log` 14 项逐项 PASS=12 PARTIAL=2（项8/11）FAIL=0，OVERALL: PARTIAL（exit 0）；断言数 12/7/8/85/9/24 全 0 FAIL。
+- **H-PG-007 关闭未触碰**：gate-001 目录本轮零修改。
+- **边界**：四冻结 tag 未动；M1/Runtime 零变更；M2.1 继续冻结；本册仍为执行侧自测，待架构按真实 diff 复核 + 独立复跑（reset_db.sh && run_all.sh）+ 库主授权。

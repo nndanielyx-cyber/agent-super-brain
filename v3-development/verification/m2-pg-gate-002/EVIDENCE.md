@@ -56,7 +56,7 @@
 | 13 | 证据引用一致性（含 13b 真实 ima） | PASS | test_item13b.sh 12/12 + COS PUT 200 回执 |
 | 14 | 权限边界 | PASS | 项14 DDL/审计/篡改全拒 |
 
-总控终态：`GATE-002 OVERALL: PASS`（exit=0），其中项 8/11 PARTIAL 分级认定如实标注。
+总控终态（R1 遗留记录，已被 R2/R3 取代）：本节表格的评级结论仍有效，但 R1 总控把测试组计为单项且 OVERALL 语义有误（PASS 下含 PARTIAL 项）；终态以第六章 R3 为准。
 
 ## 三、如实登记（失败尝试记录，未删除）
 - 002 首轮 run_all 5 组脚本失败：根因 = ①`\$?` 转义经 local 重置；②p_prev 传裸字符串（jsonb 语法错）；③项 2b expected 设计错误；④项 12 heredoc 事务随 psql 退出回滚；⑤重跑数据残留（补 reset_db.sh）。全部保留于 logs/ 对应文件。
@@ -96,3 +96,32 @@
 ### R2 终态
 - `GATE-002 OVERALL: PARTIAL`（exit=0）——12 PASS + 项 8 PARTIAL（真实投递重试待 M2.1 集成）+ 项 11 PARTIAL（生产 fencing 另行立项）。
 - 独立复跑入口不变：`scripts/reset_db.sh && scripts/run_all.sh`（PG17 @ 5435 / m2gate2）。
+
+## 六、R3 整改（架构第三轮复核 H-PG-001-R3 / 002-R3 / 004-R3；H-PG-007 已关闭）
+
+### H-PG-001-R3：4b 竞态断言对象与日志路由 — 已修复
+架构指出的两处致命断言错误经本地核实属实：
+1. **计数代答**：4b 任务数量断言原查 `TA/TB`（TA 为 4a 已建任务，count=1 为 4a 代答）→ 全部改为逐轮 `TD<R>/TE<R>` 计数。
+2. **日志路由恒错**：原 `WIN_LOG=$([ "$WIN" = "$TA" ] && ...)` 中 WIN∈{TD,TE} 永不等于 TA，胜/负日志均指向 B → 改为**固定映射**（进程 A ↔ TD、进程 B ↔ TE），获胜/落败日志由 replayed=false 所在进程直接确定，不再猜测。
+3. **落败方断言补强**：落败日志显式断言 `replayed=true` 且响应 task_id == 获胜方（两条独立断言）。
+4. **双向竞态逐轮归档**：竞态改为循环（每轮全新键+全新 task_id 对，时间戳同步屏障），直至两个方向均观测到（上限 8 轮防死循环）；本轮实际 6 轮（r1~r5 TE-wins、r6 TD-wins），12 份日志逐轮归档 `logs/item4b-r{1..6}-{A,B}.log`；双向覆盖作为独立断言。
+
+### H-PG-002-R3：总控 14 项逐项独立三态 — 已修复
+架构指出问题属实（原总控把 items_3_5_7_9_14 / items_8_12 各计 1 项，实际输出 9 行计 7 PASS，与 EVIDENCE 宣称不一致）：
+1. lib.sh 新增**项级作用域归因**（`set_item_scope` / 断言失败自动记录 / `emit_item_status`），每个测试脚本逐项输出 `ITEMSTATUS <n>=<三态>` 行，测试组不再冒充项状态；项 6（事件追加保护）由项 14 段的 UPDATE/DELETE 拦截断言实跑支撑（scope="6 14"）。
+2. run_all.sh 重写：逐项解析 ITEMP 行 → 逐项打印 → 计数严格=14 校验（缺项/未知态一律计 FAIL）→ OVERALL 规则不变（FAIL→exit 1；无 FAIL 有 PARTIAL→PARTIAL exit 0；全 PASS→PASS）。
+3. **失败注入演练归档**：`scripts/fail_drill.sh` 构造含注入 FAIL（item2）+ 缺项（item5/7/9）的假 results，喂给 run_all 的 report 子模式（与正常路径完全相同的汇总逻辑），实测 OVERALL: FAIL + exit 1 + 缺项如实标注（`logs/GATE-002-R3-FAILDRILL.log`）。干净运行日志 = `logs/GATE-002-R3-FINAL.log`。
+4. 旧日志历史标注：GATE-002-FINAL.log / GATE-002-R2-FINAL.log 文件头均已加 HISTORY-NOTICE（过程追溯用，非终态）。
+
+### H-PG-004-R3：逐对象读回 SHA-256 闭环 — 已补齐
+1. **读回能力边界如实登记**：`fetch_media_content` 返回 parsed XML（非原文件字节），字节级 SHA-256 经该 API 不可实现；采用**确定性规范化闭环**——读回 XML 提取 `<p id=p-1..p-3>` 文本按序 join `\n` 取 SHA-256，本地文件前三个非空行同规则，两者相等即闭环；提取规则确定性，可独立复算（规则写入证据 JSON）。
+2. **完整读回归档**：`evidence/ima-fetch-full-O1.json` / `O2.json` 保存无截断的完整原始读回响应 + media_id 绑定 + 规范化哈希；本轮复算值：O1 `5f20eb3f...84374`、O2 `b7bd8e7c...60ff`，本地==读回均成立（`evidence/readback-sha-closure-R3.txt`）。
+3. **逐对象绑定断言**：上传证据恰 2 条 HTTP 200、逐条与 O1/O2 media_id 绑定；读回标记行逐对象匹配（不再"任一对象"式检查）。
+4. **远端删除维持如实 PARTIAL**：O1 远端删除仍未执行（ima 平台无删除接口），不以数据库 CLEANABLE 冒称删除成功；对象在 ima 清理待办。
+
+### R3 终态（GATE-002-R3-FINAL.log，exit=0）
+- **14 项逐项**：item1~item14 每项独立三态；`counts: PASS=12 PARTIAL=2 FAIL=0 (must sum to 14)`；`GATE-002 OVERALL: PARTIAL`。
+- 项 8 PARTIAL（真实 ima 投递重试待 M2.1 集成）、项 11 PARTIAL（生产独立 fencing 另行立项），其余 12 项 PASS；失败注入演练 PASS（失败路径真实生效）。
+- 本轮断言总数：item1=12 / item2=7 / items_3_5_7_9_14=8 / item4=85（6 轮竞态）/ items_8_12=9 / item13b=24，全部 0 FAIL。
+- 独立复跑入口不变：`scripts/reset_db.sh && scripts/run_all.sh`（PG17 @ 5435 / m2gate2 仍在本机运行）。
+- 过程性失败日志全部保留：首轮 item4/item13b 崩溃（全角标点吞字节 `unbound variable`）修复记录见 logs/summary-*.txt。

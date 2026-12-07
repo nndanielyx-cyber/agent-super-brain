@@ -1,0 +1,3 @@
+O1 local_norm=5f20eb3fda28736babca670c20d70ef25b298b73c3ef605dcac218a99ee84374 readback_norm=5f20eb3fda28736babca670c20d70ef25b298b73c3ef605dcac218a99ee84374 raw_local=ec66454fbc1a2fe191b315f2040c863e1f7ccedc62c3e1e95a495ca4884151b6 size=363
+O2 local_norm=b7bd8e7c0365f5b732e19946ccde14be6d2c1ef75cbfde1b6ab52fec9f9960ff readback_norm=b7bd8e7c0365f5b732e19946ccde14be6d2c1ef75cbfde1b6ab52fec9f9960ff raw_local=6b2304bae869422e42fe25fdfa4954f4e709e9a31ea5764b0932a01c604bc0b8 size=366
+rule: readback = <p id=p-1..p-3> text joined by \n from ima-fetch-full-O{1,2}.json raw_response; local = first 3 non-empty lines of gate13b-R2-object-O{1,2}.txt joined by \n
