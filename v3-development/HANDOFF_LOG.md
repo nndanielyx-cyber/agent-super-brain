@@ -842,3 +842,12 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **MASTER_PLAN 勘误（架构指出）**：M2.1 状态由「尚未授权实施」修正为「库主 15:12 已授权，但 ima 前置门禁未过（阻断成立），实施冻结中」。
 - **边界**：不写 M2.1 代码；不修改 M1/Runtime/设计基线/契约；tag 全部未动。探针遗留累计 8 条目+1 orphan 对象待大哥 ima 客户端清理（已登记待办）。
 - **下一步（照架构路径）**：①等待库主确认裁定 → ②由架构提出正式持久化架构修订方案（若 ima 无法满足）或受控写入协调器设计（可验证互斥+故障恢复+防旧写者提交）→ 架构复核 → 库主裁决 M2.1 解锁与否。执行 Agent 等待指令。
+
+## M2 持久化架构受控修订提案 v0.1（PostgreSQL）代提交登记 | 2026-12-07 15:49 | 执行 Agent | 库主 D6 决策 + 架构编制全文，403 授权代提交
+
+- **D6 架构原则（转录）**：PostgreSQL=M2 任务台账/事件历史/幂等记录/状态投影的唯一权威事务事实源；ima 转为共享知识库/证据文件/执行日志/检索副本/Outbox 异步镜像，不再承担事务事实源；事件+幂等+投影+Outbox 同一事务提交边界；并发控制/故障恢复/防旧写者必须真实测试证明。D6 只批准受控设计修订，不批准 M2.1 代码实施。
+- **入库**：新建 `v3-development/M2_PERSISTENCE_REVISION_PROPOSAL.md`（M2-PERSISTENCE-D6 候选稿），架构全文原样入库（文件头仅追加入库申明），零设计内容变更，须架构差异复核。
+- **提案要点**：六章组件（TaskRecord/EventRecord/IdempotencyRecord/TaskProjection/TransactionalOutbox/EvidenceReference）；4.1 事件表约束（PK+UNIQUE(task_id,task_seq)+应用角色禁 UPDATE/DELETE+禁 REPLACE 语义）；五章 14 步统一写入事务+create_task 专属创建事务；六章任务行锁+并发五项测试要求；七章故障恢复四场景+WAL/PITR；八章旧主 fencing 强制隔离；十一章 12 项强制实测门禁（真实运行证据，模拟测试不替代）；十二章 ima 原库保留+迁移不伪装；十四章授权边界（不构成代码实施/生产库开通/迁移/删库/新基线冻结授权）。
+- **下一道关口（架构明示）**：架构先出 M2_DESIGN v0.4 与 M2_INTERFACE_CONTRACT v0.2 完整差异稿——必须处理原契约所有把 ima 定义为唯一事实源的条款，不能只加一段 PostgreSQL 说明。
+- **边界**：旧冻结 tag 全部不动（m1-baseline/m2-design-baseline/m2-design-baseline-v0.3/m2-contract-v0.1）；M1/Runtime 零变更；M2.1 代码实施仍冻结；未部署任何数据库、未开通付费资源。
+- **待办**：架构差异复核本提案 → 出 v0.4/v0.2 差异稿 → 库主确认 → 实测门禁（12 项）。

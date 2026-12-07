@@ -63,3 +63,4 @@
 - 2026-12-07 v0.3 冻结：架构复核 9138b59 通过（两项定点修订 TASK_CANCEL 权限 + 状态文字）→ 库主批准 v0.3 → 新基线 tag m2-design-baseline-v0.3 @ 9138b59 创建并推送（执行 Agent 代创建，架构指定命名）；旧 tag m2-design-baseline/m1-baseline 未动。M2.1 未授权；下一步架构交付 T-007 契约 v0.1 全文。
 - 2026-12-07 T-007：架构交付契约 v0.1 全文（八章/15 接口/C-003/C-004/33 错误码）→ 执行 Agent 原样代提交 M2_INTERFACE_CONTRACT.md → 待架构差异复核+库主审阅+冻结。M2.1 未授权。
 - 2026-12-07 T-007 关单：库主确认通过契约（基线 cd46030）→ 契约冻结 tag m2-contract-v0.1 @ 1185987（十三章治理建议名，随契约审阅一并通过）；四 tag 体系：m1-baseline/m2-design-baseline/m2-design-baseline-v0.3/m2-contract-v0.1。M2.1 未授权——授权后第一步 ima 能力实际核验（十一章七项）。
+- 2026-12-07 15:49 持久化修订：库主 D6 批准 PostgreSQL 为唯一权威事务事实源 → 架构编制 M2_PERSISTENCE_REVISION_PROPOSAL.md v0.1（14 章：事务边界/行锁并发/fencing/12 项实测门禁）→ 执行 Agent 403 代提交；M2.1 实施继续冻结，等架构 v0.4/v0.2 差异稿。旧冻结 tag 全部不动。
