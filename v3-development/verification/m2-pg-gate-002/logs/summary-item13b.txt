@@ -1,14 +1,21 @@
   PASS: 项13b setup: 基线任务创建
-  PASS: 项13b: 证据对象非空（size=532 字节，001 空内容哈希问题修正）
-  PASS: 项13b: 本地 SHA256 与登记回执一致 (e0ff4345523ade2633ad831429bc572ffc5b4ff91422a699a001cf54def7d16d)
-  PASS: 项13b B1: 独立短事务建立 UPLOADING 租约
-  PASS: 项13b B2: 登记事务故障注入（REGISTRATION_FAULT_INJECTED，非零退出）
-  PASS: 项13b B2: 登记事务回滚——无已提交 EvidenceReference
-  PASS: 项13b B2: 租约因登记事务回滚保持 UPLOADING（REGISTERED 置位随权威事务回滚）
-  PASS: 项13b B3: 清理器拦截——存在有效 UPLOADING 租约，禁止删除对象（H-D6-004 双条件）
-  PASS: 项13b B4: 裁决 ABANDONED 后清理器放行（CLEANABLE）
-  PASS: 项13b A1: 正常登记提交——EvidenceReference 含真实哈希与大小
-  PASS: 项13b A1: 租约 REGISTERED 与权威事务同事务置位
-  PASS: 项13b A2: 清理器拦截——存在已提交引用，禁止删除（双条件第一支）
-SUMMARY[ITEM13b]: pass=12 fail=0
+  PASS: 项13b R2: 两个路径使用完全不同的对象 URI（隔离，不再复用）
+  PASS: 项13b: O1 真实非空对象，本地 SHA256=ec66454fbc1a2fe191b315f2040c863e1f7ccedc62c3e1e95a495ca4884151b6 size=363（与登记回执一致）
+  PASS: 项13b: O2 真实非空对象，SHA256 与 O1 不同（独立对象）
+  PASS: 项13b: 两对象 COS PUT 均为 HTTP 200（cos-put-status-R2.json）
+  PASS: 项13b: 两对象 fetch 读回核验材料在档（ima 返回解析内容与本地一致）
+  PASS: 项13b: O1 读回标记行匹配（远端对象确为 O1 内容）
+  PASS: 项13b: O2 读回标记行匹配（远端对象确为 O2 内容）
+  PASS: 项13b O1-1: 独立短事务建立 O1 的 UPLOADING 租约
+  PASS: 项13b O1-2: O1 登记事务故障注入（非零退出）
+  PASS: 项13b O1-2: O1 登记回滚——无已提交引用
+  PASS: 项13b O1-2: O1 租约保持 UPLOADING（REGISTERED 置位随权威事务回滚）
+  PASS: 项13b O1-3: 清理器拦截 O1——有效 UPLOADING 租约（双条件）
+  PASS: 项13b O1-4: 删除前二次核验通过（无引用+无有效租约+CLEANABLE）
+  PASS: 项13b O1-5: 远端真实删除如实列 PARTIAL（数据库判定闭环完成，远端删除受 ima 平台能力限制，对象已记入 ima 清理待办）
+  PASS: 项13b O2-1: REGISTERED 与 EvidenceReference 同事务提交（含真实哈希/大小）
+  PASS: 项13b O2-1: O2 租约 REGISTERED
+  PASS: 项13b O2-2: 清理器持续拒绝 O2（已提交引用拦截）
+  PASS: 项13b R2隔离: O1 全程未被登记（O2 的登记不影响 O1 的 orphan 状态）
+SUMMARY[ITEM13b]: pass=19 fail=0
 OVERALL[ITEM13b]: PASS

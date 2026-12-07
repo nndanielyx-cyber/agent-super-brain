@@ -906,3 +906,13 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **如实登记**：整改过程 5 组失败尝试日志全保留；gate13b 证据对象已入 ima 知识库无法删除，计入 ima 清理待办。
 - **边界**：gate-001 证据未覆盖；四冻结 tag 未动；M1/Runtime 零变更；M2.1 继续冻结；本册为执行侧自测，不构成独立验证/架构验收/库主授权。
 - **下一步**：提交新 SHA → 架构按真实 diff 复核 + 独立复跑（reset_db.sh && run_all.sh）→ 架构验收意见 → 库主 M2.1 实施授权。
+
+## R2 定点整改入库（H-PG-001-R2/002-R2/004-R2/H-PG-007） | 2026-12-07 20:40 | 执行 Agent | 架构第二轮审查 b0c8a18「暂不通过」意见落实
+
+- **H-PG-007**：gate-001 standby.log 已恢复至 3214f01 原始版本（git diff 3214f01 -- gate-001 = 0 行差异）；项 11 重试脚本日志改写 gate-002 目录。
+- **H-PG-001-R2**：4a/4b 幂等键与 task_id 完全隔离（前置断言竞态键与 task_id 均不存在）；时间戳同步屏障；双向响应断言（恰一个 replayed=false + 一个 replayed=true、响应指向获胜者、零残留）——两轮实测竞态方向随机且双向成立。
+- **H-PG-002-R2**：run_all.sh 三态 14 项独立状态；终态 `PASS=12 PARTIAL=2 FAIL=0` + `OVERALL: PARTIAL`（exit 0）；FAIL 时 exit 1。
+- **H-PG-004-R2**：两个独立真实对象（O1 orphan 路径 / O2 正常登记路径），各自 COS PUT 200 + add_knowledge + fetch 读回核验；O1 远端真实删除如实 PARTIAL（ima 无删除接口，记入 ima 清理待办）；O1 删除前二次核验双条件；receipt 已脱敏（q-signature/q-ak 移除）。
+- **过程如实记录**：bash 3.2 的 && / || 同优先级左结合（布尔分组错）、$VAR 后跟全角标点的变量名解析怪癖、4b 复用 4a task_id 致主键冲突路径——均已修复，全部日志保留。
+- **边界**：四冻结 tag 未动；M1/Runtime 零变更；M2.1 继续冻结；不构成独立验证/架构验收/库主授权。
+- **下一步**：提交新 SHA → 架构复核 + 独立复跑（reset_db.sh && run_all.sh）→ 架构验收 → 库主 M2.1 授权。

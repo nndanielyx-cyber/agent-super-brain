@@ -72,3 +72,5 @@
 - 2026-12-07 18:39 库主最终审阅通过并批准（「通过，并解锁」）：M2_DESIGN v0.4 + M2_INTERFACE_CONTRACT v0.2 正式生效 → 双基线冻结 tag m2-design-baseline-v0.4 + m2-contract-v0.2 创建并推送（均指向 6360a3b，旧 m2-design-baseline/m2-design-baseline-v0.3/m2-contract-v0.1/m1-baseline 未动）→ PostgreSQL 14 项实测门禁启动（契约 11 章唯一清单，逐项真实运行证据）；M2.1 代码实施仍待门禁全过+独立验证+库主解锁授权。
 - 2026-12-07 19:10 PostgreSQL 14 项实测门禁执行完成：14/14 PASS（PG 17.12 本地隔离实例，真实运行证据：EVIDENCE.md + scripts/ + logs/；项 4 实测 H-D6-001 幂等冲突恢复、项 10 PITR 提交边界精确停点、项 11 failover/fence/rewind/rejoin 全链路）→ 状态 → 待独立验证（架构 Agent 或 Codex 独立复跑）→ 架构验收 → 库主 M2.1 实施授权。M2.1 代码实施未开始。
 - 2026-12-07 20:05 gate-002 H-PG-001~006 整改完成：scope 分域幂等约束+约束名区分异常、退出码双向验证、故障注入回滚、真实 ima 集成（13b 12/12）、确定性锁等待证据；14 项终态 12 PASS + 8/11 PARTIAL 分级；run_all exit=0；待架构按新 SHA 复核+独立复跑。M2.1 继续冻结。
+
+- 2026-12-07 20:40 gate-002 R2 整改完成：4a/4b 键+task_id 隔离+同步屏障+双向竞态断言（两轮方向均验证）、run_all 三态 14 项（OVERALL: PARTIAL，12P+2Partial+0F）、双独立真实对象生命周期（O1 远端删除如实 PARTIAL）、gate-001 日志恢复至 3214f01（0 差异）→ 提交新 SHA 待架构复核。M2.1 继续冻结。

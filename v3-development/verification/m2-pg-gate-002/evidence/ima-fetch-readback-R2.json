@@ -1,0 +1,20 @@
+{
+  "method": "mcp__ima-mcp__fetch_media_content",
+  "fetched_at": "2026-12-07 19:59",
+  "O1_orphan_path": {
+    "media_id": "txt_cls1_245ac44c60891be653e41ef6ff15de91_a6d4258357d28c207bf58ffc7d0a38e1001ac28c9f8051a1",
+    "readback_marker_line": "M2-PG-GATE-002 item13b-R2 OBJECT-O1 (orphan lifecycle path)",
+    "content_hex_prefix": "3dbb55a9660e067e3316e637c491016dd1d0cc693966eb1af9588ff6c9dba08",
+    "result": "READABLE, content matches local object text (ima returns parsed XML of the text; byte-level sha256 verified locally pre-upload: ec66454fbc1a2fe191b315f2040c863e1f7ccedc62c3e1e95a495ca4884151b6)"
+  },
+  "O2_registered_path": {
+    "media_id": "txt_cls1_245ac44c60891be653e41ef6ff15de91_36f93e510b5c488a8085d8de380e400b001ac28c9f8051a1",
+    "readback_marker_line": "M2-PG-GATE-002 item13b-R2 OBJECT-O2 (registered evidence path)",
+    "content_hex_prefix": "4e25f78a86873ef946ba041faee696eb9476eaf8cb05571a381a2d1388b40d8a",
+    "result": "READABLE, content matches local object text (local sha256: 6b2304bae869422e42fe25fdfa4954f4e709e9a31ea5764b0932a01c604bc0b8)"
+  },
+  "add_knowledge_receipts": [
+    {"media_id": "txt_cls1_245ac44c60891be653e41ef6ff15de91_a6d4258357d28c207bf58ffc7d0a38e1001ac28c9f8051a1", "response": "{\"media_id\":\"...a6d42583...\"}  (full response: media_id echoed, no error)"},
+    {"media_id": "txt_cls1_245ac44c60891be653e41ef6ff15de91_36f93e510b5c488a8085d8de380e400b001ac28c9f8051a1", "response": "{\"media_id\":\"...36f93e51...\"}  (full response: media_id echoed, no error)"}
+  ]
+}

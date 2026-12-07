@@ -68,3 +68,31 @@
 - 本证据册为执行 Agent 自测，**不构成独立验证**；独立复跑入口：`scripts/reset_db.sh && scripts/run_all.sh`（需 PG17 实例 5435/m2gate2，重建步骤见 logs/setup.log）。
 - 不构成架构验收、库主 M2.1 实施授权、生产数据库部署授权。
 - 测试对象 gate13b-evidence-object.txt 已入库 ima 个人知识库，无法从 ima 侧删除（ma 平台无删除接口）——计入 ima 探针清理待办（与 001 轮 8 条目+1 orphan 同单）。
+
+## 五、R2 定点整改（H-PG-001-R2 / 002-R2 / 004-R2 / H-PG-007，架构第二轮审查 2026-12-07）
+
+### H-PG-001-R2：隔离顺序重放与并发竞态测试数据 — 已重测
+- 4a 用独立键 key-create-seq-4a-001（task_id TA）；4b 用全新键 key-create-race-4b-001 + 全新 task_id（TD/TE，前置断言两者均不存在）；4c/4d 均改用 4b 键。
+- 同步屏障：两请求自旋等待同一 epoch 后并发发射（logs/item4b-barrier.txt）。
+- **双向响应断言（布尔分组修正后）**：恰一个 replayed=false（正常创建 CREATED）+ 一个 replayed=true（冲突恢复且响应指向获胜 task_id）；恰 1 任务/1 首事件/1 条创建域幂等记录；落败方零残留。
+- **实测两轮方向均验证**：第 1 轮 B 创建/A 恢复，第 2 轮 A 创建/B 恢复（logs/item4b-A.log、item4b-B.log，GATE-002-R2-FINAL.log）——竞态方向随机、断言双向成立。
+- 本轮修复过程如实记录：①首测发现 4b 复用 4a 的 task_id TA 致 A 撞主键返回 TASK_ID_CONFLICT（函数异常路由正确，测试设计错）→ 全新 task_id 隔离；②bash && / || 同优先级左结合导致断言分组错 → 改 $(( )) 算术分组；③bash 3.2 对 $VAR 后紧跟全角标点（0xEF 首字节）的变量名解析怪癖 → 全部 ${VAR} 大括号化。
+
+### H-PG-002-R2：总控状态语义修正 — 已完成
+- run_all.sh 输出 14 项独立状态（PASS/PARTIAL/FAIL 三态），项 8/11 单列 PARTIAL；OVERALL 规则：有 FAIL→FAIL(exit 1)、无 FAIL 有 PARTIAL→PARTIAL(exit 0)、全 PASS→PASS。
+- 终态输出：`counts: PASS=12 PARTIAL=2 FAIL=0 (of 14)` + `GATE-002 OVERALL: PARTIAL`（logs/GATE-002-R2-FINAL.log）。
+
+### H-PG-004-R2：独立对象生命周期 + 真实对象证据 — 已重测
+- 两个独立真实对象：O1（orphan 路径，363B，sha256 ec66454f…4151b6，media_id …a6d42583…）与 O2（正常登记路径，366B，sha256 6b2304ba…4bc0b8，media_id …36f93e51…），各自 COS PUT 200 + add_knowledge 回执 + fetch 读回核验（evidence/ima-fetch-readback-R2.json、cos-put-status-R2.json、local-hashes-R2.txt）。
+- O1 全周期：UPLOADING 租约（独立短事务）→ 登记事务 DO 块故障注入 → 引用零提交、租约回滚保持 UPLOADING → 清理器拦截 → 裁决 ABANDONED → 删除前二次核验（无引用+无有效租约+CLEANABLE）→ **远端真实删除如实 PARTIAL**（ima 平台无删除接口，对象记入 ima 清理待办；logs/item13b-remote-delete-O1.txt）。
+- O2 全周期：REGISTERED 与 EvidenceReference 同事务提交（含真实哈希/大小）→ 清理器持续 KEEP_HAS_COMMITTED_REF。
+- 隔离断言：两 URI 全程独立，O2 登记不影响 O1 orphan 状态（test_item13b.sh 19/19 PASS）。
+- 脱敏：ima-13b-receipt.json 已移除 q-signature/q-ak/预签名 URL（临时凭证已过期；原始值存在于 b0c8a18 git 历史，无可逆风险）。
+
+### H-PG-007：恢复 gate-001 原始日志 — 已完成
+- `git checkout 3214f01 -- verification/m2-pg-gate-001/logs/standby.log`，恢复后 `git diff 3214f01 -- verification/m2-pg-gate-001/` = **0 行差异**（gate-001 与 3214f01 完全一致）。
+- 项 11 重试脚本改用 gate-002 目录日志，杜绝再次污染。
+
+### R2 终态
+- `GATE-002 OVERALL: PARTIAL`（exit=0）——12 PASS + 项 8 PARTIAL（真实投递重试待 M2.1 集成）+ 项 11 PARTIAL（生产 fencing 另行立项）。
+- 独立复跑入口不变：`scripts/reset_db.sh && scripts/run_all.sh`（PG17 @ 5435 / m2gate2）。

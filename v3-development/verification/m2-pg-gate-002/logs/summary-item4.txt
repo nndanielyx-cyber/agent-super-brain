@@ -1,17 +1,21 @@
-  PASS: 项4a: 首次创建成功
-  PASS: 项4a: 顺序同键重放返回 replayed=true（恢复原响应，不重复创建）
-  PASS: 项4b: 两个不同 task_id 并发同创建键——恰好 1 个任务被创建
-  PASS: 项4b: 全部候选中恰好 1 条 TASK_CREATED 首事件
-  PASS: 项4b: scope='create' 幂等记录恰 1 条（uq_idem_create 生效）
-  PASS: 项4b: 原响应快照记录的是获胜 task_id
-  PASS: 项4b: 落败请求返回 replayed=true（走 H-D6-001 冲突恢复路径）
-  PASS: 项4b: 落败请求恢复的响应指向获胜 task_id（同一原结果）
-  PASS: 项4b: 获胜请求正常返回 CREATED
+  PASS: 项4a: 首次创建成功（replayed=false）
+  PASS: 项4a: 顺序同键重放 replayed=true（恢复原响应）
+  PASS: 项4b 前置: 竞态幂等键 KEY_RACE 不存在（与 4a 完全隔离）
+  PASS: 项4b 前置: 仅 4a 的 TA 存在
+  PASS: 项4b 前置: 4b 两个 task_id（TD/TE）均不存在（与 4a 完全隔离）
+  PASS: 项4b: 同步屏障记录（两请求同一 epoch 并发发射）
+  PASS: 项4b R2核心: 双向响应成立——恰一个 replayed=false（A:0/B:1）+ 一个 replayed=true（A:1/B:0）
+  PASS: 项4b: 获胜请求正常返回 CREATED（完整创建响应）
+  PASS: 项4b: 落败请求恢复的响应指向获胜 task_id（同一原结果，非伪造）
+  PASS: 项4b R2: 真并发下恰好 1 个任务被创建
+  PASS: 项4b R2: 恰好 1 条 TASK_CREATED 首事件
+  PASS: 项4b R2: scope='create' 幂等记录恰 1 条（并发下唯一约束生效）
+  PASS: 项4b R2: 原响应快照记录获胜 task_id
   PASS: 项4b: 落败 task_id 无事件残留
   PASS: 项4b: 落败 task_id 无投影残留
   PASS: 项4b: 落败 task_id 无 Outbox 残留
-  PASS: 项4c: 同创建键不同指纹被拒绝（IDEMPOTENCY_KEY_REUSED，不恢复不创建）
+  PASS: 项4c: 同创建键不同指纹被拒绝（IDEMPOTENCY_KEY_REUSED）
   PASS: 项4c: 指纹不符的请求未创建任何任务
-  PASS: 项4d: 直插重复创建键被 uq_idem_create 拒绝（SQLSTATE 23505，约束独立于应用函数生效）
-SUMMARY[ITEM4]: pass=15 fail=0
+  PASS: 项4d: 直插重复创建键被 uq_idem_create 拒绝（SQLSTATE 23505）
+SUMMARY[ITEM4]: pass=19 fail=0
 OVERALL[ITEM4]: PASS

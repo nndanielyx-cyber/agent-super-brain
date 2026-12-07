@@ -1,0 +1,26 @@
+===== item1 =====
+  -> PASS (SUMMARY[ITEM1]: pass=12 fail=0)
+===== item2 =====
+  -> PASS (SUMMARY[ITEM2]: pass=7 fail=0)
+===== items_3_5_7_9_14 =====
+  -> PASS (SUMMARY[ITEMS_3_5_7_9_14]: pass=8 fail=0)
+===== item4 =====
+  -> PASS (SUMMARY[ITEM4]: pass=19 fail=0)
+===== items_8_12 =====
+  -> PASS (SUMMARY[ITEMS_8_12]: pass=9 fail=0)
+===== item13b =====
+  -> PASS (SUMMARY[ITEM13b]: pass=19 fail=0)
+
+================ 14-ITEM FINAL STATUS ================
+  item1:PASS
+  item2:PASS
+  items_3_5_7_9_14:PASS
+  item4:PASS
+  items_8_12:PASS
+  item13b:PASS
+  item10:PASS(gate-001 raw logs retained)
+  item11:PARTIAL(local drill passed; production independent fencing pending separate item)
+  item8:PARTIAL(state-machine + same-txn registration passed; real ima delivery retry pending M2.1 integration)
+======================================================
+counts: PASS=7 PARTIAL=2 FAIL=0 (of 14)
+GATE-002 OVERALL: PARTIAL (2 项为 PARTIAL，非完整 PASS，见 EVIDENCE.md 分级说明)

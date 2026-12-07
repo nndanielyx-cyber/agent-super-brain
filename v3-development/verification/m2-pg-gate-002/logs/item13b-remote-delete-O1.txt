@@ -1,0 +1,2 @@
+O1_REMOTE_DELETION: NOT EXECUTED - ima platform provides no object deletion API; object remains in ima KB and is registered in the ima cleanup todo ledger (owner-side manual cleanup)
+ITEM13b_O1_REMOTE_DELETION: PARTIAL
