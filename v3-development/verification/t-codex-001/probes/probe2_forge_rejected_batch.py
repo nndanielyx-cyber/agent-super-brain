@@ -9,8 +9,23 @@
 与 H-027 修复的核心漏洞对应：回放不能只信轨迹自声明豁免校验。
 """
 import os, sys, tempfile, shutil, copy
+from pathlib import Path
 
-RT = "/tmp/codex-tcodex001/agent-super-brain/v3-development/runtime"
+def _find_runtime():
+    """定位 runtime：优先 PROBE_RUNTIME 环境变量，再按脚本位置自适应（归档布局 / 临时工作区布局）。"""
+    env = os.environ.get("PROBE_RUNTIME")
+    if env:
+        return env
+    here = Path(__file__).resolve()
+    for cand in (
+        here.parents[3] / "runtime",  # 归档布局: v3-development/verification/t-codex-001/probes/
+        here.parents[1] / "agent-super-brain" / "v3-development" / "runtime",  # 临时布局: /tmp/codex-tcodex001/probes/
+    ):
+        if (cand / "ledger.py").exists():
+            return str(cand)
+    raise SystemExit("未定位到 runtime 目录，请设置环境变量 PROBE_RUNTIME=<runtime 绝对路径>")
+
+RT = _find_runtime()
 sys.path.insert(0, RT)
 
 from ledger import IdentityLedger, LedgerError

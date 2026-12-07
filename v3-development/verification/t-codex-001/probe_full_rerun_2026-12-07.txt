@@ -1,0 +1,46 @@
+# 探针全量复跑记录（2026-12-07 09:4x，执行 Agent 真实执行，未删节）
+# 场景：架构指示补齐分支级执行证据；本次为最终版探针（路径自适应修正后）的完整输出
+# 运行目录：/tmp/codex-tcodex001/agent-super-brain/v3-development/runtime（test_m1 同款环境）
+
+===================================================================
+== 0. test_m1.py 全量尾部 ==
+Ran 67 tests in 0.028s
+
+OK
+exit=0
+== 1. probe1_tamper_snapshot_candidate.py（全量输出）==
+PROBE1 tamper rule candidate capabilities
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 fingerprint invalid']
+  RESULT: PASS
+exit=0
+== 2. probe2_forge_rejected_batch.py（全量输出）==
+PROBE2A forge rejected_batch (drop fingerprint)
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_A: PASS
+PROBE2B forge rejected_batch (fake fingerprint)
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_B: PASS
+PROBE2C delete evidence under real rejected_batch
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_C: PASS
+OVERALL: PASS
+exit=0
+== 3. probe3_delete_fingerprint.py（全量输出）==
+PROBE3A delete rule candidate fingerprint
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 missing fingerprint (fail closed)']
+  RESULT_A: PASS
+PROBE3B delete identity_row fingerprint
+  consistent=False fail_closed=True
+  differences=['identity_row missing fingerprint (fail closed)']
+  RESULT_B: PASS
+PROBE3C delete state candidate fingerprint
+  consistent=False fail_closed=True
+  differences=['identity_state candidate 0 missing fingerprint (fail closed)']
+  RESULT_C: PASS
+OVERALL: PASS
+exit=0

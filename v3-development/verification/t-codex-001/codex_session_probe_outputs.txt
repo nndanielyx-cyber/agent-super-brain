@@ -1,0 +1,127 @@
+# Codex 第6轮会话日志原始导出（AI-006 探针编写与运行全过程，未编辑）
+# 来源 rollout-2026-12-07T08-51-47-01a24dfc-4347-7301-b5a1-d5ddbd651ebc.jsonl
+
+--- 会话内第 1 条相关输出 ---
+Chunk ID: e88cee
+Wall time: 0.0000 seconds
+Process exited with code 0
+Original token count: 4
+Output:
+probe1 written
+
+
+--- 会话内第 2 条相关输出 ---
+Chunk ID: c6fdac
+Wall time: 0.0000 seconds
+Process exited with code 0
+Original token count: 4
+Output:
+probe2 written
+
+
+--- 会话内第 3 条相关输出 ---
+Chunk ID: aded92
+Wall time: 0.0000 seconds
+Process exited with code 0
+Original token count: 4
+Output:
+probe3 written
+
+
+--- 会话内第 4 条相关输出 ---
+Chunk ID: e1472c
+Wall time: 0.0000 seconds
+Process exited with code 0
+Original token count: 40
+Output:
+PROBE1 tamper rule candidate capabilities
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 fingerprint invalid']
+  RESULT: PASS
+EXIT_CODE=0
+
+
+--- 会话内第 5 条相关输出 ---
+Chunk ID: 8ca07e
+Wall time: 0.0000 seconds
+Process exited with code 0
+Original token count: 128
+Output:
+PROBE2A forge rejected_batch (drop fingerprint)
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_A: PASS
+Traceback (most recent call last):
+  File "/private/tmp/codex-tcodex001/probes/probe2_forge_rejected_batch.py", line 121, in <module>
+    sys.exit(main())
+  File "/private/tmp/codex-tcodex001/probes/probe2_forge_rejected_batch.py", line 91, in main
+    idx2 = next(i for i, t in enumerate(trace2)
+StopIteration
+EXIT_CODE=1
+
+
+--- 会话内第 6 条相关输出 ---
+Chunk ID: e646d6
+Wall time: 0.0000 seconds
+Process exited with code 0
+Original token count: 120
+Output:
+PROBE2A forge rejected_batch (drop fingerprint)
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_A: PASS
+PROBE2B forge rejected_batch (fake fingerprint)
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_B: PASS
+PROBE2C evidence=None
+  consistent=True fail_closed=False
+  RESULT_C: FAIL
+OVERALL: FAIL
+EXIT_CODE=1
+
+
+--- 会话内第 7 条相关输出 ---
+Chunk ID: 179b4f
+Wall time: 0.0000 seconds
+Process exited with code 0
+Original token count: 131
+Output:
+PROBE3A delete rule candidate fingerprint
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 missing fingerprint (fail closed)']
+  RESULT_A: PASS
+PROBE3B delete identity_row fingerprint
+  consistent=False fail_closed=True
+  differences=['identity_row missing fingerprint (fail closed)']
+  RESULT_B: PASS
+PROBE3C delete state candidate fingerprint
+  consistent=False fail_closed=True
+  differences=['identity_state candidate 0 missing fingerprint (fail closed)']
+  RESULT_C: PASS
+OVERALL: PASS
+EXIT_CODE=0
+
+
+--- 会话内第 8 条相关输出 ---
+Chunk ID: 344136
+Wall time: 0.0000 seconds
+Process exited with code 0
+Original token count: 149
+Output:
+PROBE2A forge rejected_batch (drop fingerprint)
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_A: PASS
+PROBE2B forge rejected_batch (fake fingerprint)
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_B: PASS
+PROBE2C delete evidence under real rejected_batch
+  consistent=False fail_closed=True
+  differences=['rule candidate 0 rejection claim not backed by evidence (fail closed)']
+  RESULT_C: PASS
+OVERALL: PASS
+EXIT_CODE=0
+
+

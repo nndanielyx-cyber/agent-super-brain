@@ -589,3 +589,14 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **MASTER_PLAN M1 同步**：M1 行更新为实现+修订完成 → Codex 独立验证通过（T-CODEX-001 @ 7f4c38f）→ 待库主人工验收（含外置锚裁定）。
 - **边界申明**：本轮零 runtime 变更、零契约 v0.9 变更、零设计稿 v0.7 变更（仅新增 verification/ 归档目录 + 两文档同步 + 本登记）。
 - **待办**：架构复核本次归档与同步 → 库主人工验收 → 外置完整性锚威胁模型裁定（库主专属决策，探针通过 ≠ 架构决策自动完成）。
+
+## T-CODEX-001 证据收口登记 | 2026-12-07 | 执行 Agent | 架构五件事（补证据 / 修路径 / 证据册 / 分支如实登记 / T-005 同步）
+
+- **架构指示来源**：架构 Agent GitHub 静态审查后指示五件事；架构同时申明本轮未独立重跑 67 例与三探针，不冒充独立测试。
+- **①探针证据核对（核心发现，如实登记）**：会话日志证明三个探针最终版均有会话内执行证据且与复跑逐字一致；同时发现 probe2 有两轮中间迭代——v1 崩溃（StopIteration）、v2 的 PROBE2C 设计缺陷（FAIL）、v3 最终版全 PASS（会话内输出第 8 条）。迭代史完整导出（codex_session_probe_outputs.txt），不掩饰中间失败。归档首轮输出曾 tail 截断，已补全量复跑输出（probe_full_rerun_2026-12-07.txt：8 子例全 PASS、退出码 0、双布局验证）。
+- **②探针路径依赖修复**：硬编码 `/tmp/codex-tcodex001/...` 改为自适应定位（PROBE_RUNTIME 环境变量优先 → 归档布局相对推断 → 临时布局推断）。归档布局与 /tmp 布局双双实测通过。修正过程中发现并修复了一次替换事故（原 `import ...shutil, copy` 被拼坏为 `from pathlib import Path, copy`，即改即测即修）。
+- **③H-011 证据册**：`verification/t-codex-001/H011_TEST_EVIDENCE.md`——67 例类目清单（TestFingerprint 8 / TestLedger 4 / TestRegistryAndRouter 10 / TestSnapshotBinding 4 / TestReplay 5 / TestReceipts 3 / TestTaskParser 2 / TestH025Fixes 31）、命令、环境、多源退出码、风险与复现命令、探针迭代诚实申明。
+- **④分支与 PR 如实登记**：**未建立独立测试分支与 PR**——单人协作阶段全部提交直接推送 main（SSH over 443），完整提交链已在证据册第 7 节列明。
+- **⑤TASK_BOARD T-005 同步**：状态 → T-CODEX-001 已完成，交付物归档，待架构最终复核。
+- **边界申明**：本轮零 runtime 变更、零契约 v0.9 变更、零设计稿 v0.7 变更；AUDIT_MANIFEST 升 v2（探针 SHA 因路径修复更新）。
+- **待办**：架构最终复核 → 库主人工验收 → 外置完整性锚裁定。
