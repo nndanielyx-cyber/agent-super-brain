@@ -524,3 +524,8 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **脱敏扫描**：零命中。
 - **未改动**：契约 v0.9、设计稿 v0.7、正式规范 references/；外置完整性锚未实施（待库主裁定）。
 - **待办**：架构 Agent 第四次复核 → 通过后 Codex T-CODEX-001 独立验证 → 库主人工验收（含外置锚威胁模型裁定）。
+
+## H-028 补记 | 2026-12-07 | 执行 Agent | 证据链回填
+
+- **H-028 修订提交完整 SHA**：`80ba21d622dcfe2eda57fb6aebab7b3cbd90bfe2`（5 文件 +188/-21；推送回执 97a2e4c..80ba21d，SSH over 443）。
+- **复验**：`python3 test_m1.py` 退出码 0（67 例）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描零命中。
