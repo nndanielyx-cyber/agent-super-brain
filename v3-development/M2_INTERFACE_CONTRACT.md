@@ -529,7 +529,7 @@ VERIFIED、DELIVERED、ACCEPTED_FINAL、CLOSED 不允许取消。
 
 ### 5.7 并发控制
 
-所有需要改变任务状态的写接口必须提供 `expected_task_seq`。
+除 create_task 外，所有需要改变既有任务状态的写接口必须提供 `expected_task_seq`。
 
 服务端在追加事件前比较：
 
