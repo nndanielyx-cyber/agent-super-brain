@@ -948,3 +948,11 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - 首轮 Codex 跑出 FAIL（item6/14，项14 audit_log 读权断言失败）：根因是执行方搭环境时 GRANT ALL TABLES 误授 audit_log 读权，非代码/脚本缺陷；对照原实例 /tmp/pg-gate-standby 授权模型确认后 REVOKE 修正，环境与原环境逐项一致。首轮日志原样保留。
 - 终轮 Codex 重跑：PASS=12 PARTIAL=2（项8/11）FAIL=0、OVERALL: PARTIAL、EXIT_CODE=0、app2_audit_log_select=false；全部脚本与 0919566 逐字节 MATCH。
 - 归档 verification/m2-pg-gate-002/evidence/codex-arch-verify-transcript.txt + codex-exec-run2-full.txt + EVIDENCE 第九章；M2.1 继续冻结，GATE-002 非整体 PASS，待架构判读 + 库主授权。
+
+## M2.1 有条件解冻 + 第一阶段实施计划交付 | 2026-12-07 21:45 | 执行 Agent | 库主解冻授权 + 架构侧《M2.1 有条件解冻指令》
+
+- **授权来源**：库主明确提出解冻；架构侧裁定「批准 M2.1 有条件解冻，进入受控实施阶段」，并明令：先提交第一阶段实施计划，架构复核通过后再动代码。
+- **边界如实承接**：GATE-002 保持 PARTIAL（12P/2Partial/0F），不改写为 PASS；项8/项11 保持 PARTIAL 不改；M1/Runtime/既有冻结 tag/M2 契约与设计基线不动；本地验证不描述为生产验收；不开生产库、不启付费资源；不删原 ima 材料。
+- **第一阶段交付**：新增 `M21_IMPLEMENTATION_PLAN.md` v0.1，含五部分——① 实施任务拆解 WBS + 阶段门（S0 计划→S1 迁移工程→S2 持久化实现→S3 权限隔离→S4 恢复能力→S5 集成门禁，每阶段架构复核通过才进入下一阶段）；② Schema/Migration 设计（依据 GATE-002 已验证的 8 表 4 函数，版本化 up/down + 迁移台账 + 授权漂移防护）；③ 权限与数据隔离验证方案（三角色模型，audit_log 显式排除——纳入首轮独立验证踩坑教训）；④ 回滚方案（成对 down 脚本 + 回滚矩阵 + 切换期唯一权威）；⑤ 测试覆盖清单（对照契约 14 项门禁，项8/11 保持 PARTIAL）。
+- **脱敏**：全文无本地路径/端口/账号/提交 SHA（D-003 口径），自检通过。
+- **纪律**：本阶段只交计划，不动代码、不建表、不迁移、不部署；待架构复核（含计划提出的四项待裁定：迁移工具选型、RPO/RTO 目标、阶段门设置、角色命名口径）。架构复核通过前不进入 S1。
