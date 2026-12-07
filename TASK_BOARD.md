@@ -1,1 +1,0 @@
-- 2026-12-07 21:37 架构侧独立验证（Codex 独立通道）终轮完成：环境对齐原模型（首轮 FAIL 根因为执行方误授 audit_log 读权，已 REVOKE 修正并留痕）→ PASS=12 PARTIAL=2 FAIL=0、OVERALL: PARTIAL、EXIT_CODE=0，脚本与 0919566 逐字节一致 → 结果交架构方判读；M2.1 继续冻结。

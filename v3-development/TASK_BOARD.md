@@ -77,3 +77,4 @@
 - 2026-12-07 21:00 gate-002 R3 整改完成：4b 断言对象改 TD/TE+固定日志路由+6 轮双向竞态逐轮归档（r1~r5 TE-wins/r6 TD-wins）；run_all 14 项逐项独立三态（12P+2Partial+0F，计数=14 校验+缺项防护）+ 失败注入演练实测 FAIL/exit 1；13b 确定性规范化读回 SHA-256 双对象闭环 + 逐对象上传证据绑定 → 提交新 SHA 待架构复核+独立复跑。H-PG-007 关闭未触碰。M2.1 继续冻结。
 - 2026-12-07 21:15 gate-002 R4 定点整改：run_all report() 输入完整性/唯一性校验（raw=14、缺项/重复/未知/冲突一律 FAIL、状态冲突不采纳任何一条）+ fail_drill 四类注入全过 + 正常路径复跑 12P+2Partial+0F OVERALL: PARTIAL → 提交新 SHA 待架构复核+独立复跑。001-R3/004-R3 架构裁定通过。M2.1 继续冻结。
 - 2026-12-07 21:10 架构第四轮静态复核通过（H-PG-002-R4，R4 不再退回）：执行方按指定三命令序列提供复跑原始终端记录（evidence/independent-rerun-transcript.txt，HEAD=0919566，EXIT_CODE=0，raw=14、12P+2Partial+0F、OVERALL: PARTIAL）→ 状态：待库主最终验收；M2.1 继续冻结，不因执行方报告完成解冻。
+- 2026-12-07 21:37 架构侧独立验证（Codex 通道）终轮：环境对齐原模型（首轮 FAIL 根因为执行方误授 audit_log 读权，已 REVOKE 修正留痕）→ PASS=12 PARTIAL=2 FAIL=0、OVERALL: PARTIAL、EXIT_CODE=0，脚本与 0919566 逐字节一致 → 交架构方判读；M2.1 继续冻结。

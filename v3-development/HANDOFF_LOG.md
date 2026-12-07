@@ -941,3 +941,10 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - 按架构指定逐字执行 `scripts/reset_db.sh` → `scripts/run_all.sh` → `echo "EXIT_CODE=$?"`（$? 紧跟 run_all）：完整输出+退出码+SHA 归档 `verification/m2-pg-gate-002/evidence/independent-rerun-transcript.txt`；被审代码 HEAD=0919566fff0222d32ccc5f4e58790c2c589256f2；结果 raw=14、12P+2Partial+0F、OVERALL: PARTIAL、**EXIT_CODE=0**。
 - 工作区如实登记：transcript 头部 dirty=24 均为本执行方连续复跑产生的日志覆盖（23 份 logs）+ 1 份新 transcript；逐项核对 scripts/ 与文档零变更，远端被审代码仍为 0919566。
 - 边界：本地 PG 复跑不冒充架构侧独立复跑；无 CI 状态记录；M2.1 继续冻结，待库主最终验收。本轮不再新增整改任务。
+
+## 架构侧独立验证执行（Codex 通道）| 2026-12-07 21:37 | 执行 Agent 备环境 / Codex 执行 / 架构方判读
+
+- 架构方移动端无终端，约定 Codex 为独立执行通道；执行方不代跑、只备干净环境。
+- 首轮 Codex 跑出 FAIL（item6/14，项14 audit_log 读权断言失败）：根因是执行方搭环境时 GRANT ALL TABLES 误授 audit_log 读权，非代码/脚本缺陷；对照原实例 /tmp/pg-gate-standby 授权模型确认后 REVOKE 修正，环境与原环境逐项一致。首轮日志原样保留。
+- 终轮 Codex 重跑：PASS=12 PARTIAL=2（项8/11）FAIL=0、OVERALL: PARTIAL、EXIT_CODE=0、app2_audit_log_select=false；全部脚本与 0919566 逐字节 MATCH。
+- 归档 verification/m2-pg-gate-002/evidence/codex-arch-verify-transcript.txt + codex-exec-run2-full.txt + EVIDENCE 第九章；M2.1 继续冻结，GATE-002 非整体 PASS，待架构判读 + 库主授权。
