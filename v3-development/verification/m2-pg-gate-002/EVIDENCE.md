@@ -125,3 +125,30 @@
 - 本轮断言总数：item1=12 / item2=7 / items_3_5_7_9_14=8 / item4=85（6 轮竞态）/ items_8_12=9 / item13b=24，全部 0 FAIL。
 - 独立复跑入口不变：`scripts/reset_db.sh && scripts/run_all.sh`（PG17 @ 5435 / m2gate2 仍在本机运行）。
 - 过程性失败日志全部保留：首轮 item4/item13b 崩溃（全角标点吞字节 `unbound variable`）修复记录见 logs/summary-*.txt。
+
+## 七、R4 定点整改（架构第四轮复核 H-PG-002-R4；001-R3/004-R3 裁定通过，观察项登记）
+
+### 裁定转录
+- H-PG-001-R3 基本通过（保留观察：race_round 用通用退出码区分竞态方向，健壮性可再补强——已登记未本轮修改）；H-PG-004-R3 证据闭环通过（边界保留：规范化文本闭环≠原始字节级完整性，远端删除未验证故 PARTIAL 合理）；H-PG-002-R3 暂不通过——总控 `head -1` 逻辑只验证「14 个编号都能找到第一条状态」，未验证原始记录恰 14 条、各一次、无未知项，重复/冲突状态会被覆盖。
+
+### H-PG-002-R4：总控输入完整性与唯一性校验 — 已修复
+1. `report()` 重写，废除一切"取第一条"语义：
+   - **原始记录总数校验**：`raw ITEMP records` 必须恰为 14，否则 `input integrity violated` + OVERALL FAIL；
+   - **未知项号**：不在 1~14 的原始记录 → `FAIL(UNKNOWN_ITEM)` 逐项列出；
+   - **重复项**：同项号多条 → `FAIL(DUP xN same-state)`（即便重复同态也违反唯一性）；
+   - **状态冲突**：同项号多种状态 → `FAIL(DUP xN CONFLICT states: ...)`，状态整体不采纳（既不用首条也不用末条覆盖）；
+   - **缺项**：1~14 中无记录 → `FAIL(MISSING)`；
+   - 未知状态字面量 → `FAIL(UNKNOWN_STATE:...)`。
+2. **四类失败注入全部实测通过**（`scripts/fail_drill.sh` R4 版，喂假数据走与正常路径完全相同的 report 逻辑，归档 `logs/GATE-002-R4-FAILDRILL.log`）：
+   - S1 正常 14 项 → 按真实三态汇总（OVERALL: PARTIAL, exit 0）；
+   - S2 重复 item4 → `FAIL(DUP x2 same-state)` + raw=15 违规识别 + exit 1；
+   - S3 item15 → `FAIL(UNKNOWN_ITEM)` + exit 1；
+   - S4 item4 同时 PASS+FAIL → `FAIL(DUP x2 CONFLICT states: PASS FAIL)` + exit 1。
+   - 演练过程记录：S1 初测 FAIL 根因 = drill 断言前 awk `print n cnt[n]` 缺逗号致字符串连接（`21 PASS`），修复后四场景全过；S4 断言 grep 模式双空格不匹配一轮修正。全部失败尝试保留在 FAILDRILL.log 迭代过程。
+3. **正常路径复跑不受影响**：`GATE-002-R4-FINAL.log` raw records=14、`PASS=12 PARTIAL=2 FAIL=0`、`OVERALL: PARTIAL`（exit 0）；本轮竞态 2 轮即覆盖双向（r1 TD-wins、r2 TE-wins，R3 的 r3~r6 为历史日志保留）。
+4. **范围纪律**：仅修改 run_all.sh 与 fail_drill.sh；未触碰其他门禁脚本、gate-001 目录（diff vs 3214f01 仍为 0）、四冻结 tag、M1/Runtime。
+
+### R4 终态
+- `GATE-002 OVERALL: PARTIAL`（exit=0）——12 PASS + 项 8 PARTIAL + 项 11 PARTIAL + 0 FAIL；总控输入完整性/唯一性校验经四类注入实测闭环。
+- 独立复跑入口不变：`scripts/reset_db.sh && scripts/run_all.sh`（PG17 @ 5435 / m2gate2）。
+- M2.1 继续冻结：待架构复核真实 diff + 独立复跑 + 库主授权；12 PASS + 2 PARTIAL ≠ 14 PASS，不为通过门禁人为升级评级。

@@ -1,0 +1,90 @@
+########## SCENARIO 1-normal-14 (file=/tmp/asb-github/v3-development/verification/m2-pg-gate-002/logs/r4drill-s1.txt) ##########
+================ 14-ITEM FINAL STATUS (per-item, input-validated) ================
+raw ITEMP records: 14 (must be exactly 14)
+  item1   PASS
+  item2   PASS
+  item3   PASS
+  item4   PASS
+  item5   PASS
+  item6   PASS
+  item7   PASS
+  item8   PARTIAL
+  item9   PASS
+  item10  PASS
+  item11  PARTIAL
+  item12  PASS
+  item13  PASS
+  item14  PASS
+=================================================================================
+counts: PASS=12 PARTIAL=2 FAIL=0 (raw records=14, expected exactly 14)
+GATE-002 OVERALL: PARTIAL (2 项为 PARTIAL，非完整 PASS，见 EVIDENCE.md 分级说明)
+actual_exit=0
+########## SCENARIO 2-dup-item4 (file=/tmp/asb-github/v3-development/verification/m2-pg-gate-002/logs/r4drill-s2.txt) ##########
+================ 14-ITEM FINAL STATUS (per-item, input-validated) ================
+raw ITEMP records: 15 (must be exactly 14)
+  item1   PASS
+  item2   PASS
+  item3   PASS
+  item4   FAIL(DUP x2 same-state)
+  item5   PASS
+  item6   PASS
+  item7   PASS
+  item8   PARTIAL
+  item9   PASS
+  item10  PASS
+  item11  PARTIAL
+  item12  PASS
+  item13  PASS
+  item14  PASS
+=================================================================================
+counts: PASS=11 PARTIAL=2 FAIL=1 (raw records=15, expected exactly 14)
+input integrity violated: raw record count 15 != 14
+GATE-002 OVERALL: FAIL
+actual_exit=1
+########## SCENARIO 3-unknown-item15 (file=/tmp/asb-github/v3-development/verification/m2-pg-gate-002/logs/r4drill-s3.txt) ##########
+================ 14-ITEM FINAL STATUS (per-item, input-validated) ================
+raw ITEMP records: 15 (must be exactly 14)
+  item1   PASS
+  item2   PASS
+  item3   PASS
+  item4   PASS
+  item5   PASS
+  item6   PASS
+  item7   PASS
+  item8   PARTIAL
+  item9   PASS
+  item10  PASS
+  item11  PARTIAL
+  item12  PASS
+  item13  PASS
+  item14  PASS
+  item15  FAIL(UNKNOWN_ITEM)
+=================================================================================
+counts: PASS=12 PARTIAL=2 FAIL=1 (raw records=15, expected exactly 14)
+input integrity violated: raw record count 15 != 14
+unknown item numbers present:15 
+GATE-002 OVERALL: FAIL
+actual_exit=1
+########## SCENARIO 4-conflict-item4 (file=/tmp/asb-github/v3-development/verification/m2-pg-gate-002/logs/r4drill-s4.txt) ##########
+================ 14-ITEM FINAL STATUS (per-item, input-validated) ================
+raw ITEMP records: 15 (must be exactly 14)
+  item1   PASS
+  item2   PASS
+  item3   PASS
+  item4   FAIL(DUP x2 CONFLICT states: PASS  FAIL )
+  item5   PASS
+  item6   PASS
+  item7   PASS
+  item8   PARTIAL
+  item9   PASS
+  item10  PASS
+  item11  PARTIAL
+  item12  PASS
+  item13  PASS
+  item14  PASS
+=================================================================================
+counts: PASS=11 PARTIAL=2 FAIL=1 (raw records=15, expected exactly 14)
+input integrity violated: raw record count 15 != 14
+GATE-002 OVERALL: FAIL
+actual_exit=1
+FAILDRILL SUMMARY: 0 scenario failures (0 = all four scenarios behaved as specified)

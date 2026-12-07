@@ -925,3 +925,12 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **终态**：`GATE-002-R3-FINAL.log` 14 项逐项 PASS=12 PARTIAL=2（项8/11）FAIL=0，OVERALL: PARTIAL（exit 0）；断言数 12/7/8/85/9/24 全 0 FAIL。
 - **H-PG-007 关闭未触碰**：gate-001 目录本轮零修改。
 - **边界**：四冻结 tag 未动；M1/Runtime 零变更；M2.1 继续冻结；本册仍为执行侧自测，待架构按真实 diff 复核 + 独立复跑（reset_db.sh && run_all.sh）+ 库主授权。
+
+## R4 定点整改入库（H-PG-002-R4 总控输入完整性与唯一性） | 2026-12-07 21:15 | 执行 Agent | 架构第四轮审查「H-PG-002-R3 暂不通过」意见落实
+
+- **裁定转录**：001-R3 基本通过（观察：race_round 通用退出码区分方向，登记未改）；004-R3 证据闭环通过（规范化闭环≠字节级完整性，远端删除 PARTIAL 维持）；002-R3 暂不通过——report 的 head -1 只验证「14 编号各有首条」，未验证原始记录恰 14 条/各一次/无未知项/无冲突覆盖。
+- **修复**：report() 重写——raw 记录总数恰 14 校验、未知项号 FAIL(UNKNOWN_ITEM)、重复 FAIL(DUP xN same-state)、同项多状态 FAIL(DUP xN CONFLICT)（状态整体不采纳，不用首条/末条覆盖）、缺项 FAIL(MISSING)、未知状态字面量 FAIL(UNKNOWN_STATE)。
+- **四类注入实测全过**（fail_drill.sh R4，同一路径）：S1 正常 14 项→真实三态汇总 PARTIAL/exit 0；S2 重复 item4→DUP+raw=15 违规+exit 1；S3 item15→UNKNOWN_ITEM+exit 1；S4 item4 冲突→DUP+CONFLICT（不采纳任何一条）+exit 1。归档 GATE-002-R4-FAILDRILL.log（含 drill 自身两轮修正记录）。
+- **正常路径复跑**：GATE-002-R4-FINAL.log raw=14、12P+2Partial(项8/11)+0F、OVERALL: PARTIAL exit 0；本轮竞态 2 轮覆盖双向（r1 TD-wins/r2 TE-wins）。
+- **范围纪律**：仅动 run_all.sh+fail_drill.sh；gate-001（diff vs 3214f01=0）、其他门禁脚本、四冻结 tag、M1/Runtime 均未触碰。
+- **边界**：M2.1 继续冻结；12 PASS + 2 PARTIAL ≠ 14 PASS，不人为升级；待架构复核真实 diff + 独立复跑 + 库主授权。

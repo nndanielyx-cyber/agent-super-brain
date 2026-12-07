@@ -10,32 +10,65 @@ GATE=$(cd "$(dirname "$0")/.." && pwd); L=$GATE/logs
 RESULTS_FILE="$L/results-R3.txt"
 
 report() { # report <results文件（ITEMSTATUS 行）> —— 独立可复用（失败注入演练喂假数据走同一路径）
+    # H-PG-002-R4：输入完整性与唯一性校验——不采用任何"取第一条/最后一条"覆盖语义：
+    # 原始记录总数必须恰为 14；项号必须恰为 1~14 各出现一次；重复项、未知项、缺项、
+    # 同项多状态（冲突）一律 FAIL。同项出现多条状态时该状态整体不采纳。
     local f="$1"
     local ALL="1 2 3 4 5 6 7 8 9 10 11 12 13 14"
-    local n st N_PASS=0 N_PARTIAL=0 N_FAIL=0 MISSING=""
-    echo "================ 14-ITEM FINAL STATUS (per-item) ================"
+    local n st N_PASS=0 N_PARTIAL=0 N_FAIL=0
+    local total=0 row cnt kinds nk u
+    total=$(grep -c '^ITEMSTATUS ' "$f" 2>/dev/null); total=${total:-0}
+    # 未知项号（不在 1~14 内的原始记录）
+    local UNKNOWN
+    UNKNOWN=$(grep '^ITEMSTATUS ' "$f" 2>/dev/null | sed 's/^ITEMSTATUS //; s/=.*//' \
+        | grep -vxE '1|2|3|4|5|6|7|8|9|10|11|12|13|14' | sort -u | tr '\n' ' ')
+    # 每项出现次数与状态种类集合（不去重、不覆盖）
+    local STATSN
+    STATSN=$(grep '^ITEMSTATUS ' "$f" 2>/dev/null | sed 's/^ITEMSTATUS //' \
+        | awk -F= '{cnt[$1]++; if (index(kinds[$1]," "$2" ")==0) kinds[$1]=kinds[$1]" "$2" "} END {for (n in cnt) print n, cnt[n], kinds[n]}')
+    echo "================ 14-ITEM FINAL STATUS (per-item, input-validated) ================"
+    echo "raw ITEMP records: $total (must be exactly 14)"
     for n in $ALL; do
-        st=$(grep "^ITEMSTATUS $n=" "$f" 2>/dev/null | head -1 | cut -d= -f2)
-        if [ -z "$st" ]; then
-            st="FAIL(MISSING)"; MISSING="$MISSING $n"
+        row=$(printf '%s\n' "$STATSN" | awk -v n="$n" '$1==n')
+        cnt=$(echo "$row" | awk '{print $2}')
+        kinds=$(echo "$row" | cut -d' ' -f3-)
+        if [ -z "$cnt" ]; then
+            st="FAIL(MISSING)"
+        elif [ "$cnt" -gt 1 ]; then
+            nk=$(set -- $kinds; echo $#)
+            if [ "$nk" -gt 1 ]; then
+                st="FAIL(DUP x$cnt CONFLICT states:$kinds)"   # 冲突状态不采纳任何一条
+            else
+                st="FAIL(DUP x$cnt same-state)"               # 即便重复同态也违反唯一性
+            fi
+        else
+            st=$(echo "$kinds" | awk '{print $1}')
+            case "$st" in
+                PASS|PARTIAL) ;;
+                FAIL) st="FAIL";;
+                *) st="FAIL(UNKNOWN_STATE:$st)";;
+            esac
         fi
         printf '  item%-3s %s\n' "$n" "$st"
         case "$st" in
-            PASS)          N_PASS=$((N_PASS+1));;
-            PARTIAL)       N_PARTIAL=$((N_PARTIAL+1));;
-            FAIL*)         N_FAIL=$((N_FAIL+1));;
-            *)             N_FAIL=$((N_FAIL+1));;   # 未知态一律按 FAIL 计
+            PASS)    N_PASS=$((N_PASS+1));;
+            PARTIAL) N_PARTIAL=$((N_PARTIAL+1));;
+            *)       N_FAIL=$((N_FAIL+1));;
         esac
     done
-    echo "================================================================="
-    echo "counts: PASS=$N_PASS PARTIAL=$N_PARTIAL FAIL=$N_FAIL (must sum to 14)"
-    if [ -n "$MISSING" ]; then
-        echo "missing item statuses:$MISSING (treated as FAIL)"
+    for u in $UNKNOWN; do
+        printf '  item%-3s FAIL(UNKNOWN_ITEM)\n' "$u"
+        N_FAIL=$((N_FAIL+1))
+    done
+    echo "================================================================================="
+    echo "counts: PASS=$N_PASS PARTIAL=$N_PARTIAL FAIL=$N_FAIL (raw records=$total, expected exactly 14)"
+    if [ "$total" -ne 14 ]; then
+        echo "input integrity violated: raw record count $total != 14"
     fi
-    if [ $((N_PASS + N_PARTIAL + N_FAIL)) -ne 14 ]; then
-        echo "GATE-002 OVERALL: FAIL (item count != 14)"; exit 1
+    if [ -n "$UNKNOWN" ]; then
+        echo "unknown item numbers present:$UNKNOWN"
     fi
-    if [ "$N_FAIL" -gt 0 ]; then
+    if [ "$total" -ne 14 ] || [ "$N_FAIL" -gt 0 ]; then
         echo "GATE-002 OVERALL: FAIL"; exit 1
     fi
     if [ "$N_PARTIAL" -gt 0 ]; then
