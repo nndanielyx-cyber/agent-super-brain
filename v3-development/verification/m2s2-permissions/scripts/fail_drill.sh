@@ -116,19 +116,69 @@ proof_tamper() {
 }
 
 script_closure() {
-  local log="$EVID/fail-drill-script.log"; : > "$log"
-  local inj="/tmp/.run_s2_inject.sh"
-  sed 's|^migrate -path "\$MIG" -database "\$DBURL" up > "$EVID/02-migrate-up.log" 2>&1|false -path "$MIG" -database "$DBURL" up > "$EVID/02-migrate-up.log" 2>&1|' \
-    "$ROOT/scripts/run_s2.sh" > "$inj"; chmod +x "$inj"
-  grep -q '^false -path' "$inj" || die "failed to inject step failure"
+  # R2 fix: the injected copy must still resolve the REAL project root. The old
+  # revision copied run_s2.sh to /tmp/.run_s2_inject.sh; run_s2.sh derives ROOT
+  # from its own location, so ROOT became "/" and MIGRATION_DIR "//migrations".
+  # The run died in STEP 0 cleanup and was wrongly recorded as PASS. Also, the
+  # old sed replacement left "&" unescaped, turning "2>&1" into a mangled command.
+  # New approach: build a /tmp copy with ROOT pinned to the real root, and replace
+  # only the STEP 2 migrate-up line with a sentinel + forced failure. The sentinel
+  # can only be emitted if execution actually reaches STEP 2.
+  local log="$EVID/fail-drill-script-r2.log"; : > "$log"
+  local inj="/tmp/.run_s2_inject_r2.sh"
+  local inj_evid="/tmp/s2-fail-drill-evidence-r2"
+  local root_hits sentinel_hits false_hits leftover_hits
+
+  awk -v realroot="$ROOT" '
+    /^ROOT=/ { print "ROOT=\"" realroot "\""; next }
+    /^migrate -path "\$MIG" -database "\$DBURL" up > "\$EVID\/02-migrate-up.log" 2>&1$/ {
+      print "echo \"INJECTED_MIGRATE_STEP_REACHED=YES\""
+      print "false -path \"$MIG\" -database \"$DBURL\" up > \"$EVID/02-migrate-up.log\" 2>&1"
+      next
+    }
+    { print }
+  ' "$ROOT/scripts/run_s2.sh" > "$inj"
+  chmod +x "$inj"
+  bash -n "$inj" || die "injected script syntax invalid"
+
+  root_hits=$(grep -c "^ROOT=\"$ROOT\"$" "$inj")
+  sentinel_hits=$(grep -c 'INJECTED_MIGRATE_STEP_REACHED=YES' "$inj")
+  false_hits=$(grep -c '^false -path' "$inj")
+  leftover_hits=$(grep -c '^migrate -path.*02-migrate-up.log' "$inj")
+  [ "$root_hits" = "1" ] || die "ROOT pin missing in injected copy"
+  [ "$sentinel_hits" = "1" ] || die "STEP 2 sentinel missing in injected copy"
+  [ "$false_hits" = "1" ] || die "forced-failure command missing in injected copy"
+  [ "$leftover_hits" = "0" ] || die "original STEP 2 migrate command still present"
+
+  rm -rf "$inj_evid"; mkdir -p "$inj_evid"
   {
-    echo "=== H-S2 INJECTION 4/4: forced migrate failure -> FAIL + exit 1 ==="
+    echo "=== H-S2 INJECTION 4/4 (R2): forced migrate failure -> FAIL + exit 1 ==="
     echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
-    (cd /tmp && S2_EVID_DIR=/tmp/s2-fail-drill-evidence bash "$inj") 2>&1 | tail -20
-    echo "INJECTED_RUN_RC=${PIPESTATUS[0]}"
+    echo "INJECT_COPY=$inj"
+    echo "INJECT_EVIDENCE_DIR=$inj_evid"
+    echo "INJECT_ROOT_PINNED=$ROOT"
+    echo "INJECT_TARGET=STEP 2 migrate up (000004 UP)"
+    echo "INJECT_REPLACEMENT=false -path \"\$MIG\" -database \"\$DBURL\" up > \"\$EVID/02-migrate-up.log\" 2>&1"
+    echo "INJECT_STATIC_CHECK=ROOT_PIN=$root_hits SENTINEL=$sentinel_hits FALSE_CMD=$false_hits LEFTOVER_UP=$leftover_hits SYNTAX=OK"
+    echo "--- injected run output (full, untruncated) ---"
+    (cd /tmp && S2_EVID_DIR="$inj_evid" bash "$inj") 2>&1
+    echo "INJECTED_RUN_RC=$?"
   } > "$log" 2>&1
+
   rm -f "$inj"
+  rm -rf "$inj_evid"
+  {
+    echo "TEMP_SCRIPT_REMOVED=$([ -e "$inj" ] && echo no || echo yes)"
+    echo "TEMP_EVIDENCE_DIR_REMOVED=$([ -e "$inj_evid" ] && echo no || echo yes)"
+  } >> "$log"
+
+  grep -q "MIGRATION_DIR=$ROOT/migrations" "$log" || die "injected run did not resolve the real MIGRATION_DIR"
+  grep -q '=== STEP 2: migrate up' "$log" || die "injected run never reached STEP 2"
+  grep -q 'INJECTED_MIGRATE_STEP_REACHED=YES' "$log" || die "injected run did not emit STEP 2 sentinel"
   grep -q 'S2_DRYRUN_RESULT=FAIL' "$log" || die "injected run did not print S2_DRYRUN_RESULT=FAIL"
+  grep -q 'INJECTED_RUN_RC=1' "$log" || die "injected run rc should be 1"
+  grep -q 'TEMP_SCRIPT_REMOVED=yes' "$log" || die "temp script cleanup not proven"
+  grep -q 'TEMP_EVIDENCE_DIR_REMOVED=yes' "$log" || die "temp evidence cleanup not proven"
   echo "SCRIPT_CLOSURE_DRILL=PASS" | tee -a "$log"
   ok "SCRIPT_CLOSURE_DRILL=PASS  log=$log"
 }

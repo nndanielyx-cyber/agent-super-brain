@@ -53,3 +53,13 @@
 - 停在 S2，等待架构独立复核；未经明确放行不进入 S3。
 - GATE-002 继续保持 PARTIAL，不改写为 PASS；M1/Runtime/冻结契约/设计基线/冻结 tag/GATE-001 原始证据零改动。
 - 生产环境未连接，未启用付费资源。
+
+## 8. R2 失败脚本演练修复（架构复核 23e320e 的唯一定点退回）
+
+- 架构裁定：S2 主体技术（权限 SQL / 最小权限 / 受控函数 / 审计隔离 / 回滚凭证 / parity / checksum / 完整演练）全部通过，S3 不放行；唯一阻断为 `fail-drill-script` 的路径依赖误判。
+- 根因：旧 `fail_drill.sh` 把 `run_s2.sh` 复制到 `/tmp/.run_s2_inject.sh`，被测脚本按自身位置推导 ROOT 得 `/`，`MIGRATION_DIR=//migrations`，STEP 0 清理阶段即失败（旧日志 `STEP0 drop roles rc=1`），却仍被记为 PASS，从未到达 STEP 2 注入点。另发现旧 sed 替换的 `&` 未转义，`2>&1` 被替换成畸形重定向（只读验证已留痕）。
+- 定点修复：仅改 `scripts/fail_drill.sh` 的 `script_closure()`。注入副本用 awk 把 ROOT 固定为真实项目根（与副本所在位置无关）；只把 STEP 2 的 migrate-up 行替换为「哨兵 + 强制失败」，替换前做静态命中校验（ROOT_PIN=1 / SENTINEL=1 / FALSE_CMD=1 / LEFTOVER_UP=0）与 `bash -n` 语法校验；被测脚本输出完整归档（不再 `tail -20`）；新增日志 `evidence/fail-drill-script-r2.log`，旧 `fail-drill-script.log` 逐字节未动（SHA-256 前后一致）。
+- 新证据：`MIGRATION_DIR=<真实根>/migrations`；`=== STEP 2: migrate up ===` 后紧接 `INJECTED_MIGRATE_STEP_REACHED=YES` 与 `FAIL: migrate up rc=0`，证明确实执行到注入点且注入命令真实失败；终局 `S2_DRYRUN_RESULT=FAIL` / `S2_DRYRUN_COMPLETE` / `CHECKS 26 FAILED` / `INJECTED_RUN_RC=1`；`TEMP_SCRIPT_REMOVED=yes` / `TEMP_EVIDENCE_DIR_REMOVED=yes`，两处 /tmp 产物实查不存在。
+- 演练后 S2 库最终状态（只读查 5436）：version=4 dirty=false、角色 m2_app2/m2_evil2 在、账本 3 行、SECDEF 函数 3 个、app 直接表权限 0，仍为预期状态。
+- 边界：迁移 SQL / SHA 清单 / S1 目录 / foundation / 冻结基线 / GATE-002 PARTIAL 全部零改动；5433/5435 未触碰；未连生产、未用付费资源。
+- 状态：停在 S2，待架构按新 SHA 重新独立复核；S3 仍未授权。
