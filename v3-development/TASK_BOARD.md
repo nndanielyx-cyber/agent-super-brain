@@ -8,7 +8,7 @@
 | --- | --- | --- | --- | --- | --- |
 | T-001 | 发布 agent-orchestration 规范为 v2.3.0（锚点/CHANGELOG/时间表三件套） | 执行 Agent | 架构 Agent | 已完成 | 本次提交 + CHANGELOG 条目 |
 | T-002 | 建立 v3-development 协作骨架（8 份文件） | 执行 Agent | 架构 Agent | 已完成 | 本次提交 |
-| T-003 | M1：调度运行时实现任务类型路由（按 PROTOCOL_SPEC §3） | 架构 Agent（设计）→ 执行 Agent（实现） | 架构 Agent | **Codex 独立验证通过（T-CODEX-001，验证对象 7f4c38fb5966c369261a504b8ff9a449e8614ecb；67 例 + 三攻击探针 fail closed 全 PASS；交付物见 v3-development/verification/t-codex-001/）→ 待库主人工验收**（外置完整性锚待库主裁定） | HANDOFF_LOG H-003 / H-006 / H-008 / H-013 / H-015 / H-017 / H-019 / H-021 / H-022 / H-023 / H-024 / H-025 / H-026 / H-027 / H-028 / H-029 |
+| T-003 | M1：调度运行时实现任务类型路由（按 PROTOCOL_SPEC §3） | 架构 Agent（设计）→ 执行 Agent（实现） | 架构 Agent | **库主人工验收通过（2026-12-07 10:39，提交 3671a0b，M1 关单）**——Codex 独立验证通过（T-CODEX-001，验证对象 7f4c38fb5966c369261a504b8ff9a449e8614ecb；67 例 + 三攻击探针 fail closed 全 PASS；交付物见 v3-development/verification/t-codex-001/）；外置完整性锚裁定：维持现状（全量伪造申报为已知边界，M2+ 密钥体系再议） | HANDOFF_LOG H-003 / H-006 / H-008 / H-013 / H-015 / H-017 / H-019 / H-021 / H-022 / H-023 / H-024 / H-025 / H-026 / H-027 / H-028 / H-029 |
 | T-004 | IC-001 / IC-002 契约修订并冻结（v0.9，并入 H-006 + H-008 + H-013 + H-015 + H-017 + H-019 + H-021 单点修正） | 执行 Agent（v0.9 修订，已完成）→ 库主（确认冻结） | 架构 Agent | **已完成**（架构复核通过 + 库主确认冻结，2026-12-07，契约 v0.9 已冻结） | HANDOFF_LOG H-002 / H-006 / H-008 / H-013 / H-015 / H-017 / H-019 / H-021 / H-022 / H-023 |
 
 ## 状态变更记录（只追加）
