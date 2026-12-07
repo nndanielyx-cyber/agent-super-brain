@@ -509,3 +509,18 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
   4. 复核通过 → Codex T-CODEX-001 独立验证 → 库主人工验收。
 - **执行 Agent 立场**：接受「不为消除审查意见而提前引入新架构机制」原则；第 5 项（重复证据显式拒绝）等架构明确口径，不预改。
 - **本轮零变更**：无代码/文档修改，仅本登记。
+
+## H-028 | 2026-12-07 | 执行 Agent | M1 四次修订完成（第三次架构复核三项必修）
+
+- **审查单来源**：架构 Agent 第三次复核（0cca98e 实际 diff）——H-028-01 证据读取异常静默吞掉、H-028-02 证据与候选行可变对象别名、H-028-03 轨迹结构验证不完整 + 证据结构/异常保护缺口。外置完整性锚按架构裁定保留为架构决策（待库主结合威胁模型确认），**本修单不包含**。
+- **逐项修复**：
+  1. **H-028-01（router.py）**：删除 `_snapshot()` 中 `except Exception: rejected_evidence = []` 的静默降级——`registry.ledger.rejected_rows()` 读取失败时异常直接向上传播，阻止生成可派发快照（fail closed，派发账零落账）；新增测试：证据读取注入失败 → route 抛异常且派发账无记录。
+  2. **H-028-02（router.py + registry.py）**：`_snapshot()` 证据改 `copy.deepcopy(registry.ledger.rejected_rows())`，`registry._candidates()` 拒收候选行同步 deepcopy——证据副本、候选副本、台账内部对象三者彻底解除引用别名；新增测试：拒收候选与证据行 `is not` 断言 + 篡改候选对象证据副本不受影响。
+  3. **H-028-03（replay.py）**：结构验证层补全——
+     - `_trace_check` 新增：record_ref 严格整数（显式排除 bool）、disposition 固定枚举（TRACE_DISPOSITIONS，与 registry._full_trace 产出同口径）、reason 与处置类型一致、candidate_fingerprint 与候选行实际指纹一致（无指纹行须为 "unverified"）；
+     - `_evidence_payloads` 新增：条目结构校验（非 dict / row 非 dict → fail closed 不静默跳过）、整条证据规范化查重（重复 → 显式拒绝 fail closed）、背书匹配口径修正为证据行载荷 `_canon(e["row"])`（修复本轮自查发现的匹配 bug）；
+     - `replay()` 顶层异常保护：任何畸形快照导致的异常一律转为规范化 fail-closed 结果（`replay structural error`），不再向调用方抛异常。
+- **测试证据**：`python3 test_m1.py` 退出码 **0**，**67 例全过**（58 + H-028 新增 9 例：证据读取失败阻断派发、对象独立性、证据畸形/重复 fail closed、bool record_ref、disposition 枚举、reason 不一致、轨迹指纹不一致；既有 5 例断言口径随结构层前移同步更新——删指纹伪造现在被结构层更早拦截，fail closed 语义不变）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`。
+- **脱敏扫描**：零命中。
+- **未改动**：契约 v0.9、设计稿 v0.7、正式规范 references/；外置完整性锚未实施（待库主裁定）。
+- **待办**：架构 Agent 第四次复核 → 通过后 Codex T-CODEX-001 独立验证 → 库主人工验收（含外置锚威胁模型裁定）。

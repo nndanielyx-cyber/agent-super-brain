@@ -603,6 +603,7 @@ class TestH025Fixes(Base):
         idx = next(i for i, t in enumerate(trace)
                    if t["disposition"] in ("selected", "loser", "future_effective"))
         di["rule_candidates"][idx].pop("fingerprint", None)
+        trace[idx]["candidate_fingerprint"] = "unverified"   # 连轨迹指纹声明一起伪造
         trace[idx]["disposition"] = "rejected_batch"
         trace[idx]["reason"] = "batch_rejected"
         rep = replay(snap)
@@ -668,6 +669,94 @@ class TestH025Fixes(Base):
         rep = replay(snap)
         self.assertTrue(rep["consistent"], rep["differences"])
 
+
+    # ---- H-028-01：证据读取失败不得静默降级（fail closed，无派发） ----
+    def test_evidence_read_failure_blocks_dispatch(self):
+        self.seed_std()
+        def boom():
+            raise RuntimeError("ledger rejected_rows read failed")
+        self.ledger.rejected_rows = boom
+        with self.assertRaises(RuntimeError):
+            route({"task_id": "T-90", "task_type": "implementation", "stage": "execute",
+                   "capabilities": ["implementation"]}, self.registry, as_of_time=iso())
+        self.assertEqual(len(self.dispatch.records), 0)   # 无派发落账
+
+    # ---- H-028-02：证据与候选行对象独立（deepcopy 解别名） ----
+    def test_evidence_object_independence(self):
+        self.seed_std()
+        bad = rule_row("AI-777", "implementation", "execute", seq=50)
+        bad["identity_id"] = ""
+        with self.assertRaises(LedgerError):
+            self.ledger.append_batch([bad], "b-rej-x", iso())   # 整批拒收留痕
+        result = route({"task_id": "T-91", "task_type": "implementation", "stage": "execute",
+                        "capabilities": ["implementation"]}, self.registry, as_of_time=iso())
+        self.assertEqual(result["outcome"], "dispatched")
+        di = result["replay_snapshot"]["decision_inputs"]
+        rej_idx = [i for i, t in enumerate(di["rule_filter_trace"])
+                   if t["disposition"] == "rejected_batch"]
+        self.assertTrue(rej_idx)
+        i = rej_idx[0]
+        # 候选行与证据行不是同一对象
+        ev_rows = [e["row"] for e in di["rejected_batches_evidence"]]
+        self.assertTrue(all(di["rule_candidates"][i] is not r for r in ev_rows))
+        # 篡改候选对象不影响证据副本
+        di["rule_candidates"][i]["state"] = "TAMPERED"
+        self.assertTrue(all(r.get("state") != "TAMPERED" for r in ev_rows))
+
+    # ---- H-028-03：轨迹/证据结构验证层 ----
+    def test_replay_malformed_evidence_fails_closed(self):
+        snap = self._dispatched("T-92")
+        snap["decision_inputs"]["rejected_batches_evidence"] = [{"row": "not-a-dict"}]
+        rep = replay(snap)                                    # 不抛异常，规范化 fail closed
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+        self.assertIn("malformed entry", " ".join(rep["differences"]))
+
+    def test_replay_duplicate_evidence_fails_closed(self):
+        snap = self._dispatched("T-93")
+        di = snap["decision_inputs"]
+        row = {"identity_id": "AI-000", "record_type": "route_rule", "sequence": 0,
+               "effective_at": T0, "state": "", "rule_content": "",
+               "rule_version": "", "capabilities": [], "source_task_id": ""}
+        entry = {"batch_id": "b-dup", "reason": "schema invalid", "row": row}
+        di["rejected_batches_evidence"] = [entry, dict(entry)]   # 整条重复
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+        self.assertIn("duplicate entry", " ".join(rep["differences"]))
+
+    def test_replay_bool_record_ref_fails_closed(self):
+        snap = self._dispatched("T-94")
+        snap["decision_inputs"]["rule_filter_trace"][0]["record_ref"] = True   # bool 冒充 int
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+
+    def test_replay_disposition_enum_fails_closed(self):
+        snap = self._dispatched("T-95")
+        snap["decision_inputs"]["rule_filter_trace"][0]["disposition"] = "bogus"
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+
+    def test_replay_reason_mismatch_fails_closed(self):
+        snap = self._dispatched("T-96")
+        trace = snap["decision_inputs"]["rule_filter_trace"][0]
+        trace["disposition"] = "selected"
+        trace["reason"] = "bogus_reason"                      # 与处置类型不一致
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+
+    def test_replay_trace_fingerprint_mismatch_fails_closed(self):
+        snap = self._dispatched("T-97")
+        snap["decision_inputs"]["rule_filter_trace"][0]["candidate_fingerprint"] = \
+            "sha256-v2:" + "0" * 64                           # 与候选行实际指纹不一致
+        rep = replay(snap)
+        self.assertFalse(rep["consistent"])
+        self.assertTrue(rep["fail_closed"])
+        self.assertIn("1:1/structural", " ".join(rep["differences"]))
+
     def test_commit_dispatch_critical_section(self):
         self.seed_std()
         seen = {}
@@ -711,6 +800,7 @@ class TestH025Fixes(Base):
     def test_replay_missing_rule_candidate_fingerprint_fails_closed(self):
         snap = self._dispatched("T-70")
         del snap["decision_inputs"]["rule_candidates"][0]["fingerprint"]
+        snap["decision_inputs"]["rule_filter_trace"][0]["candidate_fingerprint"] = "unverified"
         rep = replay(snap)
         self.assertFalse(rep["consistent"])
         self.assertTrue(rep["fail_closed"])
@@ -718,7 +808,7 @@ class TestH025Fixes(Base):
 
     def test_replay_missing_identity_row_fingerprint_fails_closed(self):
         snap = self._dispatched("T-71")
-        del snap["decision_inputs"]["identity_row"]["fingerprint"]
+        del snap["decision_inputs"]["identity_row"]["fingerprint"]   # 登记副本不走轨迹，直查缺指纹
         rep = replay(snap)
         self.assertFalse(rep["consistent"])
         self.assertTrue(rep["fail_closed"])
@@ -727,6 +817,7 @@ class TestH025Fixes(Base):
     def test_replay_missing_state_candidate_fingerprint_fails_closed(self):
         snap = self._dispatched("T-72")
         del snap["decision_inputs"]["identity_state_candidates"][0]["fingerprint"]
+        snap["decision_inputs"]["identity_state_filter_trace"][0]["candidate_fingerprint"] = "unverified"
         rep = replay(snap)
         self.assertFalse(rep["consistent"])
         self.assertTrue(rep["fail_closed"])

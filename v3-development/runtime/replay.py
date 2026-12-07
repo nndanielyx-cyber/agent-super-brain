@@ -19,24 +19,47 @@ from router import RULE_VERSIONS
 
 SORT_BASIS = "effective_at desc, sequence desc, batch_id desc"
 
+# H-028-03：轨迹处置固定枚举及 reason 合法值（与 registry._full_trace 产出同口径）
+TRACE_DISPOSITIONS = {
+    "selected": {"sort_rank"},
+    "loser": {"sort_rank", "ambiguity_fail_closed"},
+    "future_effective": {"not_yet_effective"},
+    "rejected_batch": {"batch_rejected"},
+}
+
 
 def _sort_key(r):
     return (r["effective_at"], r["sequence"], r["batch_id"])
 
 
-def _trace_check(trace, n_candidates):
-    """轨迹与候选全集逐条对应校验（H-027）：无缺项、无重复、无越界。
+def _trace_check(trace, candidates):
+    """轨迹与候选全集逐条对应 + 结构完整校验（H-027 / H-028-03）。
 
+    - 条目数 == 候选数（无缺项）；record_ref 严格整数（排除 bool）、不越界、不重复；
+    - disposition 固定枚举；reason 与处置类型一致；
+    - candidate_fingerprint 与候选行实际指纹一致（无指纹行须为 "unverified"）。
     返回 [(disposition, reason)…] 或 None（结构违规 → fail closed）。
     """
-    if len(trace or []) != n_candidates:
+    n = len(candidates or [])
+    if len(trace or []) != n:
         return None
-    out = [None] * n_candidates
+    out = [None] * n
     for item in trace or []:
-        ref = item.get("record_ref")
-        if not isinstance(ref, int) or not (0 <= ref < n_candidates) or out[ref] is not None:
+        if not isinstance(item, dict):
             return None
-        out[ref] = (item.get("disposition"), item.get("reason"))
+        ref = item.get("record_ref")
+        if isinstance(ref, bool) or not isinstance(ref, int) \
+                or not (0 <= ref < n) or out[ref] is not None:
+            return None
+        disp = item.get("disposition")
+        if disp not in TRACE_DISPOSITIONS:
+            return None
+        if item.get("reason") not in TRACE_DISPOSITIONS[disp]:
+            return None
+        expected_fp = candidates[ref].get("fingerprint", "unverified")
+        if item.get("candidate_fingerprint") != expected_fp:
+            return None
+        out[ref] = (disp, item.get("reason"))
     return out
 
 
@@ -48,11 +71,28 @@ def _canon(row):
         return json.dumps(row, ensure_ascii=False, sort_keys=True, default=str)
 
 
-def _evidence_payloads(evidence):
-    """拒收证据行的规范化载荷集合；证据字段缺失返回 None（不可信）。"""
+def _evidence_payloads(evidence, label, differences):
+    """拒收证据结构校验 + 规范化载荷集合（H-028-03）。
+
+    - 证据字段缺失（None）→ 返回 None（任何 rejected 声明均不可豁免 → fail closed）；
+    - 条目非 dict 或 row 非 dict → fail closed（畸形结构不静默跳过）；
+    - 整条证据规范化后重复 → 显式拒绝（fail closed）。
+    """
     if evidence is None:
         return None
-    return {_canon(e.get("row") or {}) for e in evidence}
+    payloads = []
+    seen = set()
+    for e in evidence:
+        if not isinstance(e, dict) or not isinstance(e.get("row"), dict):
+            differences.append("%s rejected_batches_evidence malformed entry (fail closed)" % label)
+            return None
+        p_full = _canon(e)
+        if p_full in seen:
+            differences.append("%s rejected_batches_evidence duplicate entry (fail closed)" % label)
+            return None
+        seen.add(p_full)
+        payloads.append(_canon(e["row"]))    # 背书匹配口径 = 证据行载荷
+    return set(payloads)
 
 
 def _rerun_candidates(candidates, dispositions, as_of_time):
@@ -110,11 +150,13 @@ def _verify_candidates(candidates, trace, label, differences, evidence):
     - 其余有效决策记录：缺指纹即 fail closed，有指纹则 sha256-v2 重算复验。
     """
     n = len(candidates or [])
-    dispositions = _trace_check(trace, n)
+    dispositions = _trace_check(trace, candidates or [])
     if dispositions is None:
-        differences.append("%s filter_trace does not correspond 1:1 with candidates (fail closed)" % label)
+        differences.append("%s filter_trace fails 1:1/structural validation (fail closed)" % label)
         return True
-    ev = _evidence_payloads(evidence)
+    ev = _evidence_payloads(evidence, label, differences)
+    if ev is None and evidence is not None:
+        return True                    # 证据结构畸形 / 重复 → fail closed
     bad = False
     for i, row in enumerate(candidates or []):
         disp = dispositions[i][0]
@@ -149,7 +191,22 @@ def _same_row(a, b):
 
 
 def replay(snapshot):
-    """返回 {rerun, original_decision, consistent, differences, fail_closed}。"""
+    """返回 {rerun, original_decision, consistent, differences, fail_closed}。
+
+    顶层异常保护（H-028-03）：任何畸形快照结构导致的异常一律转为
+    规范化 fail-closed 结果，不让 replay() 向调用方抛异常。
+    """
+    try:
+        return _replay_inner(snapshot)
+    except Exception as e:
+        decision = snapshot.get("decision") if isinstance(snapshot, dict) else None
+        return {"rerun": None, "original_decision": decision,
+                "consistent": False,
+                "differences": ["replay structural error: %r" % e],
+                "fail_closed": True}
+
+
+def _replay_inner(snapshot):
     differences = []
     fail_closed = False
 
@@ -186,7 +243,7 @@ def replay(snapshot):
                 "consistent": False, "differences": differences, "fail_closed": True}
 
     # 3. 重跑规则候选（轨迹结构已在步骤 2 校验通过）
-    rule_disp = _trace_check(di.get("rule_filter_trace"), len(di.get("rule_candidates") or []))
+    rule_disp = _trace_check(di.get("rule_filter_trace"), di.get("rule_candidates") or [])
     rule_effective, rule_trace, rule_conflict = _rerun_candidates(
         di.get("rule_candidates") or [], rule_disp, as_of)
     rule_top = rule_effective[0] if rule_effective else None
@@ -206,7 +263,7 @@ def replay(snapshot):
     else:
         # 4. 重跑身份状态候选
         st_disp = _trace_check(di.get("identity_state_filter_trace"),
-                               len(di.get("identity_state_candidates") or []))
+                               di.get("identity_state_candidates") or [])
         st_effective, st_trace, st_conflict = _rerun_candidates(
             di.get("identity_state_candidates") or [],
             st_disp, as_of)

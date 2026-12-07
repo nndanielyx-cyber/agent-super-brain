@@ -10,6 +10,8 @@
 - 本模块只读；派发提交经 commit_dispatch 原子校验版本后写入派发账（dispatch ledger）
 """
 
+import copy
+
 from fingerprint import canonical_payload
 from ledger import LedgerError
 
@@ -54,7 +56,8 @@ class Registry:
         for rej in self.ledger.rejected_rows():
             try:
                 if pred(rej["row"]):
-                    cands.append({"row": rej["row"], "rejected_batch": True})
+                    # H-028-02：候选集拒收行 deepcopy，与台账内部对象/证据副本解除别名
+                    cands.append({"row": copy.deepcopy(rej["row"]), "rejected_batch": True})
             except KeyError:
                 continue
         return cands

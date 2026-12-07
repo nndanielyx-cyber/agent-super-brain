@@ -8,6 +8,7 @@
 - 约束策略 v1：空约束列表 = 通过；任何未支持约束 → E-CONSTRAINT-CONFLICT（fail closed）
 """
 
+import copy
 import datetime
 
 from registry import RegistryError
@@ -298,10 +299,10 @@ def _snapshot(registry, task_input, as_of, ledger_version, rule_version, identit
               selected, conflict, outcome, identity_id, error_code,
               identity_conflict_check="pass", identity_state_conflict_check="pass"):
     # H-027：决策时点拒收批次行留痕快照——回放时 rejected_batch 声明必须与证据匹配
-    try:
-        rejected_evidence = list(registry.ledger.rejected_rows())
-    except Exception:
-        rejected_evidence = []
+    # H-028-01：证据读取失败不得静默降级为空列表（否则派发成功但快照不可回放）——
+    #           读取异常直接向上传播，阻止生成可派发快照（fail closed）
+    # H-028-02：deepcopy 彻底解除证据副本与台账内部对象（及候选集副本）的引用别名
+    rejected_evidence = copy.deepcopy(registry.ledger.rejected_rows())
     return {
         "identity_conflict_check": identity_conflict_check,
         "identity_state_conflict_check": identity_state_conflict_check,
