@@ -757,6 +757,23 @@ class TestH025Fixes(Base):
         self.assertTrue(rep["fail_closed"])
         self.assertIn("1:1/structural", " ".join(rep["differences"]))
 
+
+    # ---- H-029：身份登记冲突（identity_row=None）的回放错误码一致 ----
+    def test_replay_identity_ambiguous_consistent(self):
+        self.seed_std()
+        # 同批次两行 AI-002 登记行同 effective_at + sequence + batch_id，内容不同 → 并列冲突
+        a = identity_row("AI-002", ["implementation", "testing"], eff=T0, seq=20)
+        b = identity_row("AI-002", ["implementation", "testing", "extra"], eff=T0, seq=20)
+        self.ledger.append_batch([a, b], "b-conflict", T0)
+        result = route({"task_id": "T-98", "task_type": "implementation", "stage": "execute",
+                        "capabilities": ["implementation"]}, self.registry, as_of_time=iso())
+        self.assertEqual(result["outcome"], "blocked")
+        self.assertEqual(result["error_code"], "E-AMBIGUOUS-RECORD")
+        self.assertIsNone(result["replay_snapshot"]["decision_inputs"]["identity_row"])
+        rep = replay(result["replay_snapshot"])
+        self.assertTrue(rep["consistent"], rep["differences"])       # 不再误判 UNKNOWN
+        self.assertEqual(rep["rerun"]["error_code"], "E-AMBIGUOUS-RECORD")
+
     def test_commit_dispatch_critical_section(self):
         self.seed_std()
         seen = {}

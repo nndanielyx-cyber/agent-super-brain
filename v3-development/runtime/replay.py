@@ -255,11 +255,13 @@ def _replay_inner(snapshot):
         rerun_error = "E-NO-RULE"
     elif sel_rule is None or not _same_row(rule_top, sel_rule):
         rerun_error = "RULE_MISMATCH"
+    elif snapshot.get("identity_conflict_check") == "E-AMBIGUOUS-RECORD":
+        # H-029：身份登记并列冲突（identity_row=None 但快照标记冲突）——
+        # 必须先于「未登记」分支判定，否则冲突被错误重放为 E-IDENTITY-UNKNOWN
+        rerun_error = "E-AMBIGUOUS-RECORD"
     elif identity_row is None:
         # 身份未登记：重跑结论与原决策必须同为 E-IDENTITY-UNKNOWN（H-025 R-003）
         rerun_error = "E-IDENTITY-UNKNOWN"
-    elif snapshot.get("identity_conflict_check") == "E-AMBIGUOUS-RECORD":
-        rerun_error = "E-AMBIGUOUS-RECORD"
     else:
         # 4. 重跑身份状态候选
         st_disp = _trace_check(di.get("identity_state_filter_trace"),

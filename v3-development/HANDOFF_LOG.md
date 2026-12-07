@@ -538,3 +538,12 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
   2. `MASTER_PLAN.md`：M1 里程碑 → 实现完成，待第四次架构复核 → Codex 独立验证 → 库主验收（指向 TASK_BOARD T-003 / HANDOFF_LOG H-024~H-028）。
 - **纪律确认**：后续每次修订提交同步更新任务板与主计划，不再让单一文件滞后于实际状态。
 - **runtime 零变更**：本轮仅文档同步。
+
+## H-029 | 2026-12-07 | 执行 Agent | M1 五次修订完成（第四次复核必修：身份冲突回放错误码）
+
+- **审查单来源**：架构 Agent 第四次复核（80ba21d 实际 diff）——`_replay_inner()` 分支顺序缺陷：身份登记并列冲突时 `identity_row=None` 且快照带 `identity_conflict_check="E-AMBIGUOUS-RECORD"`，但回放先落入 `identity_row is None` 分支，把冲突错误重放为 `E-IDENTITY-UNKNOWN`，与原决策不一致。原决策（router 侧）判定正确，纯回放分支逻辑问题。
+- **修复（replay.py）**：调整分支顺序——`identity_conflict_check == "E-AMBIGUOUS-RECORD"` 检查提到 `identity_row is None` 之前。`identity_row=None` 的两种成因（登记行不存在 / 登记行并列冲突）由此正确区分：冲突 → `E-AMBIGUOUS-RECORD`，真正未登记 → `E-IDENTITY-UNKNOWN`。与 state 侧既有顺序（冲突检查在前）对齐。
+- **测试证据**：`python3 test_m1.py` 退出码 **0**，**68 例全过**（67 + 新增 1：同批次双登记行并列冲突 → 原决策 `E-AMBIGUOUS-RECORD` → 回放一致且重跑错误码相同；修复前该测试必失败）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描零命中。
+- **任务板/主计划同步**：T-003 状态与 MASTER_PLAN M1 里程碑随本提交一并更新至「H-029 修订完成，待架构第五次复核」（纪律：修订提交同步两文件）。
+- **未改动**：契约 v0.9、设计稿 v0.7、正式规范 references/；外置完整性锚仍待库主裁定。
+- **待办**：架构 Agent 复核此修复 → 通过后 Codex T-CODEX-001 独立验证 → 库主人工验收。
