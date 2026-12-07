@@ -1,0 +1,8 @@
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: FAILED
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+shasum: WARNING: 1 computed checksum did NOT match
+CHECKSUM_FAIL: migration digest mismatch -> ABORT before migrate

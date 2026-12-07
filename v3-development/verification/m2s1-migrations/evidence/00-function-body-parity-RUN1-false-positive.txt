@@ -1,0 +1,6 @@
+write_task_event: baseline_lines=49 migration_lines=49 normalized_identical=True
+create_task_tx: baseline_lines=47 migration_lines=47 normalized_identical=True
+orphan_cleanup_decision: baseline_lines=12 migration_lines=12 normalized_identical=True
+migration_function_set=['create_task_tx', 'orphan_cleanup_decision', 'write_task_event'] expected=['write_task_event', 'create_task_tx', 'orphan_cleanup_decision'] extra=[]
+FAIL: test-only function present or unexpected function in production migration
+PARITY=FAIL

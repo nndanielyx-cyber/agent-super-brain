@@ -1,0 +1,18 @@
+--- down 1 (from version 3) ---
+3/d create_functions (1.768875ms)
+DOWN_FROM_3 RC=0
+--- down 1 (from version 2) ---
+2/d create_tables (4.373333ms)
+DOWN_FROM_2 RC=0
+--- down 1 (from version 1) ---
+1/d create_schema (1.729667ms)
+DOWN_FROM_1 RC=0
+--- down 1 (from version 3) ---
+3/d create_functions (1.935667ms)
+DOWN_FROM_3 RC=0
+--- down 1 (from version 2) ---
+2/d create_tables (4.335083ms)
+DOWN_FROM_2 RC=0
+--- down 1 (from version 1) ---
+1/d create_schema (1.653166ms)
+DOWN_FROM_1 RC=0

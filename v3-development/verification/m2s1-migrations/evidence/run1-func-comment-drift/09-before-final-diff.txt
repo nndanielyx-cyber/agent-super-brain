@@ -1,0 +1,47 @@
+2,5c2
+< ERROR:  relation "schema_migrations" does not exist
+< LINE 1: SELECT version::text || ' dirty=' || dirty FROM schema_migra...
+<                                                         ^
+< (none)
+---
+> 3 dirty=false
+6a4,11
+> audit_log
+> event_record
+> evidence_reference
+> idempotency_record
+> task_projection
+> task_record
+> transactional_outbox
+> upload_intent
+7a13,15
+> create_task_tx(p_task_id uuid, p_title text, p_actor text, p_idem_key text, p_fingerprint text)
+> orphan_cleanup_decision(p_object_uri text)
+> write_task_event(p_interface text, p_task_id uuid, p_actor text, p_idem_key text, p_fingerprint text, p_event_type text, p_prev jsonb, p_new text, p_expected_seq integer)
+8a17,27
+> audit_log_pkey
+> event_record_pkey
+> evidence_reference_pkey
+> idempotency_record_pkey
+> task_projection_pkey
+> task_record_pkey
+> transactional_outbox_pkey
+> upload_intent_pkey
+> uq_event_task_seq
+> uq_idem_create
+> uq_idem_task
+9a29,30
+> event_no_delete
+> event_no_update
+11,18c32,33
+< ERROR:  relation "m2.task_record" does not exist
+< LINE 1: SELECT 'task_record=' || count(*) FROM m2.task_record
+<                                                ^
+< (no task_record)
+< ERROR:  relation "m2.event_record" does not exist
+< LINE 1: SELECT 'event_record=' || count(*) FROM m2.event_record
+<                                                 ^
+< (no event_record)
+---
+> task_record=0
+> event_record=0

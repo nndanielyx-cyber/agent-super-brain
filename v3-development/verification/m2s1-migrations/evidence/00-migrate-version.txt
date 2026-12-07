@@ -1,0 +1,7 @@
+=== S1 RUN META ===
+RUN_AT=2026-12-07 22:11:24 +0800
+MIGRATE_BIN=/opt/homebrew/bin/migrate
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_admin@127.0.0.1:5436/m2s1?sslmode=disable
+MIGRATION_DIR=/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations

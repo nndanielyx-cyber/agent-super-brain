@@ -1,0 +1,12 @@
+=== S1 BOUNDARY CHECKS (executed 2026-12-07 22:11:50 +0800) ===
+-- test-only function excluded from deployed schema --
+deployed_faulty_count=0
+-- roles present (S1 created none beyond cluster bootstrap admin) --
+roles=m2_admin
+-- migration files contain no GRANT / SECURITY DEFINER / ALTER DEFAULT PRIVILEGES (permission scope is S2) --
+migrations/000003_create_functions.up.sql:6:-- No grants / SECURITY DEFINER changes here (S2 scope).
+UNEXPECTED_PRIVILEGE_STATEMENT_FOUND
+-- migration state --
+schema_migrations=3 dirty=false
+-- gate-001 instance untouched (port 5433 still serving) --
+127.0.0.1:5433 - accepting connections

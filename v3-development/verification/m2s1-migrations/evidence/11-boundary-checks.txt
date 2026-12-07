@@ -1,0 +1,11 @@
+=== S1 BOUNDARY CHECKS (executed 2026-12-07 22:11:57 +0800) ===
+-- test-only function excluded from deployed schema --
+deployed_faulty_count=0
+-- roles present (S1 created none beyond cluster bootstrap admin) --
+roles=m2_admin
+-- non-comment SQL statements containing privilege keywords (permission scope is S2) --
+NONE_FOUND (only baseline event append-protection REVOKE FROM PUBLIC is present)
+-- migration state --
+schema_migrations=3 dirty=false
+-- gate-001 instance untouched (port 5433 still serving) --
+127.0.0.1:5433 - accepting connections

@@ -1,0 +1,84 @@
+-- columns (table.column|type|nullable) --
+audit_log.action|text|NO
+audit_log.actor|text|NO
+audit_log.at|timestamp with time zone|NO
+audit_log.audit_id|bigint|NO
+audit_log.detail|jsonb|YES
+event_record.actor_id|text|NO
+event_record.created_at|timestamp with time zone|NO
+event_record.event_id|uuid|NO
+event_record.event_type|text|NO
+event_record.new_status|text|NO
+event_record.payload|jsonb|NO
+event_record.previous_status|jsonb|YES
+event_record.request_fingerprint|text|YES
+event_record.task_id|uuid|NO
+event_record.task_seq|integer|NO
+evidence_reference.evidence_id|uuid|NO
+evidence_reference.media_type|text|YES
+evidence_reference.object_uri|text|NO
+evidence_reference.purpose|text|YES
+evidence_reference.recorded_at|timestamp with time zone|NO
+evidence_reference.sha256|text|NO
+evidence_reference.size_bytes|bigint|NO
+evidence_reference.task_id|uuid|NO
+evidence_reference.uploaded_by|text|NO
+idempotency_record.actor_id|text|NO
+idempotency_record.completed_at|timestamp with time zone|YES
+idempotency_record.created_at|timestamp with time zone|NO
+idempotency_record.idempotency_key|text|NO
+idempotency_record.interface_name|text|NO
+idempotency_record.operation_id|uuid|NO
+idempotency_record.operation_status|text|NO
+idempotency_record.request_fingerprint|text|NO
+idempotency_record.response_snapshot|jsonb|YES
+idempotency_record.resulting_event_ids|ARRAY|YES
+idempotency_record.resulting_task_seq|integer|YES
+idempotency_record.scope|text|NO
+idempotency_record.task_id|uuid|YES
+task_projection.applied_seq|integer|NO
+task_projection.current_status|text|NO
+task_projection.task_id|uuid|NO
+task_projection.updated_at|timestamp with time zone|NO
+task_record.created_at|timestamp with time zone|NO
+task_record.created_by|text|NO
+task_record.current_status|text|NO
+task_record.last_task_seq|integer|NO
+task_record.task_id|uuid|NO
+task_record.title|text|NO
+transactional_outbox.attempts|integer|NO
+transactional_outbox.created_at|timestamp with time zone|NO
+transactional_outbox.delivered_at|timestamp with time zone|YES
+transactional_outbox.event_id|uuid|NO
+transactional_outbox.outbox_id|bigint|NO
+transactional_outbox.payload|jsonb|NO
+transactional_outbox.status|text|NO
+transactional_outbox.task_id|uuid|NO
+upload_intent.actor_id|text|NO
+upload_intent.created_at|timestamp with time zone|NO
+upload_intent.idempotency_key|text|NO
+upload_intent.intent_id|uuid|NO
+upload_intent.object_uri|text|NO
+upload_intent.status|text|NO
+upload_intent.updated_at|timestamp with time zone|NO
+-- functions (name(args)|md5(prosrc)) --
+create_task_tx(p_task_id uuid, p_title text, p_actor text, p_idem_key text, p_fingerprint text)|d66ab76f33dc922fc559c3e1850ea373
+orphan_cleanup_decision(p_object_uri text)|32e9e63bef536041f1e5b935eba49b2c
+write_task_event(p_interface text, p_task_id uuid, p_actor text, p_idem_key text, p_fingerprint text, p_event_type text, p_prev jsonb, p_new text, p_expected_seq integer)|b534ae893cd361dd19a323e2d45a8044
+-- indexes --
+audit_log_pkey|CREATE UNIQUE INDEX audit_log_pkey ON m2.audit_log USING btree (audit_id)
+event_record_pkey|CREATE UNIQUE INDEX event_record_pkey ON m2.event_record USING btree (event_id)
+evidence_reference_pkey|CREATE UNIQUE INDEX evidence_reference_pkey ON m2.evidence_reference USING btree (evidence_id)
+idempotency_record_pkey|CREATE UNIQUE INDEX idempotency_record_pkey ON m2.idempotency_record USING btree (operation_id)
+task_projection_pkey|CREATE UNIQUE INDEX task_projection_pkey ON m2.task_projection USING btree (task_id)
+task_record_pkey|CREATE UNIQUE INDEX task_record_pkey ON m2.task_record USING btree (task_id)
+transactional_outbox_pkey|CREATE UNIQUE INDEX transactional_outbox_pkey ON m2.transactional_outbox USING btree (outbox_id)
+upload_intent_pkey|CREATE UNIQUE INDEX upload_intent_pkey ON m2.upload_intent USING btree (intent_id)
+uq_event_task_seq|CREATE UNIQUE INDEX uq_event_task_seq ON m2.event_record USING btree (task_id, task_seq)
+uq_idem_create|CREATE UNIQUE INDEX uq_idem_create ON m2.idempotency_record USING btree (interface_name, actor_id, idempotency_key) WHERE (scope = 'create'::text)
+uq_idem_task|CREATE UNIQUE INDEX uq_idem_task ON m2.idempotency_record USING btree (interface_name, task_id, actor_id, idempotency_key) WHERE (scope = 'task'::text)
+-- rules --
+event_record.event_no_delete|CREATE RULE event_no_delete AS
+    ON DELETE TO m2.event_record DO INSTEAD NOTHING;
+event_record.event_no_update|CREATE RULE event_no_update AS
+    ON UPDATE TO m2.event_record DO INSTEAD NOTHING;

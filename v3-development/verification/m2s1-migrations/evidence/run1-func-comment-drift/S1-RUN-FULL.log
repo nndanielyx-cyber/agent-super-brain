@@ -1,0 +1,82 @@
+=== S1 RUN META ===
+RUN_AT=2026-12-07 22:10:13 +0800
+MIGRATE_BIN=/opt/homebrew/bin/migrate
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_admin@127.0.0.1:5436/m2s1?sslmode=disable
+MIGRATION_DIR=/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations
+
+=== STEP 1: digest gate BEFORE migrate up ===
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: OK
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+CHECKSUM_OK: all migration files match locked manifest
+STEP1_RC=0
+
+=== STEP 2: object inventory BEFORE migration ===
+INVENTORY_WRITTEN=02-objects-before.txt
+
+=== STEP 3: migrate up (all versions) ===
+1/u create_schema (1.608209ms)
+2/u create_tables (8.7385ms)
+3/u create_functions (11.702042ms)
+STEP3_RC=0
+
+=== STEP 4: object inventory AFTER migration ===
+INVENTORY_WRITTEN=04-objects-after-up.txt
+
+=== STEP 5: repeat migrate up (expected NO-OP, not an error) ===
+no change
+STEP5_RC=0 (0 = no-op success; no custom engine built to force nonzero)
+INVENTORY_WRITTEN=05-objects-after-repeat-up.txt
+REPEAT_DIFF_LINES=0 (0 = version/schema unchanged)
+
+=== STEP 6: SHA-256 tamper -> must BLOCK (real file, trap-restored) ===
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: FAILED
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+shasum: WARNING: 1 computed checksum did NOT match
+CHECKSUM_FAIL: migration digest mismatch -> ABORT before migrate
+STEP6_RC=1 (nonzero expected: digest mismatch blocks execution)
+--- digest gate AFTER restore ---
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: OK
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+CHECKSUM_OK: all migration files match locked manifest
+STEP6_RESTORE_RC=0 (0 expected)
+TAMPER_DRILL=PASS
+
+=== STEP 7: stepwise down (one version per command, RESTRICT/no CASCADE) ===
+--- down 1 (from version 3) ---
+3/d create_functions (1.768875ms)
+DOWN_FROM_3 RC=0
+INVENTORY_WRITTEN=07-objects-after-down-from-3.txt
+--- down 1 (from version 2) ---
+2/d create_tables (4.373333ms)
+DOWN_FROM_2 RC=0
+INVENTORY_WRITTEN=07-objects-after-down-from-2.txt
+--- down 1 (from version 1) ---
+1/d create_schema (1.729667ms)
+DOWN_FROM_1 RC=0
+INVENTORY_WRITTEN=07-objects-after-down-from-1.txt
+
+=== STEP 8: final up restore (leave DB in migrated state for review) ===
+1/u create_schema (1.670333ms)
+2/u create_tables (7.894958ms)
+3/u create_functions (10.164625ms)
+STEP8_RC=0
+INVENTORY_WRITTEN=08-objects-final.txt
+
+=== STEP 9: before/final object diff ===
+DIFF_WRITTEN=09-before-final-diff.txt (expected: schema_migrations 0->3 plus 8 tables/3 functions/2 indexes/2 rules)
+
+S1_DRYRUN_COMPLETE

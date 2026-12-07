@@ -1,0 +1,8 @@
+65c65
+< create_task_tx(p_task_id uuid, p_title text, p_actor text, p_idem_key text, p_fingerprint text)|d66ab76f33dc922fc559c3e1850ea373
+---
+> create_task_tx(p_task_id uuid, p_title text, p_actor text, p_idem_key text, p_fingerprint text)|596fbb5a5b7b2bf1099eef201b6dd4de
+67c67
+< write_task_event(p_interface text, p_task_id uuid, p_actor text, p_idem_key text, p_fingerprint text, p_event_type text, p_prev jsonb, p_new text, p_expected_seq integer)|b534ae893cd361dd19a323e2d45a8044
+---
+> write_task_event(p_interface text, p_task_id uuid, p_actor text, p_idem_key text, p_fingerprint text, p_event_type text, p_prev jsonb, p_new text, p_expected_seq integer)|d36062444617cc3fb5e7ecb83732f7bc
