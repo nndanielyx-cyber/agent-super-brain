@@ -1,0 +1,3 @@
+SCRIPT_CLOSURE_DRILL=PASS
+SCRIPT_CLOSURE_DRILL=PASS  log=/tmp/asb-codex-s2-verify/evidence/fail-drill-script-r2.log
+FAIL_DRILL_script_RC=

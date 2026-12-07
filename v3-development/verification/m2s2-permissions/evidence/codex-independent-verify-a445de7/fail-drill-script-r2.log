@@ -1,0 +1,106 @@
+=== H-S2 INJECTION 4/4 (R2): forced migrate failure -> FAIL + exit 1 ===
+RUN_AT=2026-12-08 00:11:42 +0800
+INJECT_COPY=/tmp/.run_s2_inject_r2.sh
+INJECT_EVIDENCE_DIR=/tmp/s2-fail-drill-evidence-r2
+INJECT_ROOT_PINNED=/tmp/asb-codex-s2-verify/repo/v3-development/verification/m2s2-permissions
+INJECT_TARGET=STEP 2 migrate up (000004 UP)
+INJECT_REPLACEMENT=false -path "$MIG" -database "$DBURL" up > "$EVID/02-migrate-up.log" 2>&1
+INJECT_STATIC_CHECK=ROOT_PIN=1 SENTINEL=1 FALSE_CMD=1 LEFTOVER_UP=0 SYNTAX=OK
+--- injected run output (full, untruncated) ---
+=== S2 RUN META ===
+RUN_AT=2026-12-08 00:11:42 +0800
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_admin@127.0.0.1:5436/m2s2?sslmode=disable
+MIGRATION_DIR=/tmp/asb-codex-s2-verify/repo/v3-development/verification/m2s2-permissions/migrations
+EVIDENCE_DIR=/tmp/s2-fail-drill-evidence-r2
+
+=== STEP 0: rebuild clean database m2s2 and cluster-level roles ===
+
+=== STEP 1: digest gate BEFORE migrate ===
+  PASS: checksum gate OK before up
+
+=== STEP 2: migrate up (versions 1-4) ===
+INJECTED_MIGRATE_STEP_REACHED=YES
+  FAIL: migrate up rc=0
+
+=== STEP 3: baseline state after up ===
+schema_migrations=
+roles=
+  FAIL: version=4 dirty=false
+
+=== STEP 4: item9 - SECURITY DEFINER four-fold protection ===
+
+  FAIL: all 3 functions SECURITY DEFINER
+  FAIL: owner is controlled m2_admin
+  FAIL: search_path fixed (pg_catalog,m2) on all 3
+  PASS: PUBLIC EXECUTE revoked on all 3
+  FAIL: m2_app2 EXECUTE granted on all 3
+  FAIL: m2_evil2 has NO execute
+
+=== STEP 5: item1/2/3/14 - least privilege on tables (app has zero direct DML) ===
+
+  FAIL: app has no SELECT/INSERT/UPDATE/DELETE on any of 8 tables
+  FAIL: audit_log: app cannot SELECT
+  PASS: evil cannot SELECT any table
+
+=== STEP 6: positive - app writes ONLY through controlled functions ===
+create1 rc=2 out=psql: error: connection to server at "127.0.0.1", port 5436 failed: FATAL:  role "m2_app2" does not exist
+  FAIL: app create_task_tx succeeds
+write1 rc=2 out=psql: error: connection to server at "127.0.0.1", port 5436 failed: FATAL:  role "m2_app2" does not exist
+  FAIL: app write_task_event succeeds
+  FAIL: task1 projection at seq2
+
+=== STEP 7: item4 - app cannot bypass controlled functions (direct INSERT/UPDATE/DELETE) ===
+direct insert rc=2 err=
+  PASS: direct INSERT rejected
+direct update rc=2 out=psql: error: connection to server at "127.0.0.1", port 5436 failed: FATAL:  role "m2_app2" does not exist
+  FAIL: app has no UPDATE privilege on event_record
+  FAIL: app has no DELETE privilege on event_record
+  FAIL: direct UPDATE left history untouched (no 'tamper' actor)
+direct delete rc=2 out=psql: error: connection to server at "127.0.0.1", port 5436 failed: FATAL:  role "m2_app2" does not exist
+event rows before/after direct DELETE = []/[]
+  PASS: direct DELETE left all event rows intact (before==after)
+
+=== STEP 8: item2/14 - audit_log isolation (direct read + indirect via function) ===
+  PASS: app SELECT audit_log rejected
+  PASS: no function in m2 references audit_log (indirect read impossible)
+
+=== STEP 9: item1/5 - app DDL rejected + idempotency scope ===
+  PASS: app DDL rejected
+idem diff-fp out=psql: error: connection to server at "127.0.0.1", port 5436 failed: FATAL:  role "m2_app2" does not exist
+  FAIL: same create idem-key different fingerprint -> rejected
+  FAIL: create-scope key did not collide with task-scope (scope separation)
+
+=== STEP 10: item6/7 - task isolation + projection consistency ===
+  FAIL: second task created independently
+  FAIL: task2 projection independent (seq1)
+  FAIL: projection == event tail for both tasks
+
+=== STEP 11: item8 - DEFAULT PRIVILEGES drift protection ===
+  FAIL: new table not auto-granted to app (SELECT)
+  FAIL: new table not auto-granted to PUBLIC
+
+=== STEP 12: S2 ownership ledger proof state ===
+
+  FAIL: ledger has 3 proof rows (0=ledger,1/2=roles)
+
+=== STEP 13: rollback down to 0 (reversible with proof) ===
+  FAIL: down from 4 rc=0
+  FAIL: version=3 dirty=false after down
+  PASS: roles dropped by down
+  PASS: S2 ledger table dropped by down
+  PASS: functions reverted to SECURITY INVOKER
+  FAIL: S1 function bodies unchanged after down (md5)
+
+=== STEP 14: final up restore ===
+  PASS: final up rc=0
+  PASS: final version=4 dirty=false
+
+S2_DRYRUN_RESULT=FAIL
+S2_DRYRUN_COMPLETE
+CHECKS 26 FAILED
+INJECTED_RUN_RC=1
+TEMP_SCRIPT_REMOVED=yes
+TEMP_EVIDENCE_DIR_REMOVED=yes
+SCRIPT_CLOSURE_DRILL=PASS

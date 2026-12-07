@@ -1,0 +1,3 @@
+ERROR:  permission denied for schema m2
+LINE 1: CREATE TABLE m2.evil(x int)
+                     ^

@@ -1,0 +1,4 @@
+ROLE_PREEXIST_DRILL=PASS  log=/tmp/asb-codex-s2-verify/evidence/fail-drill-role-preexist.log
+LEDGER_PREEXIST_DRILL=PASS  log=/tmp/asb-codex-s2-verify/evidence/fail-drill-ledger-preexist.log
+PROOF_TAMPER_DRILL=PASS  log=/tmp/asb-codex-s2-verify/evidence/fail-drill-proof-tamper.log
+SCRIPT_CLOSURE_DRILL=PASS  log=/tmp/asb-codex-s2-verify/evidence/fail-drill-script-r2.log

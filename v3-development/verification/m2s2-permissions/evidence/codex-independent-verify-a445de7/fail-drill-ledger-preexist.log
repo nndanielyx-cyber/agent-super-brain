@@ -1,0 +1,9 @@
+=== H-S2 INJECTION 2/4: pre-existing S2 ledger table -> UP fail closed ===
+RUN_AT=2026-12-08 00:11:41 +0800
+NOTICE:  database "m2s2_drill_ledgerpre" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+UP_RC=1
+LEDGER_STRUCT_UNCHANGED=yes
+LEDGER_ROWS_BEFORE_AFTER=0/0
+LEDGER_PREEXIST_DRILL=PASS

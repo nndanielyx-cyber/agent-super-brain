@@ -1,0 +1,15 @@
+=== H-S2 INJECTION 3/4: tamper role proof -> DOWN fail closed ===
+RUN_AT=2026-12-08 00:11:41 +0800
+NOTICE:  database "m2s2_drill_tamper" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+PROOF_BEFORE=m2-s2-role-owned:000004:a63dfbe40065aa7b490cbb2643eda28a
+PROOF_AFTER=tampered-proof
+DOWN_RC=1
+ROLE_APP_RETAINED=1
+ROLE_EVIL_RETAINED=1
+LEDGER_RETAINED=3
+VERSION_AFTER=3 dirty=true
+PROOF_TAMPER_DRILL=PASS
+PROOF_TAMPER_DRILL=PASS  log=/tmp/asb-codex-s2-verify/evidence/fail-drill-proof-tamper.log
+FAIL_DRILL_proof_tamper_RC=

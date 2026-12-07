@@ -1,0 +1,104 @@
+=== S2 RUN META ===
+RUN_AT=2026-12-08 00:11:37 +0800
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_admin@127.0.0.1:5436/m2s2?sslmode=disable
+MIGRATION_DIR=/tmp/asb-codex-s2-verify/repo/v3-development/verification/m2s2-permissions/migrations
+EVIDENCE_DIR=/tmp/asb-codex-s2-verify/evidence
+
+=== STEP 0: rebuild clean database m2s2 and cluster-level roles ===
+
+=== STEP 1: digest gate BEFORE migrate ===
+  PASS: checksum gate OK before up
+
+=== STEP 2: migrate up (versions 1-4) ===
+  PASS: migrate up rc=0
+
+=== STEP 3: baseline state after up ===
+schema_migrations=4 dirty=false
+roles=m2_app2,m2_evil2
+  PASS: version=4 dirty=false
+
+=== STEP 4: item9 - SECURITY DEFINER four-fold protection ===
+create_task_tx|secdef=true|owner=m2_admin|cfg=search_path=pg_catalog, m2
+orphan_cleanup_decision|secdef=true|owner=m2_admin|cfg=search_path=pg_catalog, m2
+write_task_event|secdef=true|owner=m2_admin|cfg=search_path=pg_catalog, m2
+  PASS: all 3 functions SECURITY DEFINER
+  PASS: owner is controlled m2_admin
+  PASS: search_path fixed (pg_catalog,m2) on all 3
+  PASS: PUBLIC EXECUTE revoked on all 3
+  PASS: m2_app2 EXECUTE granted on all 3
+  PASS: m2_evil2 has NO execute
+
+=== STEP 5: item1/2/3/14 - least privilege on tables (app has zero direct DML) ===
+audit_log|sel=false|ins=false|upd=false|del=false
+event_record|sel=false|ins=false|upd=false|del=false
+evidence_reference|sel=false|ins=false|upd=false|del=false
+idempotency_record|sel=false|ins=false|upd=false|del=false
+task_projection|sel=false|ins=false|upd=false|del=false
+task_record|sel=false|ins=false|upd=false|del=false
+transactional_outbox|sel=false|ins=false|upd=false|del=false
+upload_intent|sel=false|ins=false|upd=false|del=false
+  PASS: app has no SELECT/INSERT/UPDATE/DELETE on any of 8 tables
+  PASS: audit_log: app cannot SELECT
+  PASS: evil cannot SELECT any table
+
+=== STEP 6: positive - app writes ONLY through controlled functions ===
+create1 rc=0 out={"status": "CREATED", "task_id": "11111111-2222-3333-4444-555555555555", "event_id": "5ded8e7c-6745-4f58-97f0-19e8d271c70e", "replayed": false, "operation_id": "7391dd69-2d2d-44e1-96c9-0272c13c7e05"}
+  PASS: app create_task_tx succeeds
+write1 rc=0 out={"status": "SUBMITTED", "event_id": "d3b73970-60d2-458d-88c1-5d277144694c", "replayed": false, "task_seq": 2, "operation_id": "fe0fcd87-94d1-437d-9920-7939517dd112"}
+  PASS: app write_task_event succeeds
+  PASS: task1 projection at seq2
+
+=== STEP 7: item4 - app cannot bypass controlled functions (direct INSERT/UPDATE/DELETE) ===
+direct insert rc=1 err=permission denied for table event_record
+  PASS: direct INSERT rejected
+direct update rc=0 out=UPDATE 0
+  PASS: app has no UPDATE privilege on event_record
+  PASS: app has no DELETE privilege on event_record
+  PASS: direct UPDATE left history untouched (no 'tamper' actor)
+direct delete rc=0 out=DELETE 0
+event rows before/after direct DELETE = [2]/[2]
+  PASS: direct DELETE left all event rows intact (before==after)
+
+=== STEP 8: item2/14 - audit_log isolation (direct read + indirect via function) ===
+  PASS: app SELECT audit_log rejected
+  PASS: no function in m2 references audit_log (indirect read impossible)
+
+=== STEP 9: item1/5 - app DDL rejected + idempotency scope ===
+  PASS: app DDL rejected
+idem diff-fp out={"error": "IDEMPOTENCY_KEY_REUSED", "replayed": false}
+  PASS: same create idem-key different fingerprint -> rejected
+  PASS: create-scope key did not collide with task-scope (scope separation)
+
+=== STEP 10: item6/7 - task isolation + projection consistency ===
+  PASS: second task created independently
+  PASS: task2 projection independent (seq1)
+  PASS: projection == event tail for both tasks
+
+=== STEP 11: item8 - DEFAULT PRIVILEGES drift protection ===
+  PASS: new table not auto-granted to app (SELECT)
+  PASS: new table not auto-granted to PUBLIC
+
+=== STEP 12: S2 ownership ledger proof state ===
+0|ledger|22187
+1|role|m2_app2
+2|role|m2_evil2
+  PASS: ledger has 3 proof rows (0=ledger,1/2=roles)
+
+=== STEP 13: rollback down to 0 (reversible with proof) ===
+  PASS: down from 4 rc=0
+  PASS: version=3 dirty=false after down
+  PASS: roles dropped by down
+  PASS: S2 ledger table dropped by down
+  PASS: functions reverted to SECURITY INVOKER
+  PASS: S1 function bodies unchanged after down (md5)
+
+=== STEP 14: final up restore ===
+  PASS: final up rc=0
+  PASS: final version=4 dirty=false
+
+S2_DRYRUN_RESULT=PASS
+S2_DRYRUN_COMPLETE
+CHECKS 0 FAILED
+RUN_RC=
