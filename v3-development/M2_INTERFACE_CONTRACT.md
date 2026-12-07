@@ -463,24 +463,7 @@ VERIFIED、DELIVERED、ACCEPTED_FINAL、CLOSED 不允许取消。
 | created_at | 创建时间 |
 | completed_at | 完成时间 |
 
-服务端必须在 PostgreSQL 中保存持久化 IdempotencyRecord。
-
-逻辑字段至少包括：
-
-| 字段 | 说明 |
-|---|---|
-| operation_id | 原业务操作标识 |
-| interface_name | 接口名称 |
-| task_id | 任务标识，创建前可为空 |
-| actor_id | 操作者 |
-| idempotency_key | 幂等键 |
-| request_fingerprint | 原始业务载荷摘要 |
-| operation_status | 操作状态 |
-| resulting_event_ids | 对应事件标识 |
-| resulting_task_seq | 完成后的任务序号 |
-| response_snapshot | 可恢复的原始业务响应 |
-| created_at | 创建时间 |
-| completed_at | 完成时间 |
+IdempotencyRecord 必须保存在 PostgreSQL 中，与对应 EventRecord、TaskProjection 和 TransactionalOutbox 在同一事务中提交。
 
 必须建立数据库唯一约束：
 
@@ -501,9 +484,10 @@ IdempotencyRecord 与对应 EventRecord、TaskProjection 和 TransactionalOutbox
 4. 事件提交成功后，必须能够恢复对应 response_snapshot。
 5. 事件追加失败，不得留下已完成的成功幂等记录。
 6. 事务回滚时，不得留下部分成功的事件、投影或 Outbox。
-7. 数据库提交结果无法确认时，必须返回 RESULT_UNKNOWN 或等效明确结果，不得报告成功。
+7. 数据库提交结果无法确认时，必须按 5.5 情况 D 返回 RESULT_UNKNOWN，不得报告成功。
 8. 不得依赖普通内存缓存代替持久化幂等记录。
 9. 不得依赖 ima 的 add_knowledge 成功回执确认权威事件提交。
+10. **并发相同请求的二次核验与冲突恢复（H-D6-001）**：两个相同幂等键的请求可能同时查到「记录不存在」。第二个请求在等待第一个事务完成并获得任务行锁后，必须在锁内重新查询幂等记录：记录已存在且指纹一致时，回滚本次业务写入并恢复第一个请求的 response_snapshot 返回（replayed=true）；指纹不一致时拒绝，返回 `IDEMPOTENCY_KEY_REUSED`。唯一约束冲突时事务整体回滚，重读原记录、比对指纹后按同一规则恢复或拒绝。**并发相同请求最多一次业务提交，其他请求恢复同一原结果**；处理顺序统一为：开启事务 → 幂等键预检 → 任务行锁 → 锁内二次核验 → 业务写入 → 提交（与设计稿 4.3/4.6 一致）。
 
 ### 5.5 写入超时后的结果恢复（C-004）
 
@@ -542,7 +526,7 @@ IdempotencyRecord 与对应 EventRecord、TaskProjection 和 TransactionalOutbox
 
 **情况 D：无法确认原操作是否提交**
 
-- 返回 RESULT_UNKNOWN。
+- 不确定性位于数据库提交阶段时返回 `TRANSACTION_COMMIT_UNKNOWN`；其他结果未知场景返回 `RESULT_UNKNOWN`（语义区分见第八章）。
 - 保留原幂等键。
 - 不得生成新幂等键重复执行。
 - 必须通过 PostgreSQL 幂等记录和事件历史核对。
@@ -570,19 +554,21 @@ IdempotencyRecord 与对应 EventRecord、TaskProjection 和 TransactionalOutbox
 
 服务端必须在 PostgreSQL 事务中：
 
-1. 锁定对应 TaskRecord。
-2. 读取当前最新 task_seq。
-3. 比较 `expected_task_seq` 与当前最新序号。
-4. 不一致时拒绝操作，返回 `TASK_SEQUENCE_CONFLICT`。
-5. 一致时在锁内分配下一 task_seq。
-6. 追加 EventRecord 并更新 TaskProjection。
-7. 在同一事务中提交 IdempotencyRecord 和 TransactionalOutbox。
+1. 查询幂等记录进行预检；命中已提交且指纹相同的记录，在当前权限校验通过后返回原 response_snapshot，不重复追加事件。
+2. 锁定对应 TaskRecord。
+3. **锁内二次核验幂等记录**：若并发相同请求在本事务等待行锁期间已提交同幂等键记录，按 5.4 第 10 条恢复原结果或拒绝，不得产生第二次业务提交。
+4. 读取当前最新 task_seq。
+5. 比较 `expected_task_seq` 与当前最新序号。
+6. 不一致时拒绝操作，返回 `TASK_SEQUENCE_CONFLICT`。
+7. 一致时在锁内分配下一 task_seq。
+8. 追加 EventRecord 并更新 TaskProjection。
+9. 在同一事务中提交 IdempotencyRecord 和 TransactionalOutbox。
 
 数据库必须建立 `UNIQUE(task_id, task_seq)`。
 
 不得使用客户端时间戳、客户端先读后写、内存锁、写后核验或单写者纪律替代数据库事务行锁和唯一约束。
 
-create_task 不适用既有任务的 expected_task_seq 校验；创建事务必须保证任务标识、首事件 task_seq=1、幂等记录和 Outbox 原子建立。
+create_task 不适用既有任务的 expected_task_seq 校验；创建事务必须保证任务标识、首事件 task_seq=1、幂等记录和 Outbox 原子建立。create_task 没有既有任务行锁，其并发相同请求的冲突恢复路径为：插入幂等记录或任务记录触发幂等唯一约束冲突 → 当前创建事务整体回滚 → 开启新事务重读 IdempotencyRecord → 比对请求指纹 → 一致则恢复原始 response_snapshot 返回（replayed=true），不一致则返回 `IDEMPOTENCY_KEY_REUSED`。并发相同创建请求最多创建一个任务和一条首事件，其他请求恢复同一原结果。
 
 ---
 
@@ -798,16 +784,18 @@ create_task 不适用既有任务的 expected_task_seq 校验；创建事务必�
 
 规则：
 
-1. 文件内容先上传至 ima 对象存储。
-2. 必须取得可验证的对象标识。
-3. 必须核验对象可读取、文件大小和 SHA256。
-4. PostgreSQL 事务中登记 EvidenceReference。
-5. 对应 EvidenceRecord、EVIDENCE_RECORDED 事件、TaskProjection、IdempotencyRecord 和 Outbox 必须按统一事务规则提交。
-6. 文件上传成功但 PostgreSQL 事务失败时，上传对象属于 orphan，不得作为已登记证据使用。
-7. orphan 对象只能由受控清理任务回收；清理前必须确认无已提交 EvidenceReference 引用。
-8. 已提交证据引用不得因 ima 暂时不可用而自动删除。
-9. 摘要一致不代表来源真实。
-10. 不得覆盖旧证据版本。
+1. 开启证据登记租约：在 PostgreSQL 中以独立短事务登记 UploadIntent（记录 actor、幂等键、拟上传对象标识，状态 UPLOADING）。
+2. 文件内容上传至 ima 对象存储。
+3. 必须取得可验证的对象标识。
+4. 必须核验对象可读取、文件大小和 SHA256。
+5. PostgreSQL 权威事务中登记 EvidenceReference。
+6. 对应 EvidenceRecord、EVIDENCE_RECORDED 事件、TaskProjection、IdempotencyRecord 和 Outbox 必须按统一事务规则提交，并在同一事务中将登记租约状态置为 REGISTERED。
+7. 文件上传成功但 PostgreSQL 事务失败时，上传对象属于 orphan，不得作为已登记证据使用。
+8. orphan 对象只能由受控清理任务回收；清理前必须**同时**确认两项条件，缺一不可：(a) 无已提交 EvidenceReference 引用；(b) 不存在仍有效的上传或登记操作——即无 UPLOADING 状态租约，亦无因提交结果未知而处于 UNCONFIRMED 状态的租约。仅查询「当前没有已提交引用」不构成安全删除条件（须防止登记事务未提交、引用暂不可见期间清理器误删的竞态）。
+9. 事务提交结果未知时，对应租约状态置为 UNCONFIRMED，禁止清理器删除该对象；调用方使用原幂等键核对，核对确认未提交后租约经受控裁决流程转为 ABANDONED 方可清理。租约超时不得自动转为可清理状态，须经人工或受控裁决处置并留审计记录。
+10. 已提交证据引用不得因 ima 暂时不可用而自动删除。
+11. 摘要一致不代表来源真实。
+12. 不得覆盖旧证据版本。
 
 事件：`EVIDENCE_RECORDED`。
 
@@ -1138,7 +1126,7 @@ create_task 不适用既有任务的 expected_task_seq 校验；创建事务必�
 1. 只允许读取，不允许修改 EventRecord。
 2. 权威读取源必须是 PostgreSQL。
 3. 按 task_seq 顺序读取完整事件历史。
-4. 必须在一致的数据库读取快照中完成事件历史读取与校验，避免分页期间出现不一致视图。
+4. 必须在可保证整个回放过程快照一致的事务中完成读取与校验（H-D6-002）：实现须使用只读 `REPEATABLE READ` 事务或等效可证明的快照机制；不得依赖 PostgreSQL 默认 `READ COMMITTED`（多条 SQL 各自取得新快照，跨分页读取可能不一致）。事件历史读取、完整性校验与幂等记录核验必须使用同一快照。快照无法建立时，按第 13 条 fail closed。
 5. 验证事件顺序、字段完整性和状态转换合法性。
 6. 检查首事件 C-003 约束。
 7. 检查事件幂等键与 PostgreSQL IdempotencyRecord 的一致性。
@@ -1246,7 +1234,7 @@ create_task 不适用既有任务的 expected_task_seq 校验；创建事务必�
 | DELIVERY_REVIEW_REQUIRED | 尚未完成交付审查 | 审查后可重试 |
 | IDEMPOTENCY_KEY_REUSED | 相同幂等键载荷不同 | 否 |
 | OPERATION_IN_PROGRESS | 原操作正在处理 | 原键稍后重试 |
-| RESULT_UNKNOWN | 操作结果无法确认 | 必须先核对 |
+| RESULT_UNKNOWN | 操作结果无法确认（通用结果未知码） | 必须先核对 |
 | IDEMPOTENCY_RECORD_MISSING | 原操作记录缺失 | 阻断并调查 |
 | TASK_EVENT_HISTORY_INCOMPLETE | 事件历史不完整 | 阻断 |
 | EVENT_SEQUENCE_INVALID | 事件序号异常 | 阻断 |
@@ -1266,6 +1254,13 @@ create_task 不适用既有任务的 expected_task_seq 校验；创建事务必�
 | PERSISTENCE_UNAVAILABLE | PostgreSQL 权威持久化服务不可用 | 恢复后使用原幂等键重试 |
 | TRANSACTION_COMMIT_UNKNOWN | 数据库提交结果无法确认 | 必须先用原幂等键核对 |
 | EVIDENCE_OBJECT_UNAVAILABLE | ima 证据对象不可读取或无法核验 | 对象恢复后重试 |
+
+**RESULT_UNKNOWN 与 TRANSACTION_COMMIT_UNKNOWN 的语义区分（H-D6-006）**：
+
+- 二者**不是**等价别名，不得由实现随意二选一。
+- `TRANSACTION_COMMIT_UNKNOWN`：适用于**数据库事务提交结果无法确认**的场景（提交阶段故障、连接中断后无法确认 commit 是否成功）。服务端在能判定不确定性位于数据库提交阶段时，必须返回本码。
+- `RESULT_UNKNOWN`：适用于其他**操作结果无法确认**的场景（如提交成功确认后响应丢失、服务异常中断导致结果无法定位）。本码保留为 v0.1 基线的通用结果未知码。
+- 调用方对二者的处理动作完全相同：保留原幂等键，通过 PostgreSQL 幂等记录和事件历史核对；不得生成新幂等键重复执行。不得使用 ima 镜像推断权威事务是否提交。
 
 原有错误码解释调整：
 
@@ -1299,22 +1294,23 @@ Outbox 镜像失败不应使已提交的业务写操作返回失败；其状态�
 2. **身份认证与登记校验**：`actor_id` 必须与经批准认证机制取得的实际认证主体一致。
 3. **权限校验**：校验当前请求时刻的权限和任务级授权。
 4. **开启 PostgreSQL 事务**。
-5. **幂等键处理**：按第五章作用域查询并校验幂等记录及请求指纹。
-6. **原操作重放**：若命中已提交且指纹相同的记录，在当前权限校验通过后返回原 response_snapshot，不得重复追加事件。
+5. **幂等键预检**：按第五章作用域查询并校验幂等记录及请求指纹。
+6. **原操作重放**：若预检命中已提交且指纹相同的记录，在当前权限校验通过后返回原 response_snapshot，不得重复追加事件。
 7. **任务行锁**：对既有任务执行 TaskRecord 行级锁定；create_task 使用专属创建流程。
-8. **任务状态与恢复校验**：校验当前状态、合法转换和 BLOCKED 恢复条件。
-9. **expected_task_seq 校验**：除 create_task 外，必须在锁内校验当前序号。
-10. **幂等唯一性保障**：通过 PostgreSQL 唯一约束和事务机制，保证同一作用域不能并发完成两次。
-11. **事件构造与追加**：按第三章构造全部 14 个最低字段，分配严格递增 task_seq。
-12. **更新 TaskRecord 和 TaskProjection**：在同一事务中更新。
-13. **保存 IdempotencyRecord**：保存请求指纹、原操作结果及 response_snapshot。
-14. **登记 TransactionalOutbox**：在同一事务中登记待同步 ima 的事件镜像。
-15. **提交事务**：只有数据库确认提交成功后，才能返回业务成功。
-16. **响应返回**：响应中的 task_seq、event_id、operation_id 必须与已提交权威事实一致。
+8. **锁内二次核验幂等记录**：若并发相同请求在本事务等待行锁期间已提交同幂等键记录，按 5.4 第 10 条恢复原结果或拒绝，不得产生第二次业务提交。
+9. **任务状态与恢复校验**：校验当前状态、合法转换和 BLOCKED 恢复条件。
+10. **expected_task_seq 校验**：除 create_task 外，必须在锁内校验当前序号。
+11. **幂等唯一性保障**：通过 PostgreSQL 唯一约束和事务机制，保证同一作用域不能并发完成两次；唯一约束冲突时按 5.4 第 10 条回滚、重读、比对指纹并恢复或拒绝。
+12. **事件构造与追加**：按第三章构造全部 14 个最低字段，分配严格递增 task_seq。
+13. **更新 TaskRecord 和 TaskProjection**：在同一事务中更新。
+14. **保存 IdempotencyRecord**：保存请求指纹、原操作结果及 response_snapshot。
+15. **登记 TransactionalOutbox**：在同一事务中登记待同步 ima 的事件镜像。
+16. **提交事务**：只有数据库确认提交成功后，才能返回业务成功。
+17. **响应返回**：响应中的 task_seq、event_id、operation_id 必须与已提交权威事实一致。
 
 任一步发生确定失败，事务整体回滚。
 
-若提交结果无法确认，必须返回 RESULT_UNKNOWN 或 TRANSACTION_COMMIT_UNKNOWN，调用方使用原幂等键核对。
+若数据库提交结果无法确认，返回 `TRANSACTION_COMMIT_UNKNOWN`；其他无法确认操作结果的场景返回 `RESULT_UNKNOWN`（二者语义区分见第八章）。调用方处理动作相同：使用原幂等键核对，不得盲目使用新键重试。
 
 不得把 Outbox 异步投递成功作为业务事务提交的前置条件。
 
@@ -1336,7 +1332,7 @@ create_task 使用专属创建事务：
 
 create_task 不适用既有任务 expected_task_seq 校验。
 
-并发相同创建请求必须由幂等唯一约束保证最多创建一个任务和一条首事件。
+并发相同创建请求的冲突恢复路径（H-D6-001）：create_task 没有既有 TaskRecord 行锁，插入幂等记录或任务记录触发幂等唯一约束冲突时，当前创建事务整体回滚，开启新事务重读 IdempotencyRecord，比对请求指纹：一致则恢复原始 response_snapshot 返回（replayed=true），不一致则返回 `IDEMPOTENCY_KEY_REUSED`。并发相同创建请求最多创建一个任务和一条首事件，其他请求恢复同一原结果；不得只依赖唯一约束而不定义恢复路径。
 
 ## 第十章：M2 分阶段接口实施边界
 
@@ -1473,9 +1469,33 @@ ima 保留共享知识、证据文件、执行日志和异步事件镜像职责�
 
 本声明不构成库主最终验收、契约冻结、M2.1 代码实施授权、生产资源开通授权或历史数据迁移授权。
 
-架构复核提交基线：待执行侧整合提交后填写。
+架构复核提交基线：
+a4cfe32c447c9b4d12fe21e80d3b8e9a05e85dae
+（父提交：5a3e9e8c38a56bf2dd666ebedd02a47cb9b1be38；
+复核对象：M2_DESIGN.md v0.4、M2_INTERFACE_CONTRACT.md v0.2）
 
-架构复核结论：待复核。
+架构复核结论：
+不通过，退回定点修订。
+
+复核问题：
+H-D6-001：并发幂等请求缺少二次核验及冲突恢复路径。
+H-D6-002：replay_task 未明确一致性快照的事务隔离级别。
+H-D6-003：契约 5.3 重复定义 IdempotencyRecord 字段表。
+H-D6-004：orphan 清理未防止进行中的证据登记事务竞态。
+H-D6-005：设计稿 10 项、契约 14 项、MASTER_PLAN 12 项门禁未统一。
+H-D6-006：RESULT_UNKNOWN 与 TRANSACTION_COMMIT_UNKNOWN 语义未明确区分。
+H-D6-007：设计稿文件头重复保留 v0.1/v0.2 历史整合申明。
+H-D6-008：TASK_BOARD、MASTER_PLAN 尚未同步本次交付状态。
+
+复核边界：
+本次不通过结论仅针对上述提交基线。
+修订后必须以新的提交 SHA 重新进行架构复核。
+本结论不构成库主最终批准、设计冻结、M2.1 实施授权或数据库部署授权。
+
+签署责任：架构 Agent
+日期：2026-12-07
+
+（定点修订登记，执行 Agent：上述复核意见由执行 Agent 按 H-D6-001~008 完成修订并另行提交新 SHA；新 SHA 待架构按真实 diff 重新复核后在此登记。）
 
 签署责任：架构 Agent。
 
@@ -1508,3 +1528,18 @@ ima 保留共享知识、证据文件、执行日志和异步事件镜像职责�
 旧冻结 tag `m2-contract-v0.1` 保留不动。
 
 本稿待架构复核及库主最终确认。未经确认，不得创建新冻结 tag，不得启动 M2.1 代码实施。
+
+### v0.2 定点修订（2026-12-07，架构复核 H-D6-001~008）
+
+架构对提交基线 a4cfe32 复核结论「不通过，退回定点修订」；执行 Agent 按复核意见完成修订：
+
+1. H-D6-001：5.4 新增第 10 条并发二次核验与冲突恢复规则；5.7 加入幂等预检、锁内二次核验及 create_task 唯一约束冲突恢复路径；9.1 流程顺序统一并新增第 8/11 步；9.2 补 create_task 冲突恢复路径。与设计稿 4.3/4.6 顺序一致。
+2. H-D6-002：6.15 第 4 条明确只读 `REPEATABLE READ` 快照，事件读取、完整性校验、幂等核验同一快照，快照无法建立 fail closed。
+3. H-D6-003：删除 5.3 重复的 IdempotencyRecord 字段表，保留一份完整定义。
+4. H-D6-004：6.6 增加证据登记租约（UploadIntent，UPLOADING/REGISTERED/UNCONFIRMED/ABANDONED）；orphan 清理须同时排除已提交引用与有效登记操作；提交结果未知禁止清理。
+5. H-D6-006：第八章明确 `TRANSACTION_COMMIT_UNKNOWN`（数据库提交阶段不确定）与 `RESULT_UNKNOWN`（其他结果未知，通用码）的适用范围；5.4 第 7 条、5.5 情况 D、9.1 末条同步。
+6. H-D6-008：第十五章登记架构复核记录（基线 a4cfe32，不通过）；TASK_BOARD/MASTER_PLAN/HANDOFF_LOG 同步。
+
+H-D6-005（门禁统一 14 项）与 H-D6-007（设计稿文件头去重）在设计稿与 MASTER_PLAN 中处理。
+
+修订后须以新提交 SHA 重新进行架构复核。

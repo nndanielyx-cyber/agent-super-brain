@@ -21,10 +21,6 @@
 >
 > v0.4 整合申明（执行 Agent）：架构 Agent 交付 v0.4 完整差异稿（PostgreSQL 权威事务持久化修订，M2-PERSISTENCE-D6），执行 Agent 按差异稿程序化整合：第二章决策表替换并追加 D6；第三章总体架构替换；第四章 4.1—4.3 整体替换并新增 4.4—4.7；第六章 6.1—6.3 替换；第九章 EventRecord 持久化段落替换；第十章异常表持久化条目替换；第十三章补充持久化约束；第十四章追加 PostgreSQL 实测门禁；第十七章追加 v0.4 记录。未列出的章节保持 v0.3 原文。
 
-> v0.1 首次入库时的历史说明（执行 Agent，2026-12-07）：以下说明描述的是 v0.1 首次入库时的情形，仅作历史记录保留。本文件由架构 Agent（ChatGPT）编制、库主五项决策修订批准（D1—D5 全部选 A），执行 Agent 按架构指示原样入库登记，未改动任何设计内容。
->
-> v0.2 整合申明（执行 Agent）：架构 Agent 因 GitHub 写入权限受限（403），明确授权执行 Agent 代为提交 v0.2 修订候选稿。本 v0.2 由执行 Agent 按架构已交付的 H-M2-001/002/003 修订章节全文（非摘要）与 v0.1 原稿程序化整合：第四章 4.1—4.3 整体替换为修订提案对应章节；第五章保留原 5.1—5.3、修订内容顺延为 5.4—5.8；第八章在状态定义与核心规则之后纳入 8.1—8.6；第九章末尾补充 EventRecord 持久化位置引用。整合后须经架构 Agent 以提交差异复核确认与提案一致，遗漏或偏差由架构复核把关。
-
 ---
 
 ## 一、设计目标
@@ -109,7 +105,8 @@ PostgreSQL 是 M2 权威事务事实源。
 - IdempotencyRecord；
 - TaskProjection；
 - TransactionalOutbox；
-- EvidenceReference。
+- EvidenceReference；
+- UploadIntent（证据登记租约，用于封闭证据上传与登记事务之间的 orphan 清理竞态窗口）。
 
 其中：
 
@@ -119,6 +116,7 @@ PostgreSQL 是 M2 权威事务事实源。
 - IdempotencyRecord 保存业务操作幂等信息及原始响应快照。
 - TransactionalOutbox 保存待异步同步到 ima 的镜像任务。
 - EvidenceReference 保存证据对象地址、摘要、大小、媒体类型及关联关系。
+- UploadIntent 保存证据上传/登记租约状态（UPLOADING/REGISTERED/UNCONFIRMED/ABANDONED）。
 
 逻辑组织：
 
@@ -130,7 +128,8 @@ PostgreSQL（M2 唯一权威事务事实源）
     ├── IdempotencyRecord
     ├── TaskProjection
     ├── TransactionalOutbox
-    └── EvidenceReference
+    ├── EvidenceReference
+    └── UploadIntent
 
 ima（共享知识与文件系统）
 ├── 原始执行日志
@@ -189,16 +188,17 @@ EventRecord 必须保留接口契约第三章规定的全部 14 个最低字段�
 
 1. 完成认证主体和权限校验。
 2. 开启 PostgreSQL 事务。
-3. 锁定目标 TaskRecord；create_task 使用专属创建流程。
-4. 查询并处理幂等键及请求指纹。
-5. 校验 expected_task_seq。
-6. 构造 EventRecord。
-7. 追加 EventRecord。
-8. 更新 TaskRecord 和 TaskProjection。
-9. 保存 IdempotencyRecord 与 response_snapshot。
-10. 写入 TransactionalOutbox。
-11. 提交数据库事务。
-12. 只有确认事务提交成功后，才能向调用方返回成功回执。
+3. 幂等键预检：按幂等作用域查询 IdempotencyRecord；命中已提交且指纹相同的记录时，在当前权限校验通过后恢复原 response_snapshot 返回，不重复追加事件。
+4. 锁定目标 TaskRecord；create_task 使用专属创建流程。
+5. 锁内二次核验幂等记录：若并发相同请求在本事务等待行锁期间已提交同幂等键记录，按 4.6 并发冲突恢复规则恢复原结果或拒绝，不得产生第二次业务提交。
+6. 校验 expected_task_seq。
+7. 构造 EventRecord。
+8. 追加 EventRecord。
+9. 更新 TaskRecord 和 TaskProjection。
+10. 保存 IdempotencyRecord 与 response_snapshot。
+11. 写入 TransactionalOutbox。
+12. 提交数据库事务。
+13. 只有确认事务提交成功后，才能向调用方返回成功回执。
 
 上述权威数据必须在同一事务中提交。
 
@@ -250,6 +250,13 @@ TransactionalOutbox 与权威事件在同一 PostgreSQL 事务中写入。
 - 不同请求指纹：拒绝，返回 IDempotency Key Reused 对应错误。
 - 并发相同请求：不得产生两条业务事件。
 - 数据库提交结果未知：返回结果未知并要求使用原幂等键核对，不得盲目使用新键重试。
+
+并发相同请求的冲突恢复规则（与契约 5.4—5.5、9.1—9.2 统一）：
+
+1. 统一处理顺序：开启事务 → 幂等键预检 → 锁定 TaskRecord → 锁内二次核验幂等记录 → 业务写入 → 提交。设计稿与契约不得出现两种顺序。
+2. 两个相同幂等键的请求可能同时预检到「记录不存在」。第二个请求在等待第一个事务提交并获得行锁后，必须在锁内重新查询幂等记录：若记录已存在，比对请求指纹，指纹一致则回滚本次业务写入并恢复第一个请求的 response_snapshot 返回（replayed=true）；指纹不一致则拒绝，返回幂等键复用错误。
+3. 唯一约束是最后防线，不是并发恢复机制本身：不得只写「唯一约束保证不重复」而不定义恢复路径。唯一约束冲突时事务回滚，原记录重读、指纹比对，按第 2 条恢复原响应或拒绝。
+4. create_task 没有既有 TaskRecord 行锁，冲突恢复路径为：插入幂等记录或任务记录触发唯一约束冲突 → 当前创建事务整体回滚 → 开启新事务重读 IdempotencyRecord → 比对请求指纹 → 一致则恢复原始 response_snapshot 返回，不一致则拒绝。并发相同创建请求最多创建一个任务和一条首事件，其他请求恢复同一原结果。
 
 幂等记录、事件、投影和 Outbox 必须处于同一事务提交边界。
 
@@ -401,6 +408,7 @@ D5 保持不变：第一版不修改 M1 安全边界，只预留扩展。
 - TaskProjection；
 - TransactionalOutbox；
 - EvidenceReference；
+- UploadIntent（证据登记租约）；
 - 文件名称、类型、版本、大小；
 - SHA256；
 - 对象存储位置引用；
@@ -422,21 +430,33 @@ D5 保持不变：第一版不修改 M1 安全边界，只预留扩展。
 
 ### 6.2 证据文件登记流程
 
-1. 上传文件至 ima 对象存储。
-2. 获取对象标识。
-3. 核验对象可读取、文件大小和内容摘要。
-4. 开启 PostgreSQL 事务。
-5. 登记 EvidenceReference。
-6. 写入对应 EVIDENCE_RECORDED 事件。
-7. 更新任务投影、幂等记录和 Outbox。
-8. 提交事务。
-9. 提交成功后返回证据登记成功。
+1. 开启证据登记租约：在 PostgreSQL 中以独立短事务登记 UploadIntent/登记租约，记录 actor、幂等键、拟上传对象标识，状态置为 UPLOADING。
+2. 上传文件至 ima 对象存储。
+3. 获取对象标识。
+4. 核验对象可读取、文件大小和内容摘要。
+5. 开启 PostgreSQL 权威事务。
+6. 登记 EvidenceReference。
+7. 写入对应 EVIDENCE_RECORDED 事件。
+8. 更新任务投影、幂等记录和 Outbox，并在同一事务中将登记租约状态置为 REGISTERED。
+9. 提交事务。
+10. 提交成功后返回证据登记成功。
 
-若文件上传成功但 PostgreSQL 事务失败，该对象属于未被权威记录引用的孤立对象。
+若文件上传成功但 PostgreSQL 权威事务失败，该对象属于未被权威记录引用的孤立对象。
 
 孤立对象必须进入可审计清理流程，不得被业务当作已登记证据使用。
 
-清理前必须确认该对象没有被其他已提交 EvidenceReference 引用。
+清理前必须同时确认两项条件，缺一不可：
+
+1. 该对象没有被任何已提交 EvidenceReference 引用。
+2. 该对象不存在仍然有效的上传或登记操作——即不存在处于 UPLOADING 状态的登记租约，也不存在因提交结果未知而处于 UNCONFIRMED 状态的租约。
+
+仅查询「当前没有已提交引用」不构成安全删除条件。存在如下竞态：文件已上传、登记事务尚未提交（引用暂时不可见）、清理器查询不到引用而删除文件、登记事务随后提交成功——数据库将留下指向已删除对象的 EvidenceReference。登记租约机制用于封闭该窗口。
+
+事务提交结果未知时的防误删规则：
+
+- 登记事务提交结果无法确认时，对应租约状态必须置为 UNCONFIRMED，禁止清理器删除该对象。
+- 调用方须使用原幂等键核对登记结果；核对确认为 UNCONFIRMED 且最终确认未提交后，租约经受控裁决流程转为 ABANDONED，对象方可进入清理。
+- 租约超时不允许自动转为可清理状态；超时 UNCONFIRMED 租约必须经人工或受控裁决流程确认后处置，并保留审计记录。
 
 已提交的 EvidenceReference 不得因 ima 暂时不可用而被自动删除。
 
@@ -644,7 +664,8 @@ CANCELLED：
 - IdempotencyRecord；
 - TaskProjection；
 - TransactionalOutbox；
-- EvidenceReference。
+- EvidenceReference；
+- UploadIntent（证据登记租约）。
 
 上述持久化逻辑数据统一由 PostgreSQL 管理。
 
@@ -666,7 +687,7 @@ ima 中的事件镜像不属于权威 EventRecord，不得作为 replay_task 的
 | 证据缺失 | 禁止对应门禁通过 |
 | 文件指纹不一致 | 拒绝验收 |
 | PostgreSQL 不可用 | 权威写操作 fail closed，不得转写 ima |
-| 事务提交结果未知 | 返回 RESULT_UNKNOWN，使用原幂等键核对 |
+| 事务提交结果未知 | 返回 TRANSACTION_COMMIT_UNKNOWN（数据库提交结果无法确认）；其他操作结果未知场景返回 RESULT_UNKNOWN；两者调用方处理动作相同：保留原幂等键核对，不得盲目重试 |
 | Outbox 投递失败 | 保留待投递记录并重试，不回滚权威事件 |
 | TaskProjection 不一致 | 依据 EventRecord 受控重建 |
 | ima 文件不可读取 | 相关证据门禁阻断，不改变权威事件历史 |
@@ -768,7 +789,7 @@ ima 中的事件镜像不属于权威 EventRecord，不得作为 replay_task 的
 
 所有写接口必须遵守第四章统一事务流程。
 
-replay_task 必须从 PostgreSQL 读取完整权威事件历史。
+replay_task 必须从 PostgreSQL 读取完整权威事件历史；回放全程必须在可保证快照一致的事务隔离级别（如只读 `REPEATABLE READ` 事务）中完成，事件读取、完整性校验与幂等记录核验使用同一快照；快照无法建立时 fail closed。
 
 record_evidence 必须先核验文件对象，再在 PostgreSQL 中登记权威证据引用。
 
@@ -788,18 +809,22 @@ Outbox 同步由内部 Worker 执行，不暴露为调用方可绕过事务边�
 - 历史回放。
 - 幂等控制。
 
-**v0.4 持久化实测门禁（追加）**：M2.1 实施启动前，必须额外完成：
+**v0.4 持久化实测门禁（追加）**：M2.1 实施启动前，必须额外完成 PostgreSQL 实测门禁。
 
-1. PostgreSQL 数据模型与约束审查。
-2. 任务行锁与序号分配测试。
-3. 幂等唯一约束和结果恢复测试。
-4. EventRecord 追加保护测试。
-5. TaskProjection 一致性测试。
-6. TransactionalOutbox 原子登记与异步重试测试。
-7. 数据库备份和恢复演练。
-8. 主节点故障切换与旧主 fencing 测试。
-9. ima 证据对象 orphan 清理测试。
-10. 从 EventRecord 重建 TaskProjection 的测试。
+**统一清单（2026-12-07 架构复核 H-D6-005 裁定）**：M2.1 实测门禁以契约第十一章的 **14 项清单为唯一详细验收清单**；设计稿、契约与 MASTER_PLAN 三处不得出现不同的门禁数量。原 10 项表述与 14 项清单的映射如下：
+
+| 原设计稿门禁项 | 对应契约第十一章门禁项 |
+|---|---|
+| 1. PostgreSQL 数据模型与约束审查 | 1 事务原子性、3 唯一序号约束、14 权限边界 |
+| 2. 任务行锁与序号分配测试 | 2 任务级并发控制 |
+| 3. 幂等唯一约束和结果恢复测试 | 4 幂等唯一约束、5 请求指纹校验、9 崩溃恢复 |
+| 4. EventRecord 追加保护测试 | 6 事件追加保护 |
+| 5. TaskProjection 一致性测试 | 7 投影一致性 |
+| 6. TransactionalOutbox 原子登记与异步重试测试 | 8 Outbox 一致性 |
+| 7. 数据库备份和恢复演练 | 10 备份与时间点恢复 |
+| 8. 主节点故障切换与旧主 fencing 测试 | 11 主节点 fencing |
+| 9. ima 证据对象 orphan 清理测试 | 13 证据引用一致性 |
+| 10. 从 EventRecord 重建 TaskProjection 的测试 | 12 历史回放 |
 
 上述项目必须形成真实运行证据，不能以设计文档或模拟测试代替。
 
@@ -932,13 +957,26 @@ M2 第一版不建设：
 
 状态：待架构复核 → 待库主最终确认 → 确认后另行冻结新设计基线。
 
+### v0.4 定点修订（2026-12-07，架构复核 H-D6-001~008）
+
+架构对 v0.4 候选稿提交基线 a4cfe32 复核结论为「不通过，退回定点修订」。执行 Agent 按复核意见完成八项修订，本轮不新增设计原则、不改变 D1—D6 决策：
+
+1. H-D6-001：4.3 统一处理顺序（幂等预检 → 行锁 → 锁内二次核验）+ 4.6 新增并发相同请求冲突恢复规则与 create_task 唯一约束冲突恢复路径。
+2. H-D6-002：第十三章 replay_task 补充只读 REPEATABLE READ 快照一致性要求。
+3. H-D6-004：6.2 证据登记增加 UploadIntent 登记租约机制，orphan 清理须同时排除已提交引用与有效登记操作；4.1/6.1/第九章组件清单同步登记 UploadIntent。
+4. H-D6-005：第十四章门禁统一为契约第十一章 14 项清单（附原 10 项映射）。
+5. H-D6-006：第十章异常表明确 TRANSACTION_COMMIT_UNKNOWN 与 RESULT_UNKNOWN 的适用范围。
+6. H-D6-007：删除文件头重复保留的 v0.1/v0.2 历史整合申明（保留一份）。
+
+H-D6-003（契约 5.3 重复字段表）与 H-D6-008（台账同步）在契约文件与台账文件中处理。
+
 ### 当前状态
 
 六项架构决策已批准（D1—D5 + D6，2026-12-07）。
 
-本文件为 v0.4 受控修订候选稿（PostgreSQL 权威事务持久化修订，M2-PERSISTENCE-D6）。
+本文件为 v0.4 受控修订候选稿（PostgreSQL 权威事务持久化修订，M2-PERSISTENCE-D6），已完成 H-D6-001~008 定点修订，待架构按新提交 SHA 重新复核。
 
-待架构复核 → 复核通过后交库主最终确认 → 确认后另行冻结新设计基线 → M2.1 须通过第十四章实测门禁并经库主授权后方可启动。
+待架构复核 → 复核通过后交库主最终确认 → 确认后另行冻结新设计基线 → M2.1 须通过第十四章实测门禁（以契约第十一章 14 项清单为准）并经库主授权后方可启动。
 
 **本文件不构成代码实施授权、生产数据库部署授权、历史数据迁移授权。**
 
