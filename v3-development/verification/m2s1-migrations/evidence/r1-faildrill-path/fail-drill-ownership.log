@@ -1,0 +1,13 @@
+=== OWNERSHIP INJECTION: pre-existing schema must not be dropped ===
+RUN_AT=2026-12-07 22:23:56 +0800
+NOTICE:  database "m2s1_ownerdrill" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+CREATE SCHEMA
+COMMENT
+COMMENT_BEFORE_UP=foreign-owner
+1/u create_schema (2.193583ms)
+COMMENT_AFTER_UP=foreign-owner
+1/d create_schema (2.039208ms)
+SCHEMA_REMAINS_AFTER_DOWN=1
+OWNERSHIP_DRILL=PASS

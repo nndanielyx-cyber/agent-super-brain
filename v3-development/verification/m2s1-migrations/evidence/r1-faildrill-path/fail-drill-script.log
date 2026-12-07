@@ -1,0 +1,21 @@
+=== SCRIPT CLOSURE INJECTION: forced up failure must exit 1 ===
+RUN_AT=2026-12-07 22:23:56 +0800
+INJECTED_COPY=/tmp/asb-github/v3-development/verification/m2s1-migrations/.run_s1_inject.sh
+=== S1 RUN META ===
+RUN_AT=2026-12-07 22:23:56 +0800
+MIGRATE_BIN=/opt/homebrew/bin/migrate
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_admin@127.0.0.1:5436/m2s1?sslmode=disable
+MIGRATION_DIR=/tmp/asb-github/v3-development/verification/migrations
+EVIDENCE_DIR=/tmp/s1-fail-drill-evidence
+RUN_S1_SHA=aa69e7390182feadaa3db27e29b4de6dac01748480a7aa8ffdf699305c33916e
+
+=== STEP 1: digest gate BEFORE migrate up ===
+bash: /tmp/asb-github/v3-development/verification/scripts/verify_checksum.sh: No such file or directory
+STEP1_RC=127
+S1_STEP_FAIL: digest gate failed before up (rc=127)
+S1_DRYRUN_RESULT=FAIL
+INJECTED_RUN_RC=1
+INJECTED_RUN_RC_REPORTED=1
+SCRIPT_CLOSURE_DRILL=PASS

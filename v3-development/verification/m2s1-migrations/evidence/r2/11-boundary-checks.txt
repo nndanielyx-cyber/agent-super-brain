@@ -1,0 +1,15 @@
+=== S1 BOUNDARY CHECKS R1 (executed 2026-12-07 22:24:22 +0800) ===
+-- test-only function excluded from deployed schema --
+deployed_faulty_count=0
+-- roles present (S1 created none) --
+roles=m2_admin
+-- schema ownership marker --
+marker=m2-s1-migration-owned:000001
+-- migration state --
+schema_migrations=3 dirty=false
+-- non-comment privilege statements in production migrations --
+grep_hits=0 (S2 scope)
+-- gate-001 instance untouched --
+127.0.0.1:5433 - accepting connections
+-- architect verify instance untouched --
+127.0.0.1:5435 - accepting connections

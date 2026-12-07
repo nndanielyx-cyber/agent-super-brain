@@ -4,7 +4,20 @@
 -- write_task_event_faulty (test-only fault injection) is EXCLUDED by architecture
 -- technical fix A: isolated test environments only, never a production migration.
 -- No grants / SECURITY DEFINER changes here (S2 scope).
-
+--
+-- H-S1-001-R1: fail closed if a same-signature function already exists. This
+-- version must not overwrite (and later drop) an object it did not create.
+DO $ownership$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'm2'
+          AND p.proname IN ('write_task_event','create_task_tx','orphan_cleanup_decision')
+    ) THEN
+        RAISE EXCEPTION 'H-S1-001-R1: 000003 UP refused - pre-existing production function in m2';
+    END IF;
+END
+$ownership$;
 
 CREATE OR REPLACE FUNCTION m2.write_task_event(
     p_interface text, p_task_id uuid, p_actor text, p_idem_key text,

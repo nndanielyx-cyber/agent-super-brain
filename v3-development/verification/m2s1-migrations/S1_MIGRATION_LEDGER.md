@@ -1,6 +1,6 @@
-<!-- S1 迁移台账：版本、摘要、执行结果、回滚路径与审计事件。仅本地空白库演练，非生产。 -->
+<!-- S1 迁移台账：版本、摘要、执行结果、回滚路径与审计事件。仅本地空白库演练，非生产。当前 v1.1（R1 定点修订），v1.0 历史记录保留。 -->
 
-# M2.1 S1 迁移台账（v1.0）
+# M2.1 S1 迁移台账（v1.1）
 
 - 工具：golang-migrate CLI v4.20.1（外部 CLI，未自研迁移执行器）
 - 数据库：独立本地空白 PostgreSQL 17.12 实例（与架构侧验证库、gate-001 实例隔离）
@@ -45,3 +45,34 @@
 - `down` 仅移除本版本对象；不使用无条件 `DROP SCHEMA ... CASCADE`。
 - 空白本地库可演练破坏性 down；有真实数据的环境须优先备份恢复或审查后的向前修复迁移。
 - 回滚决策人：库主；本台账只记录本地演练，不构成生产回滚授权。
+
+## 五、H-S1-001-R1 / H-S1-002-R1 定点修订（v1.1，2026-12-07 22:24 +0800）
+
+触发：架构《给执行 Agent 的正式裁定》——S1 第一轮真实 diff 复核暂不通过，退回两项定点修订；不批准进入 S2；GATE-002 维持 PARTIAL。执行方仅改 S1 迁移工程，未建应用角色、未配置权限、未进入 S2。
+
+### 5.1 回滚对象归属（H-S1-001-R1）
+
+- 000001 UP 在 schema 尚无 comment 时写入归属标记 `m2-s1-migration-owned:000001`；已有 comment 的既有 schema 不被重新标记。
+- 000001 DOWN 仅在标记匹配时 `DROP SCHEMA m2 RESTRICT`；既有/未标记 schema 跳过并保留，不再无条件删除。
+- 000002/000003 DOWN 增加 golang-migrate 回退标记断言（DOWN 体执行时版本行为 `N-1, dirty=true`），无法证明归属即 `RAISE EXCEPTION`。
+- 000003 UP 对同名同签名业务函数 fail closed，不覆盖非本版本对象；函数体本身逐字节未改。
+
+修订后摘要（`sha256.manifest.txt` 同步重锁）：
+
+| 版本 | up SHA-256 | down SHA-256 |
+| --- | --- | --- |
+| 000001 | `676c1606c0315f0a81ad2d15527ede1665cdf8043f318f198c4cb04da7712f85` | `e09102e8b39a6a2c32c1d910eb122f206cfa0b7415a1ca192575b48019571dcc` |
+| 000002 | `fe624a45946f75ebe82eeb864bee64156e465681345bba4bc1c1ef8902837aa8` | `f9f7efc530d0de33f255e96ee305bddfe74f57b516cc6d131f25795652b92d56` |
+| 000003 | `71c124de5af7da2bfd8a10516f9593e848af9d4e9a727adc9be1176df78bb539` | `9b82b7edae9306086bb348a0e273381f62129ca7aaf30290c51a73718d532a5a` |
+
+### 5.2 验收脚本失败闭环（H-S1-002-R1）
+
+- `run_s1.sh` 全部步骤改为失败即 `S1_DRYRUN_RESULT=FAIL` + exit 1：摘要门禁、up、重复执行零差异、篡改演练必须被阻断（否则 FAIL）、每级 down 的退出码与对象断言、final up 与终态断言、前后清单 diff 必须非零且含版本 3。
+- 新增 `assert_db()`：版本/表数/函数数/规则数/归属标记均为显式断言，查询错误不再被 `(none)` 吞掉。
+- 新增 `scripts/fail_drill.sh`：两组注入证据——既有 schema 归属演练（UP 不覆盖 comment、DOWN 不删既有 schema）与强制步骤失败演练（复制脚本注入，必须输出 FAIL 且 exit 1）。
+
+### 5.3 全新空白库重跑证据
+
+DROP/CREATE 重建独立本地 PG17 空白库后完整重跑（目录 `evidence/r2/`）：`S1-RUN-FULL.log` 终行 `S1_DRYRUN_RESULT=PASS`、RUN_RC=0；14 项内部断言全 OK；重复 up 零差异；篡改 exit 1；三级 down 版本 3→2→1→0 与对象逐级归零；终态 3 dirty=false / 8 表 / 3 函数 / 2 规则；物理四维 diff 0 行；`check_parity.py` PARITY=PASS；两组失败注入均 PASS。
+
+失败留痕（未删除）：`evidence/r1-assert-fail/`（首次重跑因回退标记断言口径写反真失败，暴露闭环有效）、`evidence/r1-faildrill-path/`（注入副本路径错误首轮失败）。两轮均非代码缺陷导致的产品失败，如实保留供架构复核。

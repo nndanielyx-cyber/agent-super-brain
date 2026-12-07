@@ -1,0 +1,99 @@
+=== S1 RUN META ===
+RUN_AT=2026-12-07 22:23:43 +0800
+MIGRATE_BIN=/opt/homebrew/bin/migrate
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_admin@127.0.0.1:5436/m2s1?sslmode=disable
+MIGRATION_DIR=/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations
+EVIDENCE_DIR=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r2
+RUN_S1_SHA=cf855d681bb904261d7ed0f5bb913accb19c6330b8707a5a0200f6702fd35b4e
+
+=== STEP 1: digest gate BEFORE migrate up ===
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: OK
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+CHECKSUM_OK: all migration files match locked manifest
+STEP1_RC=0
+
+=== STEP 2: object inventory BEFORE migration ===
+INVENTORY_WRITTEN=02-objects-before.txt
+
+=== STEP 3: migrate up (all versions) ===
+1/u create_schema (2.345958ms)
+2/u create_tables (8.459042ms)
+3/u create_functions (10.721875ms)
+STEP3_RC=0
+
+=== STEP 4: object inventory AFTER migration + ownership/state assertions ===
+INVENTORY_WRITTEN=04-objects-after-up.txt
+DB_ASSERT after_up_version=3 dirty=false OK
+DB_ASSERT after_up_tables=8 OK
+DB_ASSERT after_up_functions=3 OK
+DB_ASSERT after_up_owner_marker=m2-s1-migration-owned:000001 OK
+
+=== STEP 5: repeat migrate up (expected NO-OP) ===
+no change
+STEP5_RC=0 (0 = no-op success; no custom engine built to force nonzero)
+INVENTORY_WRITTEN=05-objects-after-repeat-up.txt
+REPEAT_DIFF_LINES=0 (0 = version/schema unchanged)
+
+=== STEP 6: SHA-256 tamper -> must BLOCK (real file, trap-restored) ===
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: FAILED
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+shasum: WARNING: 1 computed checksum did NOT match
+CHECKSUM_FAIL: migration digest mismatch -> ABORT before migrate
+STEP6_RC=1 (1 expected: digest mismatch blocks execution)
+--- digest gate AFTER restore ---
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: OK
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+CHECKSUM_OK: all migration files match locked manifest
+STEP6_RESTORE_RC=0 (0 expected)
+TAMPER_DRILL=PASS
+
+=== STEP 7: stepwise down (one version per command, RESTRICT/no CASCADE) ===
+--- down 1 (from version 3) ---
+3/d create_functions (2.454292ms)
+DOWN_FROM_3 RC=0
+INVENTORY_WRITTEN=07-objects-after-down-from-3.txt
+DB_ASSERT down_from_3_version=2 dirty=false OK
+DB_ASSERT down_from_3_functions=0 OK
+--- down 1 (from version 2) ---
+2/d create_tables (4.976833ms)
+DOWN_FROM_2 RC=0
+INVENTORY_WRITTEN=07-objects-after-down-from-2.txt
+DB_ASSERT down_from_2_version=1 dirty=false OK
+DB_ASSERT down_from_2_tables=0 OK
+--- down 1 (from version 1) ---
+1/d create_schema (2.187167ms)
+DOWN_FROM_1 RC=0
+INVENTORY_WRITTEN=07-objects-after-down-from-1.txt
+DB_ASSERT down_from_1_versions=0 OK
+DB_ASSERT down_from_1_schema=0 OK
+
+=== STEP 8: final up restore ===
+1/u create_schema (2.336ms)
+2/u create_tables (8.6985ms)
+3/u create_functions (10.757833ms)
+STEP8_RC=0
+INVENTORY_WRITTEN=08-objects-final.txt
+DB_ASSERT final_version=3 dirty=false OK
+DB_ASSERT final_tables=8 OK
+DB_ASSERT final_functions=3 OK
+DB_ASSERT final_rules=2 OK
+
+=== STEP 9: before/final object diff ===
+DIFF_RC=1 (1 expected: blank -> migrated)
+
+S1_DRYRUN_RESULT=PASS
+S1_DRYRUN_COMPLETE

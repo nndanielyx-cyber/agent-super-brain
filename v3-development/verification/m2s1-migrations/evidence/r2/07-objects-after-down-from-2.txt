@@ -1,0 +1,17 @@
+-- schema_migrations (version dirty) --
+1 dirty=false
+-- schema ownership marker --
+m2-s1-migration-owned:000001
+-- tables --
+-- functions --
+-- indexes --
+-- rules --
+-- row counts --
+ERROR:  relation "m2.task_record" does not exist
+LINE 1: SELECT 'task_record=' || count(*) FROM m2.task_record
+                                               ^
+(PSQL_UNAVAILABLE)
+ERROR:  relation "m2.event_record" does not exist
+LINE 1: SELECT 'event_record=' || count(*) FROM m2.event_record
+                                                ^
+(PSQL_UNAVAILABLE)

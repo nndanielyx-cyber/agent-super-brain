@@ -40,3 +40,12 @@
 - M1 / Runtime / 冻结 tag / M2 接口契约与设计基线 / gate-001 证据：零改动。
 - 未建应用角色、未授权、未连接生产、未启用付费资源、未清理任何原始材料。
 - 本阶段只完成 S1 本地演练；**未进入 S2**，等待架构按真实 diff 复核。未经下一次明确放行不进入 S2。
+
+## 六、R1 定点修订（架构第一轮真实 diff 复核退回）
+
+- 裁定：H-S1-001-R1（回滚对象归属）、H-S1-002-R1（验收脚本失败闭环）两项定点修订；不批准进入 S2；GATE-002 维持 PARTIAL。
+- 归属修订：schema 所有权标记 + DOWN 前置断言 + 000003 UP 不覆盖既有同签名函数；函数体逐字节不变，8 表/索引/规则定义不变。
+- 闭环修订：`run_s1.sh` 任何步骤失败即 `S1_DRYRUN_RESULT=FAIL` + exit 1；新增 `assert_db()` 与 `scripts/fail_drill.sh` 两组失败注入证据。
+- 全新空白库重跑：`evidence/r2/` 内 `S1-RUN-FULL.log` = PASS / RUN_RC=0；`10-physical-parity-diff.txt` 0 行；`00-function-body-parity.txt` PARITY=PASS；`fail-drill-ownership.log`、`fail-drill-script.log` 均 PASS。
+- 新 SHA 以 `migrations/sha256.manifest.txt` 为准；首轮真失败证据留在 `evidence/r1-assert-fail/` 与 `evidence/r1-faildrill-path/`，未删改。
+- 边界：仍停在 S1；未建应用角色、未授权、未改 GATE-002 结论、未碰 M1/Runtime/冻结 tag/契约/设计基线；5433 与 5435 实例未触碰。

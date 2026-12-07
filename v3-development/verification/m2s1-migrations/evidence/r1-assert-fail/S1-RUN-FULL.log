@@ -1,0 +1,83 @@
+=== S1 RUN META ===
+RUN_AT=2026-12-07 22:23:14 +0800
+MIGRATE_BIN=/opt/homebrew/bin/migrate
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_admin@127.0.0.1:5436/m2s1?sslmode=disable
+MIGRATION_DIR=/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations
+EVIDENCE_DIR=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r2
+RUN_S1_SHA=cf855d681bb904261d7ed0f5bb913accb19c6330b8707a5a0200f6702fd35b4e
+
+=== STEP 1: digest gate BEFORE migrate up ===
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: OK
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+CHECKSUM_OK: all migration files match locked manifest
+STEP1_RC=0
+
+=== STEP 2: object inventory BEFORE migration ===
+INVENTORY_WRITTEN=02-objects-before.txt
+
+=== STEP 3: migrate up (all versions) ===
+1/u create_schema (10.006625ms)
+2/u create_tables (16.7725ms)
+3/u create_functions (18.725834ms)
+STEP3_RC=0
+
+=== STEP 4: object inventory AFTER migration + ownership/state assertions ===
+INVENTORY_WRITTEN=04-objects-after-up.txt
+DB_ASSERT after_up_version=3 dirty=false OK
+DB_ASSERT after_up_tables=8 OK
+DB_ASSERT after_up_functions=3 OK
+DB_ASSERT after_up_owner_marker=m2-s1-migration-owned:000001 OK
+
+=== STEP 5: repeat migrate up (expected NO-OP) ===
+no change
+STEP5_RC=0 (0 = no-op success; no custom engine built to force nonzero)
+INVENTORY_WRITTEN=05-objects-after-repeat-up.txt
+REPEAT_DIFF_LINES=0 (0 = version/schema unchanged)
+
+=== STEP 6: SHA-256 tamper -> must BLOCK (real file, trap-restored) ===
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: FAILED
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+shasum: WARNING: 1 computed checksum did NOT match
+CHECKSUM_FAIL: migration digest mismatch -> ABORT before migrate
+STEP6_RC=1 (1 expected: digest mismatch blocks execution)
+--- digest gate AFTER restore ---
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: OK
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+CHECKSUM_OK: all migration files match locked manifest
+STEP6_RESTORE_RC=0 (0 expected)
+TAMPER_DRILL=PASS
+
+=== STEP 7: stepwise down (one version per command, RESTRICT/no CASCADE) ===
+--- down 1 (from version 3) ---
+error: migration failed: H-S1-001-R1: 000003 DOWN refused - version 3 not active in line 0: -- M2.1 S1 migration 000003 DOWN: drop ONLY the three functions created by this version.
+-- H-S1-001-R1: assert the active version before removing objects; ownership is
+-- established by 000003 UP refusing to overwrite pre-existing same-signature
+-- functions. write_task_event_faulty was never deployed here, so is not dropped.
+DO $ownership$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version = 3 AND NOT dirty) THEN
+        RAISE EXCEPTION 'H-S1-001-R1: 000003 DOWN refused - version 3 not active';
+    END IF;
+END
+$ownership$;
+DROP FUNCTION IF EXISTS m2.orphan_cleanup_decision(text);
+DROP FUNCTION IF EXISTS m2.create_task_tx(uuid, text, text, text, text);
+DROP FUNCTION IF EXISTS m2.write_task_event(text, uuid, text, text, text, text, jsonb, text, integer);
+ (details: pq: H-S1-001-R1: 000003 DOWN refused - version 3 not active)
+DOWN_FROM_3 RC=1
+S1_STEP_FAIL: down from version 3 failed (rc=1)
+S1_DRYRUN_RESULT=FAIL

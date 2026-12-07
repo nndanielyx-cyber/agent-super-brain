@@ -975,3 +975,13 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **过程留痕**：首轮函数体内注释漂移致 prosrc MD5 两处差异 → 原样重提被审函数块 + 重锁 SHA + 清库全流程重跑；两处校验脚本注释关键词假阳性 → 判定逻辑修正；首轮失败证据全部原样保留（run1-func-comment-drift/ 等）。
 - **边界守住**：GATE-002 PARTIAL（12/2/0）与项 8/11 未改写；M1/Runtime/冻结 tag/契约/设计/gate-001 零改动；未建应用角色、未授权、未连接生产、未启用付费资源。
 - **状态**：提交后停在 S1，待架构按真实 diff 复核；未经明确放行不进入 S2。
+
+## S1 第一轮复核退回：H-S1-001-R1 / H-S1-002-R1 定点修订 | 2026-12-07 22:24 | 执行 Agent | 架构正式裁定
+
+- **裁定承接**：S1 第一轮真实 diff 复核暂不通过，退回两项定点修订；不批准进入 S2；不得创建应用角色/配置应用权限/开始权限隔离；不得改 M1/Runtime/冻结契约/设计基线/既有冻结 tag；GATE-002 维持 PARTIAL，不因 S1 完成而改变。
+- **H-S1-001-R1 回滚对象归属**：000001 UP 写 schema 归属标记（既有 comment 不覆盖）；DOWN 仅在标记匹配时 RESTRICT 删除，既有/未标记 schema 跳过；000002/000003 DOWN 增加 golang-migrate 回退标记断言（N-1 dirty），无法证明归属即 fail closed；000003 UP 对既有同签名函数 fail closed，不覆盖非本版本对象。函数体与 8 表/索引/规则定义未变。
+- **H-S1-002-R1 失败闭环**：run_s1.sh 全部步骤失败即 `S1_DRYRUN_RESULT=FAIL` + exit 1；新增 `assert_db()` 显式断言与 `scripts/fail_drill.sh` 两组注入（归属演练 / 强制步骤失败），后者证明退出码与 FAIL 标识真实闭环。
+- **全新空白库重跑**：重建 m2s1 库后完整重跑，`evidence/r2/S1-RUN-FULL.log` = PASS / RUN_RC=0；物理四维 diff 0 行、PARITY=PASS、篡改阻断 exit 1、三级 down 逐级归零、终态 3 dirty=false / 8 表 / 3 函数 / 2 规则；两组失败注入均 PASS。
+- **失败留痕**：`evidence/r1-assert-fail/`（首次重跑回退标记断言口径写反导致真失败，证明闭环有效）、`evidence/r1-faildrill-path/`（注入副本路径错误首轮失败），均原样保留。
+- **边界**：仍停在 S1；未建角色、未授权、未碰 S2；GATE-002 PARTIAL 未改写；M1/Runtime/冻结 tag/契约/设计/gate-001/5433/5435 零改动。
+- **状态**：待架构按真实 diff 第二轮复核；新 SHA 与完整 diff 见本轮提交。
