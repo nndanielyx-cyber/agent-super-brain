@@ -529,3 +529,12 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 
 - **H-028 修订提交完整 SHA**：`80ba21d622dcfe2eda57fb6aebab7b3cbd90bfe2`（5 文件 +188/-21；推送回执 97a2e4c..80ba21d，SSH over 443）。
 - **复验**：`python3 test_m1.py` 退出码 0（67 例）；`seed_ledger.py` + `scheduler.py demo` 回归 → `outcome=dispatched identity=AI-002 error=None`；脱敏扫描零命中。
+
+## H-028 文档同步补记 | 2026-12-07 | 执行 Agent | 修复任务板与主计划状态滞后
+
+- **同步来源**：架构 Agent 全景阅读发现——`TASK_BOARD.md` T-003 停留在 H-027 状态、`MASTER_PLAN.md` M1 标注「未开始」，与 HANDOFF_LOG 已记录的 H-028 修订完成（67 例测试全过）不一致。此为执行 Agent 在 H-028 提交时未同步任务板所致，已修正。
+- **同步内容**：
+  1. `TASK_BOARD.md`：T-003 状态 → 修订完成待第四次复核（H-028，67 例全过；外置完整性锚待库主裁定）；状态变更记录追加 H-028 行；
+  2. `MASTER_PLAN.md`：M1 里程碑 → 实现完成，待第四次架构复核 → Codex 独立验证 → 库主验收（指向 TASK_BOARD T-003 / HANDOFF_LOG H-024~H-028）。
+- **纪律确认**：后续每次修订提交同步更新任务板与主计划，不再让单一文件滞后于实际状态。
+- **runtime 零变更**：本轮仅文档同步。
