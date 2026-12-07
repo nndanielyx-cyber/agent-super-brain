@@ -39,7 +39,9 @@ raw ITEMP records: 14 (must be exactly 14)
 =================================================================================
 counts: PASS=12 PARTIAL=2 FAIL=0 (raw records=14, expected exactly 14)
 GATE-002 OVERALL: PARTIAL (2 项为 PARTIAL，非完整 PASS，见 EVIDENCE.md 分级说明)
+
+=== COMMAND 3: echo "EXIT_CODE=$?" ===
 EXIT_CODE=0
 
-=== COMMAND 3: echo "EXIT_CODE=$?" (verbatim above) ===
+=== POSTRUN METADATA (not part of the three-command sequence) ===
 GIT_SHA_AT_REPLAY=0919566fff0222d32ccc5f4e58790c2c589256f2
