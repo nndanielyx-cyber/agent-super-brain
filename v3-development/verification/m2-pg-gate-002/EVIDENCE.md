@@ -161,3 +161,23 @@
 - 结果：reset 成功；run_all 14 项逐项输出 raw records=14、`PASS=12 PARTIAL=2 FAIL=0`、`GATE-002 OVERALL: PARTIAL`；**EXIT_CODE=0**；复跑末 `GIT_SHA_AT_REPLAY` 仍为 0919566。
 - 工作区状态如实登记：transcript 头部 `WORKTREE_DIRTY_FILES_BEFORE=24`——指本执行方连续复跑产生的 23 份日志覆盖 + 1 份新 transcript 归档；经 `git status --porcelain` 逐项核对，无任何 scripts/、设计/契约文档或台账变更（代码与文档零变更），GitHub 远端被审代码严格为 0919566。
 - 边界：这是执行方本地 PostgreSQL 实例上的复跑记录，不冒充架构侧数据库独立复跑；当前提交无 CI 状态检查记录。
+
+## 九、架构侧独立验证执行记录（Codex 独立通道，2026-12-07 21:36）
+
+架构方在移动端、无本机终端，约定由 Codex 作为独立执行通道在干净环境执行、原样回传输出，架构方判读结论。执行通道严格只跑命令、不下 PASS/FAIL 判断。
+
+- 环境：`/tmp/asb-pg-arch-verify` @ 127.0.0.1:5435（全新 initdb，PG 17.12），schema/functions 从被审 SHA `0919566` 原样灌入；脚本从 `0919566` 检出、逐字节 MATCH（本轮后复核 run_all/test_items_3_5_7_9_14/test_item4/lib 全部 MATCH）。
+- 原始记录：`evidence/codex-exec-run1-full.txt`（首轮）、`evidence/codex-exec-run2-full.txt`（对齐后终轮，含 Codex 完整会话）；精简 transcript `evidence/codex-arch-verify-transcript.txt`（终轮）、`evidence/codex-arch-verify-run1-envbug.txt`（首轮 FAIL 留痕）。
+
+### 9.1 首轮 FAIL（如实留痕，根因为执行方环境搭建失误，非被测代码）
+- 首轮结果：`counts: PASS=10 PARTIAL=2 FAIL=2`、`GATE-002 OVERALL: FAIL`，item6/item14 FAIL，失败断言「项14: m2_app2 读审计表被拒绝」。
+- 根因：执行方搭干净环境时用 `GRANT ... ON ALL TABLES IN SCHEMA m2 TO m2_app2` 把 `m2.audit_log` 的读权也授出；而被审门禁项14 要求 m2_app2 对审计表无读权（原环境即如此）。属环境搭建与被测设计不一致，非代码缺陷、非脚本缺陷。
+- 佐证：对照保留的原实例数据目录 `/tmp/pg-gate-standby`（临时端口 5439 只读查授权）确认原模型——`audit_log` 对 m2_app2 为 f|f，其余 7 表为 t|t，schema USAGE/函数 EXECUTE 为 t|t。
+- 修正：`REVOKE SELECT,INSERT,UPDATE,DELETE ON m2.audit_log FROM m2_app2` + 撤销对应 DEFAULT PRIVILEGES；复核 audit_log=f、其余表 t|t、函数执行权=t，与原环境逐项一致。首轮失败日志原样保留，不删改。
+
+### 9.2 终轮（环境对齐后，Codex 重跑）
+- `RUN_AT=2026-12-07 21:36:33 +0800`；被审基线 `0919566fff0222d32ccc5f4e58790c2c589256f2`；PG 17.12。
+- reset_db.sh → RESET_OK；run_all.sh → 6 个测试脚本全部 exit 0（断言数 12/7/8/33/9/24）；14 项逐项输出 raw records=14。
+- `counts: PASS=12 PARTIAL=2 FAIL=0`（项8/11 PARTIAL）；`GATE-002 OVERALL: PARTIAL`；`EXIT_CODE=0`（紧随 run_all.sh 捕获）。
+- DB 状态：tables=8、functions=4、`app2_audit_log_select=false`。
+- 边界：本机 Codex 执行 ≠ 架构方亲自执机；结果供架构方判读，GATE-002 仍为 PARTIAL，M2.1 继续冻结，待架构验收 + 库主授权。
