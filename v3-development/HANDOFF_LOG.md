@@ -985,3 +985,12 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **失败留痕**：`evidence/r1-assert-fail/`（首次重跑回退标记断言口径写反导致真失败，证明闭环有效）、`evidence/r1-faildrill-path/`（注入副本路径错误首轮失败），均原样保留。
 - **边界**：仍停在 S1；未建角色、未授权、未碰 S2；GATE-002 PARTIAL 未改写；M1/Runtime/冻结 tag/契约/设计/gate-001/5433/5435 零改动。
 - **状态**：待架构按真实 diff 第二轮复核；新 SHA 与完整 diff 见本轮提交。
+
+## S1 第二轮复核退回：H-S1-001-R2 归属判定定点修订 | 2026-12-07 22:47 | 执行 Agent | 架构正式裁定
+
+- **裁定承接**：000001 UP 将「既有 schema 无 comment」误判为「本次迁移创建」；定点退回，不批准 S2；不得建应用角色/配权限/启动权限隔离；不得改 M1/Runtime/冻结契约/设计基线/冻结 tag/GATE-001 原始证据；GATE-002 继续 PARTIAL。
+- **根因修订**：000001 UP 改为 `DO` 块内 `to_regnamespace('m2') IS NULL` 判存在，仅实际 `CREATE SCHEMA` 分支写 `m2-s1-migration-owned:000001`；既有 schema 的 comment（NULL 或 foreign）一律不改写。000001 DOWN 三类状态分别记录，只对标记匹配者 RESTRICT 删除。
+- **三场景证据**：`evidence/r3/fail-drill-ownership-nocomment.log`（COMMENT 全程 `(none)`、DOWN 后 schema 保留=1）、`fail-drill-ownership-foreign.log`（全程 `foreign-owner`、保留=1）、`fail-drill-ownership-owned.log`（UP 写标记、DOWN 后 schema=0）；汇总三项 PASS。
+- **全新空白库重跑**：`evidence/r3/S1-RUN-FULL.log` = PASS / RUN_RC=0；SHA 校验全 OK；函数体 PARITY=PASS；物理四维 diff 0 行；强制步骤失败闭环仍为 FAIL + exit 1；边界检查应用角色 `(none)`、faulty=0、授权语句 0、5433/5435 未触碰。
+- **留痕**：r1/r2 历史失败证据未覆盖；本轮注入副本的 shell 副作用文件已删除、脚本改从 `/tmp` 运行，首轮日志与说明保留于 `fail-drill-script-RUN1-fd-leak-retained.log` 与 `fail-drill-script-RUN1-side-effect-note.txt`。
+- **边界与状态**：仍停在 S1；新 SHA 见 `migrations/sha256.manifest.txt`，真实 diff 见 `evidence/r3/00-pre-post-diff.txt`；待架构独立复核，未经明确放行不进入 S2。

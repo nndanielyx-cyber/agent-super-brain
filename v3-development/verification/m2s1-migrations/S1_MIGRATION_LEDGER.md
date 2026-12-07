@@ -76,3 +76,42 @@
 DROP/CREATE 重建独立本地 PG17 空白库后完整重跑（目录 `evidence/r2/`）：`S1-RUN-FULL.log` 终行 `S1_DRYRUN_RESULT=PASS`、RUN_RC=0；14 项内部断言全 OK；重复 up 零差异；篡改 exit 1；三级 down 版本 3→2→1→0 与对象逐级归零；终态 3 dirty=false / 8 表 / 3 函数 / 2 规则；物理四维 diff 0 行；`check_parity.py` PARITY=PASS；两组失败注入均 PASS。
 
 失败留痕（未删除）：`evidence/r1-assert-fail/`（首次重跑因回退标记断言口径写反真失败，暴露闭环有效）、`evidence/r1-faildrill-path/`（注入副本路径错误首轮失败）。两轮均非代码缺陷导致的产品失败，如实保留供架构复核。
+
+## 六、H-S1-001-R2 归属判定修订（v1.2，2026-12-07 22:47 +0800）
+
+触发：架构 H-S1-001-R2 定点退回——R1 将「既有 schema 无 comment」误判为「本次迁移创建」。不批准进入 S2；GATE-002 继续 PARTIAL；仅限 S1 迁移工程及必要证据。
+
+### 6.1 根因与修订
+
+- 根因：R1 的 000001 UP 用 `obj_description(...) IS NULL` 作为写标记条件，该条件对「既有但未加注释的 schema」同样成立，因此错误授予归属标记。
+- 修订：000001 UP 改为 `DO` 块内 `to_regnamespace('m2') IS NULL` 判存在；**只有实际执行 `CREATE SCHEMA m2` 的分支才写 `m2-s1-migration-owned:000001`**。既有 schema（无论 comment 为 NULL 还是外部字符串）完全不改写。
+- 000001 DOWN 对三类状态分别记录：`标记匹配 → RESTRICT 删除`；`comment IS NULL → SKIP（H-S1-001-R2）`；`foreign comment → SKIP（H-S1-001-R2）`。
+- 函数体、8 表/索引/规则定义、000002/000003 迁移均未改动。
+
+### 6.2 三类归属场景原始日志（`evidence/r3/`）
+
+| 场景 | 日志 | 关键观测 |
+| --- | --- | --- |
+| 既有 schema 无 comment | `fail-drill-ownership-nocomment.log` | COMMENT_BEFORE/AFTER_UP/DOWN 均为 `(none)`，DOWN 后 SCHEMA_REMAINS=1 |
+| 既有 schema foreign comment | `fail-drill-ownership-foreign.log` | 全程 `foreign-owner`，DOWN 后 SCHEMA_REMAINS=1 |
+| 本次创建的 schema | `fail-drill-ownership-owned.log` | UP 后标记写入，DOWN 后 SCHEMA_REMAINS=0 |
+| 汇总 | `fail-drill-ownership-summary.log` | 三项均 PASS |
+
+### 6.3 全新空白库重跑与证据
+
+DROP/CREATE 重建 m2s1 空白库后完整重跑：`evidence/r3/S1-RUN-FULL.log` 末行 `S1_DRYRUN_RESULT=PASS`、`RUN_RC=0`；摘要门禁 0、重复 up 零差异、篡改 exit 1 且恢复后 0、三级 down 逐级归零、终态 3 dirty=false / 8 表 / 3 函数 / 2 规则；`00-function-body-parity.txt` PARITY=PASS（3194/3438/393 B 逐字节一致）；`10-physical-parity-diff.txt` 0 行；`sha256-verify.log` 全部 OK；`11-boundary-checks.txt` 应用角色 `(none)`、faulty=0、授权语句 0、5433/5435 未触碰。
+
+SHA-256 清单重锁（以 `migrations/sha256.manifest.txt` 为准）：
+
+| 版本 | up SHA-256 | down SHA-256 |
+| --- | --- | --- |
+| 000001 | `9946f5a33c04716e5b93a4d4c24dbae5903ea80e642a3230861134f42cfbc113` | `12f6b997c40ad7f75c0a11ed0d2d6905248446af889fae7231420250e9b82ca5` |
+| 000002 | `fe624a45946f75ebe82eeb864bee64156e465681345bba4bc1c1ef8902837aa8` | `06640cee188d279c1bcfd7c48ba593759eb65ba7783b98cffbe3c5388708a38d` |
+| 000003 | `71c124de5af7da2bfd8a10516f9593e848af9d4e9a727adc9be1176df78bb539` | `47a6be9942f65c01ee12682e3bd18b5b7310e5c800337204407a332fea3d5cdc` |
+
+勘误：5.1 节表格中 000002.down / 000003.down 两值系当时手工转录错误；git 提交 `011936c` 内的清单实际为本节所列值，本轮未改动这两个文件（`git diff 011936c` 为空）。
+
+### 6.4 失败与副作用留痕
+
+- `evidence/r1-assert-fail/`、`evidence/r1-faildrill-path/`、`evidence/run1-func-comment-drift/` 等历史失败证据均未删除或覆盖。
+- 本轮首次脚本注入运行产生一个与迁移无关的 shell 副作用文件 `migrate`（120 B，内容 `.run_s1_inject.sh: line 81: 11: Bad file descriptor`）；已删除并将注入副本改为从 `/tmp` 运行。首轮日志保留为 `fail-drill-script-RUN1-fd-leak-retained.log`，副作用说明见 `fail-drill-script-RUN1-side-effect-note.txt`；修复后重跑 `fail-drill-script.log` = PASS / exit 1 闭环有效。摘要门禁在副作用发生前后均校验通过。

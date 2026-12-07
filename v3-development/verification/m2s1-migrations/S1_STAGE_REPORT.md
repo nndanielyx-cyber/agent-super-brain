@@ -49,3 +49,13 @@
 - 全新空白库重跑：`evidence/r2/` 内 `S1-RUN-FULL.log` = PASS / RUN_RC=0；`10-physical-parity-diff.txt` 0 行；`00-function-body-parity.txt` PARITY=PASS；`fail-drill-ownership.log`、`fail-drill-script.log` 均 PASS。
 - 新 SHA 以 `migrations/sha256.manifest.txt` 为准；首轮真失败证据留在 `evidence/r1-assert-fail/` 与 `evidence/r1-faildrill-path/`，未删改。
 - 边界：仍停在 S1；未建应用角色、未授权、未改 GATE-002 结论、未碰 M1/Runtime/冻结 tag/契约/设计基线；5433 与 5435 实例未触碰。
+
+## 七、R2 定点修订（架构第二轮真实 diff 复核退回）
+
+- 裁定：H-S1-001-R2——000001 UP 将「既有 schema 无 comment」误判为本次创建；定点修订归属判定，不批准 S2；GATE-002 继续 PARTIAL。
+- 修订：000001 UP 用 `to_regnamespace('m2')` 判存在，仅实际 `CREATE SCHEMA` 的分支写归属标记；既有 schema 的 comment（NULL 或外部字符串）原样保留。000001 DOWN 对「标记匹配 / 无 comment / foreign comment」三类分别记录并只对第一类 RESTRICT 删除。
+- 三场景原始日志（`evidence/r3/`）：`fail-drill-ownership-nocomment.log`（COMMENT 全程 `(none)`、DOWN 后 schema 保留）、`fail-drill-ownership-foreign.log`（全程 `foreign-owner`、DOWN 后 schema 保留）、`fail-drill-ownership-owned.log`（本次创建标记写入、DOWN 后 schema 清零）；`fail-drill-ownership-summary.log` 三项 PASS。
+- 全新空白库重跑：`S1-RUN-FULL.log` = `S1_DRYRUN_RESULT=PASS` / `RUN_RC=0`；`sha256-verify.log` 全部 OK；`00-function-body-parity.txt` PARITY=PASS；`10-physical-parity-diff.txt` 0 行；`11-boundary-checks.txt` 应用角色 `(none)` / faulty=0 / 授权语句 0 / 5433、5435 未触碰；`fail-drill-script.log` 强制步骤失败仍为 FAIL + exit 1。
+- 真实 diff：`evidence/r3/00-pre-post-diff.txt`（`git diff 011936c` 的 S1 迁移文件部分）；新 SHA 以 `migrations/sha256.manifest.txt` 为准。
+- 留痕：历史失败证据未删改；本轮注入副本的 shell 副作用文件已删除且脚本改从 `/tmp` 运行，首轮日志与说明分别保留为 `fail-drill-script-RUN1-fd-leak-retained.log`、`fail-drill-script-RUN1-side-effect-note.txt`。
+- 边界：仍停在 S1；未创建应用角色、未配置权限、未进入 S2；GATE-002 PARTIAL 未改；M1/Runtime/冻结契约/设计/冻结 tag/gate-001 原始证据零改动。

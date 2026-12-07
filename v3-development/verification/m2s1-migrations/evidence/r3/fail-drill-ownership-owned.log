@@ -1,0 +1,12 @@
+=== OWNERSHIP R2 INJECTION 3/3: schema CREATED by this migration ===
+RUN_AT=2026-12-07 22:45:57 +0800
+DATABASE=m2s1_drill_owned
+NOTICE:  database "m2s1_drill_owned" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+SCHEMA_BEFORE_UP=0
+1/u create_schema (2.249958ms)
+COMMENT_AFTER_UP=m2-s1-migration-owned:000001
+1/d create_schema (2.282208ms)
+SCHEMA_REMAINS_AFTER_DOWN=0
+OWNERSHIP_OWNED_DRILL=PASS

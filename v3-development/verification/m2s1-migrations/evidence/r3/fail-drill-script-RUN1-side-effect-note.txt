@@ -1,0 +1,6 @@
+=== RETAINED SIDE EFFECT (RUN1) ===
+An unexpected shell side-effect file named "migrate" (120 bytes, contents:
+".run_s1_inject.sh: line 81: 11: Bad file descriptor") appeared in the
+migration tree during the first injected run. It was removed and the drill
+script was changed to run the injected COPY from /tmp. No migration file or
+digest was affected; checksum verification after restore returned 0.
