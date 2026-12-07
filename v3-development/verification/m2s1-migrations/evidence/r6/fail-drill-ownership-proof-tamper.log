@@ -1,0 +1,35 @@
+=== OWNERSHIP R4 ORDERING INJECTION 6/6: version=0 creation proof tampered, version=1 kept ===
+RUN_AT=2026-12-07 23:18:06 +0800
+DATABASE=m2s1_drill_proof_tamper
+NOTICE:  database "m2s1_drill_proof_tamper" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+1/u create_schema (2.923125ms)
+SCHEMA_BEFORE_TAMPER=1
+CREATION_PROOF_BEFORE=1
+DELETE 1
+=== VARIANT A: version=0 proof DELETED, version=1 kept ===
+VARIANT_A_VERSION0_ROWS=0
+VARIANT_A_VERSION1_ROWS=1
+--- VARIANT A DOWN OUTPUT ---
+psql:/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.down.sql:80: ERROR:  H-S1-001-R4: ledger creation proof missing or tampered (proof=0); fail closed - schema and ledger retained, no DROP SCHEMA
+CONTEXT:  PL/pgSQL function inline_code_block line 35 at RAISE
+VARIANT_A_DOWN_SQL_RC=3
+VARIANT_A_SCHEMA_AFTER_DOWN=1
+VARIANT_A_LEDGER_TABLE_AFTER_DOWN=1
+VARIANT_A_VERSION1_AFTER_DOWN=1
+DROP DATABASE
+CREATE DATABASE
+1/u create_schema (3.074667ms)
+UPDATE 1
+=== VARIANT B: version=0 nonce ALTERED, version=1 kept ===
+VARIANT_B_VERSION0_MARKER=tampered-nonce
+VARIANT_B_VERSION1_ROWS=1
+--- VARIANT B DOWN OUTPUT ---
+psql:/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.down.sql:80: ERROR:  H-S1-001-R4: ledger creation proof missing or tampered (proof=0); fail closed - schema and ledger retained, no DROP SCHEMA
+CONTEXT:  PL/pgSQL function inline_code_block line 35 at RAISE
+VARIANT_B_DOWN_SQL_RC=3
+VARIANT_B_SCHEMA_AFTER_DOWN=1
+VARIANT_B_LEDGER_TABLE_AFTER_DOWN=1
+VARIANT_B_VERSION1_AFTER_DOWN=1
+OWNERSHIP_PROOF_TAMPER_DRILL=PASS

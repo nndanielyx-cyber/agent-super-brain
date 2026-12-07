@@ -188,3 +188,15 @@ SHA-256 清单重锁（以 `migrations/sha256.manifest.txt` 为准）：
 ### 8.4 失败留痕
 
 首次五场景演练在 4/5「本次创建」步骤真失败：账本表 comment 带前缀而 version=0 marker 仅存 nonce，双向绑定查询返回 `LEDGER_CREATION_PROOF=0`。失败原始日志保留于 `evidence/r5-before-proof-fix/`；修复为 `'m2-s1-ledger-owned:000001:' || marker` 后重锁 SHA、重跑五场景全 PASS。该失败是校验逻辑真实暴露，未删改、未改写为 PASS。首次成功运行的完整日志（当时 RUN_RC 仅由外层 shell 显示、未写入文件）原样保留于 `evidence/r5-before-rrc-run/`；为满足「原始日志明确记录 RUN_RC=0」再次全新库重跑并把退出码写入日志。r1/r2/r3/r4 全部历史证据同样未覆盖。
+
+### 8.5 R4 续轮定点修订（账本凭证验证顺序，证据目录 evidence/r6）
+
+架构复核基线 `887f3b6`：R4 已通过十项不重复整改；唯一阻断为 000001 DOWN 先读 version=1 并 `DROP SCHEMA`、最后才校验 version=0 账本凭证——即先用了账本记录授权删除，再证明账本可信。本轮只改验证顺序及对应测试。
+
+- **顺序修复**：000001 DOWN 三步化。STEP 1 先查账本表 comment 前缀；无 `m2-s1-ledger-owned:000001:` 前缀的历史/外部账本表 SKIP 且完全不读 version=1。前缀匹配者必须 version=0 的 OID + nonce 与表 comment 双向绑定成立（`v_proof=1`），否则 `RAISE EXCEPTION 'H-S1-001-R4: ledger creation proof missing or tampered'`——schema 保留、账本表保留、不执行 DROP。STEP 2 仅在账本可信后读取 version=1 并做 OID/marker 校验。STEP 3 双凭证成立才 `DROP SCHEMA m2 RESTRICT` + 清理 version=1 + DROP 账本表。无 CASCADE。
+- **六场景原始日志**（`evidence/r6/`）：前五组 `fail-drill-ownership-{nocomment,foreign,marker-collision,owned,ledger-collision}.log` 全部复跑 PASS，断言未削弱；历史空账本表场景 DOWN 输出变为 `SKIP - ledger table is foreign/historical ... no version=1 record trusted`、`DOWN_SQL_RC=0`、结构与行数不变。
+- **6/6 凭证破坏演练** `fail-drill-ownership-proof-tamper.log`：正常 UP 后 `SCHEMA_BEFORE_TAMPER=1`、`CREATION_PROOF_BEFORE=1`；变体 A 删除 version=0、保留 version=1 → `VARIANT_A_DOWN_SQL_RC=3` + ERROR 含 `H-S1-001-R4`，`VARIANT_A_SCHEMA_AFTER_DOWN=1`、`VARIANT_A_LEDGER_TABLE_AFTER_DOWN=1`、`VARIANT_A_VERSION1_AFTER_DOWN=1`；变体 B 篡改 version=0 nonce → `VARIANT_B_DOWN_SQL_RC=3` + 同一错误码，schema / 账本表 / version=1 同样三项全保留。`OWNERSHIP_PROOF_TAMPER_DRILL=PASS`。
+- **全新空白库重跑**：`evidence/r6/S1-RUN-FULL.log` 末三行 `S1_DRYRUN_RESULT=PASS` / `S1_DRYRUN_COMPLETE` / `RUN_RC=0`；摘要门禁 0、重复 up 零差异、篡改 exit 1 且恢复后 0、三级 down 逐级归零、终态 3 dirty=false / 8 表 / 3 函数 / 2 规则；`sha256-verify.log` 全 OK；`00-function-body-parity.txt` PARITY=PASS；`10-physical-parity-diff.txt` 0 行；`11-ownership-ledger.txt` 账本在 public、2 条、创建凭证=1、schema OID 匹配=1；`11-boundary-checks.txt` 应用角色 `(none)`、faulty=0、授权语句 0、CASCADE 0、5433/5435 未触碰。
+- **真实 diff**：`evidence/r6/00-pre-post-diff.txt`（`git diff 887f3b6` 的 S1 迁移文件部分）。
+- **本轮变更的 SHA-256**：`000001_create_schema.down.sql` = `3b3c7d5a40daef315e1b6ab618b23e3c0cbb91997cd21cf2fca7b36a3379dd86`（up 及 000002/000003 六个文件中其余五个 hash 未变，完整清单以 `migrations/sha256.manifest.txt` 为准）。
+- **留痕**：r1–r5 全部历史证据未删改；本轮六场景与完整运行均一次通过，无失败可归档；`fail-drill-script.log` 强制步骤失败仍为 FAIL + exit 1。

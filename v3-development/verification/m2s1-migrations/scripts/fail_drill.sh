@@ -9,6 +9,10 @@
 #                               the ledger and removed by DOWN (R3/R4).
 #   ownership_ledger_collision: pre-existing EMPTY ledger table makes UP fail
 #                               closed and survives UP/DOWN unchanged (R4).
+#   ownership_proof_tamper    : after normal UP, version=1 is kept but the
+#                               version=0 ledger creation proof is deleted or
+#                               altered; DOWN must fail closed and retain BOTH
+#                               schema and ledger table (R4 ordering fix).
 #   script                    : forced step failure in a COPY of run_s1.sh must
 #                               produce S1_DRYRUN_RESULT=FAIL and exit 1.
 #
@@ -41,7 +45,7 @@ ownership_nocomment() {
     local log="$EVID/fail-drill-ownership-nocomment.log"
     : > "$log"
     {
-        echo "=== OWNERSHIP R3/R4 INJECTION 1/5: pre-existing schema WITHOUT comment ==="
+        echo "=== OWNERSHIP R3/R4 INJECTION 1/6: pre-existing schema WITHOUT comment ==="
         echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
         echo "DATABASE=$db"
         psql_admin "DROP DATABASE IF EXISTS $db"
@@ -78,7 +82,7 @@ ownership_foreign() {
     local log="$EVID/fail-drill-ownership-foreign.log"
     : > "$log"
     {
-        echo "=== OWNERSHIP R3/R4 INJECTION 2/5: pre-existing schema WITH foreign comment ==="
+        echo "=== OWNERSHIP R3/R4 INJECTION 2/6: pre-existing schema WITH foreign comment ==="
         echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
         echo "DATABASE=$db"
         psql_admin "DROP DATABASE IF EXISTS $db"
@@ -115,7 +119,7 @@ ownership_owned() {
     local log="$EVID/fail-drill-ownership-owned.log"
     : > "$log"
     {
-        echo "=== OWNERSHIP R3/R4 INJECTION 4/5: schema CREATED by this migration ==="
+        echo "=== OWNERSHIP R3/R4 INJECTION 4/6: schema CREATED by this migration ==="
         echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
         echo "DATABASE=$db"
         psql_admin "DROP DATABASE IF EXISTS $db"
@@ -156,7 +160,7 @@ ownership_marker_collision() {
     local log="$EVID/fail-drill-ownership-marker-collision.log"
     : > "$log"
     {
-        echo "=== OWNERSHIP R3/R4 INJECTION 3/5: pre-existing schema WITH IDENTICAL marker comment ==="
+        echo "=== OWNERSHIP R3/R4 INJECTION 3/6: pre-existing schema WITH IDENTICAL marker comment ==="
         echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
         echo "DATABASE=$db"
         psql_admin "DROP DATABASE IF EXISTS $db"
@@ -193,7 +197,7 @@ ownership_ledger_collision() {
     local log="$EVID/fail-drill-ownership-ledger-collision.log"
     : > "$log"
     {
-        echo "=== OWNERSHIP R4 INJECTION 5/5: pre-existing EMPTY ledger table ==="
+        echo "=== OWNERSHIP R4 INJECTION 5/6: pre-existing EMPTY ledger table ==="
         echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
         echo "DATABASE=$db"
         psql_admin "DROP DATABASE IF EXISTS $db"
@@ -238,6 +242,86 @@ ownership_ledger_collision() {
     summarize "OWNERSHIP_LEDGER_COLLISION_DRILL=PASS  log=$log"
 }
 
+# H-S1-001-R4 ordering fix: the ledger's version=0 creation proof must be
+# verified BEFORE DOWN trusts version=1. Two variants: proof deleted, proof
+# nonce altered. In both, schema + ledger table must survive with version=1 intact.
+ownership_proof_tamper() {
+    local db=m2s1_drill_proof_tamper
+    local log="$EVID/fail-drill-ownership-proof-tamper.log"
+    : > "$log"
+    {
+        echo "=== OWNERSHIP R4 ORDERING INJECTION 6/6: version=0 creation proof tampered, version=1 kept ==="
+        echo "RUN_AT=$(date '+%Y-%m-%d %H:%M:%S %z')"
+        echo "DATABASE=$db"
+        psql_admin "DROP DATABASE IF EXISTS $db"
+        psql_admin "CREATE DATABASE $db"
+        migrate -path "$MIG" -database "$DBURL_BASE/$db?sslmode=disable" up 1
+
+        local schema_before proof_before
+        schema_before="$(psql_db "$db" "SELECT count(*) FROM pg_namespace WHERE nspname='m2'")"
+        proof_before="$(psql_db "$db" "SELECT count(*) FROM public.m2s1_owned_objects l WHERE l.version=0 AND l.object_kind='ledger' AND l.object_oid='public.m2s1_owned_objects'::regclass::oid AND ('m2-s1-ledger-owned:000001:' || l.marker)=obj_description('public.m2s1_owned_objects'::regclass,'pg_class')")"
+        echo "SCHEMA_BEFORE_TAMPER=$schema_before"
+        echo "CREATION_PROOF_BEFORE=$proof_before"
+        [ "$schema_before" = "1" ] || die "proof tamper setup did not create schema"
+        [ "$proof_before" = "1" ] || die "proof tamper setup has no valid creation proof"
+
+        # Variant A: delete version=0; version=1 deliberately left in place.
+        psql_db "$db" "DELETE FROM public.m2s1_owned_objects WHERE version=0;"
+        echo "=== VARIANT A: version=0 proof DELETED, version=1 kept ==="
+        echo "VARIANT_A_VERSION0_ROWS=$(psql_db "$db" "SELECT count(*) FROM public.m2s1_owned_objects WHERE version=0")"
+        echo "VARIANT_A_VERSION1_ROWS=$(psql_db "$db" "SELECT count(*) FROM public.m2s1_owned_objects WHERE version=1")"
+        local down_a_out down_a_rc
+        down_a_out="$(psql -h "$PGH" -p "$PGP" -U "$PGU" -d "$db" -v ON_ERROR_STOP=1 -f "$MIG/000001_create_schema.down.sql" 2>&1)"
+        down_a_rc=$?
+        echo "--- VARIANT A DOWN OUTPUT ---"
+        echo "$down_a_out"
+        echo "VARIANT_A_DOWN_SQL_RC=$down_a_rc"
+        [ "$down_a_rc" -ne 0 ] || die "DOWN trusted version=1 with missing version=0 proof"
+        echo "$down_a_out" | grep -q 'H-S1-001-R4' || die "DOWN did not fail closed with H-S1-001-R4"
+        local schema_a table_a v1_a
+        schema_a="$(psql_db "$db" "SELECT count(*) FROM pg_namespace WHERE nspname='m2'")"
+        table_a="$(ledger_table_exists "$db")"
+        v1_a="$(psql_db "$db" "SELECT count(*) FROM public.m2s1_owned_objects WHERE version=1")"
+        echo "VARIANT_A_SCHEMA_AFTER_DOWN=$schema_a"
+        echo "VARIANT_A_LEDGER_TABLE_AFTER_DOWN=$table_a"
+        echo "VARIANT_A_VERSION1_AFTER_DOWN=$v1_a"
+        [ "$schema_a" = "1" ] || die "variant A DOWN dropped schema despite missing creation proof"
+        [ "$table_a" = "1" ] || die "variant A DOWN dropped ledger table despite missing creation proof"
+        [ "$v1_a" = "1" ] || die "variant A DOWN consumed version=1 before proving the ledger"
+
+        # Variant B: rebuild, then alter the version=0 nonce (proof mismatch).
+        psql_admin "DROP DATABASE IF EXISTS $db"
+        psql_admin "CREATE DATABASE $db"
+        migrate -path "$MIG" -database "$DBURL_BASE/$db?sslmode=disable" up 1
+        psql_db "$db" "UPDATE public.m2s1_owned_objects SET marker='tampered-nonce' WHERE version=0;"
+        echo "=== VARIANT B: version=0 nonce ALTERED, version=1 kept ==="
+        echo "VARIANT_B_VERSION0_MARKER=$(psql_db "$db" "SELECT marker FROM public.m2s1_owned_objects WHERE version=0")"
+        echo "VARIANT_B_VERSION1_ROWS=$(psql_db "$db" "SELECT count(*) FROM public.m2s1_owned_objects WHERE version=1")"
+        local down_b_out down_b_rc
+        down_b_out="$(psql -h "$PGH" -p "$PGP" -U "$PGU" -d "$db" -v ON_ERROR_STOP=1 -f "$MIG/000001_create_schema.down.sql" 2>&1)"
+        down_b_rc=$?
+        echo "--- VARIANT B DOWN OUTPUT ---"
+        echo "$down_b_out"
+        echo "VARIANT_B_DOWN_SQL_RC=$down_b_rc"
+        [ "$down_b_rc" -ne 0 ] || die "DOWN trusted version=1 with tampered version=0 proof"
+        echo "$down_b_out" | grep -q 'H-S1-001-R4' || die "DOWN did not fail closed with H-S1-001-R4"
+        local schema_b table_b v1_b
+        schema_b="$(psql_db "$db" "SELECT count(*) FROM pg_namespace WHERE nspname='m2'")"
+        table_b="$(ledger_table_exists "$db")"
+        v1_b="$(psql_db "$db" "SELECT count(*) FROM public.m2s1_owned_objects WHERE version=1")"
+        echo "VARIANT_B_SCHEMA_AFTER_DOWN=$schema_b"
+        echo "VARIANT_B_LEDGER_TABLE_AFTER_DOWN=$table_b"
+        echo "VARIANT_B_VERSION1_AFTER_DOWN=$v1_b"
+        [ "$schema_b" = "1" ] || die "variant B DOWN dropped schema despite tampered creation proof"
+        [ "$table_b" = "1" ] || die "variant B DOWN dropped ledger table despite tampered creation proof"
+        [ "$v1_b" = "1" ] || die "variant B DOWN consumed version=1 before proving the ledger"
+
+        echo "OWNERSHIP_PROOF_TAMPER_DRILL=PASS"
+    } 2>&1 | tee -a "$log"
+    [ "${PIPESTATUS[0]}" -eq 0 ] || die "ownership-proof-tamper drill command failed"
+    summarize "OWNERSHIP_PROOF_TAMPER_DRILL=PASS  log=$log"
+}
+
 script_closure() {
     local log="$EVID/fail-drill-script.log"
     local inj_evid=/tmp/s1-fail-drill-evidence
@@ -272,6 +356,7 @@ ownership_all() {
     ownership_marker_collision
     ownership_owned
     ownership_ledger_collision
+    ownership_proof_tamper
 }
 
 case "${1:-all}" in
@@ -281,7 +366,8 @@ case "${1:-all}" in
     ownership_marker_collision) ownership_marker_collision ;;
     ownership_owned) ownership_owned ;;
     ownership_ledger_collision) ownership_ledger_collision ;;
+    ownership_proof_tamper) ownership_proof_tamper ;;
     script) script_closure ;;
     all) ownership_all; script_closure ;;
-    *) die "usage: $0 {ownership|ownership_nocomment|ownership_foreign|ownership_marker_collision|ownership_owned|ownership_ledger_collision|script|all}" ;;
+    *) die "usage: $0 {ownership|ownership_nocomment|ownership_foreign|ownership_marker_collision|ownership_owned|ownership_ledger_collision|ownership_proof_tamper|script|all}" ;;
 esac

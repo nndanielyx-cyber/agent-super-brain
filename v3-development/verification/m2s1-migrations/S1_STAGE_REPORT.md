@@ -79,3 +79,13 @@
 - 真实 diff：`evidence/r5/00-pre-post-diff.txt`（`git diff f42cc3a` 的 S1 迁移文件部分）；新 SHA 以 `migrations/sha256.manifest.txt` 为准。
 - 留痕：首次演练因 nonce 前缀不一致真失败（`LEDGER_CREATION_PROOF=0`），原始日志保留于 `r5-before-proof-fix/`；修正双向绑定表达式后重锁 SHA、重跑全 PASS，未把失败改写为 PASS。首次成功运行日志（RUN_RC 仅显示于终端）保留于 `r5-before-rrc-run/`，再次全新库重跑将 RUN_RC=0 写入原始日志。r1/r2/r3/r4 历史证据未覆盖。
 - 边界：仍停在 S1；未建应用角色、未授权、未进入 S2；GATE-002 PARTIAL 未改；M1/Runtime/冻结契约/设计/冻结 tag/gate-001 原始证据零改动。
+
+## 十、R4 续轮定点修订（账本凭证验证顺序）
+
+- 裁定：H-S1-001-R4 续——R4 十项已通过不重复整改；唯一新阻断为 down.sql 先读 version=1 并 DROP SCHEMA、最后才验证 version=0 账本凭证。先使用账本记录授权删除、后证明账本可信，顺序颠倒。S1 暂不通过、不放行 S2；仅修复验证顺序及对应测试。
+- 机制：000001 DOWN 改为三步。STEP 1 先证明账本表：comment 无本次前缀的历史/外部账本表 SKIP 且完全不读 version=1；前缀匹配则 version=0 的 OID + nonce 必须与表 comment 双向绑定，否则 `RAISE EXCEPTION` H-S1-001-R4（schema 与账本表均保留、不执行 DROP）。STEP 2 账本可信后才读 version=1 做 OID/marker 校验。STEP 3 双凭证成立才 RESTRICT 删除 schema 并清理账本。无 CASCADE。
+- 六场景原始日志（`evidence/r6/`）：前五组全 PASS 且断言未削弱；新增 6/6 `fail-drill-ownership-proof-tamper.log`，两个变体（删除 version=0 / 篡改 nonce）均 `DOWN_SQL_RC=3` + ERROR 含 H-S1-001-R4，schema=1、账本表=1、version=1=1 三项全保留。
+- 全新空白库重跑：`S1-RUN-FULL.log` 末三行显式 `S1_DRYRUN_RESULT=PASS` / `S1_DRYRUN_COMPLETE` / `RUN_RC=0`；SHA 全 OK；PARITY=PASS；物理四维 diff 0 行；账本 public、2 条、创建凭证=1、schema OID 匹配=1；边界应用角色 `(none)`、faulty=0、授权语句 0、CASCADE 0、5433/5435 未触碰。
+- 真实 diff：`evidence/r6/00-pre-post-diff.txt`（`git diff 887f3b6` 的 S1 迁移文件部分）；新 SHA 以 `migrations/sha256.manifest.txt` 为准（本轮仅 000001 down 变更）。
+- 留痕：r1–r5 历史证据未覆盖；本轮六场景与完整运行均一次通过，无失败可归档；脚本强制失败闭环仍 FAIL + exit 1。
+- 边界：仍停在 S1；未建应用角色、未授权、未进入 S2；GATE-002 PARTIAL 未改；M1/Runtime/冻结契约/设计/冻结 tag/gate-001 原始证据零改动。

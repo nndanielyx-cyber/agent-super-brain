@@ -1,0 +1,33 @@
+=== SCRIPT CLOSURE INJECTION: forced up failure must exit 1 ===
+RUN_AT=2026-12-07 23:18:06 +0800
+INJECTED_COPY=/tmp/asb-github/v3-development/verification/m2s1-migrations/scripts/.run_s1_inject.sh
+=== S1 RUN META ===
+RUN_AT=2026-12-07 23:18:06 +0800
+MIGRATE_BIN=/opt/homebrew/bin/migrate
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_admin@127.0.0.1:5436/m2s1?sslmode=disable
+MIGRATION_DIR=/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations
+EVIDENCE_DIR=/tmp/s1-fail-drill-evidence
+RUN_S1_SHA=aa69e7390182feadaa3db27e29b4de6dac01748480a7aa8ffdf699305c33916e
+
+=== STEP 1: digest gate BEFORE migrate up ===
+000001_create_schema.down.sql: OK
+000001_create_schema.up.sql: OK
+000002_create_tables.down.sql: OK
+000002_create_tables.up.sql: OK
+000003_create_functions.down.sql: OK
+000003_create_functions.up.sql: OK
+CHECKSUM_OK: all migration files match locked manifest
+STEP1_RC=0
+
+=== STEP 2: object inventory BEFORE migration ===
+INVENTORY_WRITTEN=02-objects-before.txt
+
+=== STEP 3: migrate up (all versions) ===
+STEP3_RC=1
+S1_STEP_FAIL: migrate up failed (rc=1)
+S1_DRYRUN_RESULT=FAIL
+INJECTED_RUN_RC=1
+INJECTED_RUN_RC_REPORTED=1
+SCRIPT_CLOSURE_DRILL=PASS

@@ -1,0 +1,124 @@
+=== OWNERSHIP R3/R4 INJECTION 1/6: pre-existing schema WITHOUT comment ===
+RUN_AT=2026-12-07 23:18:04 +0800
+DATABASE=m2s1_drill_nocomment
+DROP DATABASE
+CREATE DATABASE
+CREATE SCHEMA
+COMMENT_BEFORE_UP=(none)
+1/u create_schema (2.983583ms)
+COMMENT_AFTER_UP=(none)
+LEDGER_RECORDS_AFTER_UP=0
+1/d create_schema (2.519ms)
+SCHEMA_REMAINS_AFTER_DOWN=1
+COMMENT_AFTER_DOWN=(none)
+LEDGER_RECORDS_AFTER_DOWN=0
+OWNERSHIP_NOCOMMENT_DRILL=PASS
+OWNERSHIP_NOCOMMENT_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r6/fail-drill-ownership-nocomment.log
+=== OWNERSHIP R3/R4 INJECTION 2/6: pre-existing schema WITH foreign comment ===
+RUN_AT=2026-12-07 23:18:04 +0800
+DATABASE=m2s1_drill_foreign
+DROP DATABASE
+CREATE DATABASE
+CREATE SCHEMA
+COMMENT
+COMMENT_BEFORE_UP=foreign-owner
+1/u create_schema (2.285959ms)
+COMMENT_AFTER_UP=foreign-owner
+LEDGER_RECORDS_AFTER_UP=0
+1/d create_schema (3.741417ms)
+SCHEMA_REMAINS_AFTER_DOWN=1
+COMMENT_AFTER_DOWN=foreign-owner
+LEDGER_RECORDS_AFTER_DOWN=0
+OWNERSHIP_FOREIGN_DRILL=PASS
+OWNERSHIP_FOREIGN_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r6/fail-drill-ownership-foreign.log
+=== OWNERSHIP R3/R4 INJECTION 3/6: pre-existing schema WITH IDENTICAL marker comment ===
+RUN_AT=2026-12-07 23:18:05 +0800
+DATABASE=m2s1_drill_collision
+DROP DATABASE
+CREATE DATABASE
+CREATE SCHEMA
+COMMENT
+COMMENT_BEFORE_UP=m2-s1-migration-owned:000001
+1/u create_schema (2.286791ms)
+COMMENT_AFTER_UP=m2-s1-migration-owned:000001
+LEDGER_RECORDS_AFTER_UP=0
+1/d create_schema (2.643666ms)
+SCHEMA_REMAINS_AFTER_DOWN=1
+COMMENT_AFTER_DOWN=m2-s1-migration-owned:000001
+LEDGER_RECORDS_AFTER_DOWN=0
+OWNERSHIP_MARKER_COLLISION_DRILL=PASS
+OWNERSHIP_MARKER_COLLISION_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r6/fail-drill-ownership-marker-collision.log
+=== OWNERSHIP R3/R4 INJECTION 4/6: schema CREATED by this migration ===
+RUN_AT=2026-12-07 23:18:05 +0800
+DATABASE=m2s1_drill_owned
+DROP DATABASE
+CREATE DATABASE
+SCHEMA_BEFORE_UP=0
+1/u create_schema (3.093417ms)
+COMMENT_AFTER_UP=m2-s1-migration-owned:000001
+LEDGER_RECORDS_AFTER_UP=2
+LEDGER_OID_MATCHES=1
+LEDGER_CREATION_PROOF=1
+1/d create_schema (3.041291ms)
+SCHEMA_REMAINS_AFTER_DOWN=0
+LEDGER_TABLE_AFTER_DOWN=0
+OWNERSHIP_OWNED_DRILL=PASS
+OWNERSHIP_OWNED_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r6/fail-drill-ownership-owned.log
+=== OWNERSHIP R4 INJECTION 5/6: pre-existing EMPTY ledger table ===
+RUN_AT=2026-12-07 23:18:05 +0800
+DATABASE=m2s1_drill_ledger_collision
+DROP DATABASE
+CREATE DATABASE
+CREATE TABLE
+LEDGER_STRUCT_BEFORE=version:integer:NO,object_kind:text:NO,object_oid:oid:NO,marker:text:YES,created_at:timestamp with time zone:NO
+LEDGER_ROWS_BEFORE=0
+psql:/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.up.sql:49: ERROR:  H-S1-001-R4: pre-existing public.m2s1_owned_objects detected; fail closed, no adoption
+CONTEXT:  PL/pgSQL function inline_code_block line 6 at RAISE
+UP_SQL_RC=3
+SCHEMA_AFTER_UP=0
+psql:/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.down.sql:80: NOTICE:  000001 DOWN: SKIP - ledger table is foreign/historical (comment [<NULL>]); retained, no version=1 record trusted
+DO
+DOWN_SQL_RC=0
+LEDGER_TABLE_AFTER_UPDOWN=1
+LEDGER_STRUCT_AFTER=version:integer:NO,object_kind:text:NO,object_oid:oid:NO,marker:text:YES,created_at:timestamp with time zone:NO
+LEDGER_ROWS_AFTER=0
+OWNERSHIP_LEDGER_COLLISION_DRILL=PASS
+OWNERSHIP_LEDGER_COLLISION_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r6/fail-drill-ownership-ledger-collision.log
+=== OWNERSHIP R4 ORDERING INJECTION 6/6: version=0 creation proof tampered, version=1 kept ===
+RUN_AT=2026-12-07 23:18:06 +0800
+DATABASE=m2s1_drill_proof_tamper
+NOTICE:  database "m2s1_drill_proof_tamper" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+1/u create_schema (2.923125ms)
+SCHEMA_BEFORE_TAMPER=1
+CREATION_PROOF_BEFORE=1
+DELETE 1
+=== VARIANT A: version=0 proof DELETED, version=1 kept ===
+VARIANT_A_VERSION0_ROWS=0
+VARIANT_A_VERSION1_ROWS=1
+--- VARIANT A DOWN OUTPUT ---
+psql:/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.down.sql:80: ERROR:  H-S1-001-R4: ledger creation proof missing or tampered (proof=0); fail closed - schema and ledger retained, no DROP SCHEMA
+CONTEXT:  PL/pgSQL function inline_code_block line 35 at RAISE
+VARIANT_A_DOWN_SQL_RC=3
+VARIANT_A_SCHEMA_AFTER_DOWN=1
+VARIANT_A_LEDGER_TABLE_AFTER_DOWN=1
+VARIANT_A_VERSION1_AFTER_DOWN=1
+DROP DATABASE
+CREATE DATABASE
+1/u create_schema (3.074667ms)
+UPDATE 1
+=== VARIANT B: version=0 nonce ALTERED, version=1 kept ===
+VARIANT_B_VERSION0_MARKER=tampered-nonce
+VARIANT_B_VERSION1_ROWS=1
+--- VARIANT B DOWN OUTPUT ---
+psql:/tmp/asb-github/v3-development/verification/m2s1-migrations/migrations/000001_create_schema.down.sql:80: ERROR:  H-S1-001-R4: ledger creation proof missing or tampered (proof=0); fail closed - schema and ledger retained, no DROP SCHEMA
+CONTEXT:  PL/pgSQL function inline_code_block line 35 at RAISE
+VARIANT_B_DOWN_SQL_RC=3
+VARIANT_B_SCHEMA_AFTER_DOWN=1
+VARIANT_B_LEDGER_TABLE_AFTER_DOWN=1
+VARIANT_B_VERSION1_AFTER_DOWN=1
+OWNERSHIP_PROOF_TAMPER_DRILL=PASS
+OWNERSHIP_PROOF_TAMPER_DRILL=PASS  log=/tmp/asb-github/v3-development/verification/m2s1-migrations/evidence/r6/fail-drill-ownership-proof-tamper.log
+INJECTED_RUN_RC_REPORTED=1
+SCRIPT_CLOSURE_DRILL=PASS

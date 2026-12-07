@@ -1012,3 +1012,11 @@ H-NNN | 日期 | 架构 Agent → 执行 Agent | 任务ID
 - **全新空白库重跑**：`S1-RUN-FULL.log` PASS / RUN_RC=0；SHA 全 OK；PARITY=PASS；物理四维 diff 0 行；账本状态与边界检查均通过（应用角色 none、CASCADE 0、5433/5435 未触碰）。
 - **留痕**：r1/r2/r3 未覆盖；统一编号前注入日志存 `r4-before-renumber/`，物理首次标题差异文件存 `10-physical-parity-diff-RUN1-header-only.txt`。
 - **边界与状态**：仍停在 S1；新 SHA 见 `migrations/sha256.manifest.txt`，真实 diff 见 `evidence/r4/00-pre-post-diff.txt`；待架构独立复核，未经明确放行不进入 S2。
+
+## S1 R4 续轮定点退回：账本凭证验证顺序 | 2026-12-07 23:20 | 执行 Agent | 架构裁定承接
+
+- **裁定**：基线 `887f3b6`；R4 十项已通过不重复整改，唯一阻断是 000001 DOWN 先用 version=1 记录授权 DROP SCHEMA、最后才验证 version=0 账本创建凭证。S1 暂不通过、不放行 S2；只允许修复凭证验证顺序及对应测试，GATE-002 继续 PARTIAL。
+- **顺序修复**：DOWN 三步化——先按 comment 前缀与 version=0 OID+nonce 双向绑定证明账本表可信；凭证缺失/篡改即 `RAISE EXCEPTION` H-S1-001-R4（schema 与账本表均保留、无 DROP）；账本可信后才读 version=1 做 OID/marker 校验；双凭证成立才 RESTRICT 删除并清理账本。历史/外部账本表 SKIP 且完全不读 version=1。无 CASCADE。
+- **六场景证据**：`evidence/r6/fail-drill-ownership-{nocomment,foreign,marker-collision,owned,ledger-collision,proof-tamper}.log` 全 PASS。6/6 两个变体（删除 version=0 / 篡改 nonce）均 `DOWN_SQL_RC=3` + ERROR 含 H-S1-001-R4，schema=1、账本表=1、version=1=1 三项全保留。
+- **全新空白库重跑**：`S1-RUN-FULL.log` 末三行 `S1_DRYRUN_RESULT=PASS` / `S1_DRYRUN_COMPLETE` / `RUN_RC=0`（原始日志内）；SHA 全 OK；PARITY=PASS；物理四维 diff 0 行；账本 public、2 条、创建凭证=1、schema OID 匹配=1；边界应用角色 `(none)`、CASCADE 0、5433/5435 未触碰。
+- **留痕与边界**：r1–r5 历史证据未覆盖；本轮一次通过无失败可归档；冻结基线零改动。仍停在 S1；新 SHA 见 `migrations/sha256.manifest.txt`，真实 diff 见 `evidence/r6/00-pre-post-diff.txt`；待架构独立复核，未经明确放行不进入 S2。
