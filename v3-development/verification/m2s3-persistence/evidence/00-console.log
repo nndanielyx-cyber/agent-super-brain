@@ -1,0 +1,85 @@
+=== S3 RUN META ===
+RUN_AT=2026-12-08 00:29:00 +0800
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_app2@127.0.0.1:5437/m2s3?sslmode=disable
+MIGRATION_DIR=/Users/doudou/WorkBuddy/agent-super-brain/v3-development/verification/m2s3-persistence/migrations
+EVIDENCE_DIR=/Users/doudou/WorkBuddy/agent-super-brain/v3-development/verification/m2s3-persistence/evidence
+
+=== STEP 0: rebuild clean database m2s3 and cluster roles ===
+
+=== STEP 1: digest gate before migrate + migrate up 1-4 ===
+  PASS: 8 migration files OK
+  PASS: migrate up rc=0
+
+=== STEP 2: unified transactional write (create + event in one commit) ===
+create1 out={"status": "CREATED", "task_id": "aaaa1111-2222-3333-4444-555555555501", "event_id": "defaf34d-b233-4d99-b82b-2711c9d31cc9", "replayed": false, "operation_id": "6ba1c1b0-5ab3-46b5-90b8-1ca128163d43"}
+  PASS: create_task replayed=false
+  PASS: create wrote task+event+idem+outbox atomically
+  PASS: first event task_seq=1
+write1 out={"status": "SUBMITTED", "event_id": "eb4da307-e573-406b-b49e-5a7c5923cfda", "replayed": false, "task_seq": 2, "operation_id": "8302584f-8f73-43bd-9d35-153fb6732585"}
+  PASS: write_task_event replayed=false
+  PASS: task1 projection advanced to seq2
+  PASS: write appended event+idem+outbox atomically
+
+=== STEP 3: idempotent recovery - replay same key+fingerprint (CASE A) ===
+replay out={"replayed": true, "response": {"status": "SUBMITTED", "task_id": "aaaa1111-2222-3333-4444-555555555501", "event_id": "eb4da307-e573-406b-b49e-5a7c5923cfda", "task_seq": 2}, "operation_id": "8302584f-8f73-43bd-9d35-153fb6732585"}
+  PASS: replay returns replayed=true
+  PASS: replay does NOT append second event
+  PASS: replay restores response_snapshot
+app direct recover out=ERROR:  permission denied for table idempotency_record
+  PASS: app cannot read idempotency table directly
+  PASS: admin can verify recovery snapshot (task_seq=2)
+
+=== STEP 4: idempotency conflict - same key different fingerprint rejected ===
+conflict out={"error": "IDEMPOTENCY_KEY_REUSED", "replayed": false}
+  PASS: different fingerprint -> IDEMPOTENCY_KEY_REUSED
+  PASS: conflict wrote zero events
+
+=== STEP 5: create-scope vs task-scope separation ===
+create-scope reuse out={"error": "IDEMPOTENCY_KEY_REUSED", "replayed": false}
+  PASS: same create key different fp rejected
+  PASS: second task NOT created
+
+=== STEP 6: concurrency conflict - expected_task_seq mismatch rejected ===
+stale seq out={"_raw": "ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=2\nCONTEXT:  PL/pgSQL function write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE"}
+  PASS: stale expected_seq -> TASK_SEQUENCE_CONFLICT
+  PASS: conflict did not append event
+
+=== STEP 7: concurrent same-key race - at most one business commit (2 rounds x 2 dirs) ===
+  PASS: 4 race targets each with 2 events (1 create + 1 commit)
+  PASS: one idem record per racing key (4 keys)
+
+=== STEP 8: Outbox atomicity and idempotent delivery ===
+  PASS: outbox rows equal committed events for T1
+  PASS: deliver once -> DELIVERED
+  PASS: repeat deliver -> no-op (UPDATE 0)
+  PASS: repeat deliver did not change event count
+  PASS: outbox status auditable (DELIVERED+PENDING)
+
+=== STEP 9: projection rebuild from event history (design 4.4) ===
+projection before=SUBMITTED/2 rebuilt=SUBMITTED/2
+  PASS: projection rebuilt from event tail equals before
+  PASS: events immutable during rebuild
+
+=== STEP 10: transaction atomicity on failed write (no partial commit) ===
+atomic fail rc=1
+  PASS: failed write rc != 0
+  PASS: no idem record left by failed write
+  PASS: no outbox row left by failed write
+
+=== STEP 11: boundary - app writes only via functions, audit_log excluded ===
+  PASS: app has no direct DML on business tables
+  PASS: app cannot SELECT audit_log
+  PASS: 3 SECURITY DEFINER functions
+  PASS: no faulty function deployed
+
+=== STEP 12: final state ===
+  PASS: version=4 dirty=false
+version=4 dirty=false
+ledger=3
+  PASS: ledger 3 proof rows
+
+S3_DRYRUN_RESULT=PASS
+S3_DRYRUN_COMPLETE
+CHECKS 0 FAILED

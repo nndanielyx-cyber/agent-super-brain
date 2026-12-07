@@ -1,0 +1,14 @@
+=== S3 FAIL-DRILL RUN_AT=2026-12-08 00:29:07 +0800 ===
+SETUP events_before=1
+--- INJECT 1/4: stale expected_task_seq ---
+  PASS: stale seq rejected (TASK_SEQUENCE_CONFLICT)
+  PASS: stale seq appended zero events
+--- INJECT 2/4: fingerprint mismatch ---
+  PASS: fingerprint mismatch rejected
+  PASS: fingerprint mismatch appended zero events
+--- INJECT 3/4: app direct SELECT audit_log ---
+  PASS: app SELECT audit_log rejected
+--- INJECT 4/4: app direct SELECT idempotency_record ---
+  PASS: app direct SELECT idempotency rejected
+FAIL_DRILL_S3_RESULT=PASS
+FAIL_DRILL_S3_CHECKS_FAILED=0
