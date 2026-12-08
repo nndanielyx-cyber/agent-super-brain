@@ -31,6 +31,14 @@
 
 **W-002 起解锁（delta2 §4.2，W-001 不做）**：`POST /tasks/{id}/verdict`、`POST /tasks/{id}/decision`、`POST /artifacts`、`GET /artifacts/{id}`、`DELETE /tasks/{id}`、`GET /v0/agents`、`GET /v0/agents/{id}`、`POST /agents/{id}/revoke`。
 
+**W-006 业务端点（大哥 22:41 裁定，A27–A30）**：
+
+| 方法 | 路径 | 权限 | 说明 |
+|---|---|---|---|
+| GET | `/v0/tasks?status=&assignee=&correlation_id=&cursor=&limit=` | architect/owner 全量；executor 仅本人（assignee 或 claimed_by） | 稳定游标分页（id 升序，多取一条判下一页）；`correlation_id` ≡ task_id；`limit` 1–200 |
+| GET | `/v0/stats/tasks` | architect/owner | `total` / `by_status`（全状态零值补齐）/ `by_agent` / `avg_cycle_seconds`（done 任务创建→完成均值，空值 null）；executor 403 |
+| POST | `/v0/tasks/batch` | architect/owner | body `{tasks:[{id,title}], idempotency_key}`；1–50 条 `BEGIN IMMEDIATE` 单事务；批内重复 id / 已存在 id / 超量 → 422 全回滚；同幂等键重放返回同一批 id，`replayed=true` |
+
 ## 3. 关键实现规范
 
 ### 3.1 `/v0/queue/next` 原子事务（delta2 §1.1）

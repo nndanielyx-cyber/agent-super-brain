@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """G0 · 路由白名单门禁（delta2 §4.3 + §4.2 W-002 解锁清单 + C-009 §1 单条消息）。
 
-W-001 白名单 15 端点 + W-002 解锁 8 端点 + C-009/W-004 单条消息 1 端点 = 24 端点。
+W-001 白名单 15 端点 + W-002 解锁 8 端点 + C-009/W-004 单条消息 1 端点 + W-006 业务端点 3 端点 = 27 端点。
 判据：超集即越界——不在白名单清单内的路由 → FAIL；PUT/PATCH → FAIL。
 退出码 0=PASS，1=FAIL。禁 SKIP。
 """
@@ -35,6 +35,10 @@ ALLOWED_ROUTES = {
     ("POST", "/v0/messages/{id}/ack"),
     # C-009 §1 / W-004（消息模型全量对齐 A28）
     ("GET", "/v0/messages/{id}"),
+    # W-006 业务端点（大哥 22:41 确认：A27–A30）
+    ("GET", "/v0/tasks"),
+    ("GET", "/v0/stats/tasks"),
+    ("POST", "/v0/tasks/batch"),
     # W-002 解锁（delta2 §4.2 + api-surface §2）
     ("POST", "/v0/tasks/{id}/verdict"),
     ("POST", "/v0/tasks/{id}/decision"),
@@ -66,7 +70,7 @@ def main() -> None:
     missing = ALLOWED_ROUTES - found
     check(not missing, f"G0 白名单内路由未实现：{sorted(missing)}")
 
-    print(f"[PASS] G0 路由白名单：{len(found)} 条路由与 W-001 15 + W-002 8 + C-009 1 清单精确一致，无越界")
+    print(f"[PASS] G0 路由白名单：{len(found)} 条路由与 W-001 15 + W-002 8 + C-009 1 + W-006 3 清单精确一致，无越界")
     sys.exit(0)
 
 

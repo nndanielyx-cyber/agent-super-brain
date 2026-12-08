@@ -49,6 +49,14 @@ def doc_grep_half() -> None:
                     f"（verdict/decision/reopen = {has_w002}）")
     if not str(Path(path).resolve()).startswith(str((ROOT / "docs").resolve())):
         fail("G2-B 命中的非仓内权威 c003（DS 裁定：G2 grep 只认仓内路径）——如实 FAIL")
+    # W-006：三端点 + A27–A30 判据须在仓内权威文档落盘
+    api = (ROOT / "docs" / "api-surface-v0.md").read_text(encoding="utf-8", errors="replace")
+    addendum = (ROOT / "docs" / "c007-acceptance-addendum.md").read_text(
+        encoding="utf-8", errors="replace")
+    for ep in ("/v0/stats/tasks", "/v0/tasks/batch", "idempotency_key"):
+        check(ep in api, f"G2-B api-surface 缺 W-006 端点/幂等键定义：{ep}")
+    for aid in ("A27", "A28", "A29", "A30"):
+        check(aid in addendum, f"G2-B c007 追加判据缺 {aid}")
 
 
 def behavior_half(owner_key: str) -> None:
@@ -416,13 +424,111 @@ def w003_half(owner_key: str) -> None:
     asyncio.run(run())
 
 
+def w006_half(owner_key: str) -> None:
+    """W-006 业务端点半项（A27 过滤分页 / A28 角色隔离 / A29 聚合一致 / A30 批量原子》。
+
+    同 gate 进程共享一个 DB 与 owner 引导；agent 用 w6-* 独立命名空间避冲突。
+    """
+    async def run() -> None:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://gate") as c:
+            owner = {"X-Agent-ID": "owner", "X-Agent-Key": owner_key}
+            await c.post("/v0/agents/register", headers=owner, json={"agent_id": "w6-exec"})
+            r = await c.post("/v0/agents/w6-exec/grant-role", headers=owner,
+                             json={"role": "executor"})
+            exec_h = {"X-Agent-ID": "w6-exec", "X-Agent-Key": r.json()["key"]}
+            await c.post("/v0/agents/register", headers=owner, json={"agent_id": "w6-exec2"})
+            r = await c.post("/v0/agents/w6-exec2/grant-role", headers=owner,
+                             json={"role": "executor"})
+            exec2_h = {"X-Agent-ID": "w6-exec2", "X-Agent-Key": r.json()["key"]}
+            await c.post("/v0/agents/register", headers=owner, json={"agent_id": "w6-arch"})
+            r = await c.post("/v0/agents/w6-arch/grant-role", headers=owner,
+                             json={"role": "architect"})
+            arch_h = {"X-Agent-ID": "w6-arch", "X-Agent-Key": r.json()["key"]}
+
+            # A30 批量原子：合法 3 条 → 单事务落库；混入 1 条已存在 id → 422 整批回滚
+            r = await c.post("/v0/tasks/batch", headers=owner,
+                             json={"idempotency_key": "w6-batch-1",
+                                   "tasks": [{"id": "w6-t-01", "title": "一"},
+                                             {"id": "w6-t-02", "title": "二"},
+                                             {"id": "w6-t-03", "title": "三"}]})
+            check(r.status_code == 200 and r.json()["task_ids"] == ["w6-t-01", "w6-t-02", "w6-t-03"]
+                  and r.json()["replayed"] is False,
+                  f"A30 批量建任务预期 200/3 ids，实得 {r.status_code}: {r.text}")
+            r = await c.post("/v0/tasks/batch", headers=owner,
+                             json={"idempotency_key": "w6-batch-1",
+                                   "tasks": [{"id": "w6-t-01", "title": "一"}]})
+            check(r.status_code == 200 and r.json()["replayed"] is True
+                  and r.json()["task_ids"] == ["w6-t-01", "w6-t-02", "w6-t-03"],
+                  f"A30 幂等重放预期同批 ids/replayed=true，实得 {r.text}")
+            r = await c.post("/v0/tasks/batch", headers=owner,
+                             json={"idempotency_key": "w6-batch-bad",
+                                   "tasks": [{"id": "w6-t-04"}, {"id": "w6-t-01"}]})
+            check(r.status_code == 422, f"A30 已存在 id 预期 422，实得 {r.status_code}: {r.text}")
+            r = await c.get("/v0/tasks", headers=owner, params={"correlation_id": "w6-t-04"})
+            check(r.status_code == 200 and r.json()["tasks"] == [],
+                  f"A30 回滚后 w6-t-04 不应存在，实得 {r.text}")
+            r = await c.post("/v0/tasks/batch", headers=owner,
+                             json={"idempotency_key": "w6-batch-over",
+                                   "tasks": [{"id": f"w6-x-{i:02d}"} for i in range(51)]})
+            check(r.status_code == 422, "A30 超过 50 条预期 422")
+
+            # A27 过滤分页：status + assignee + correlation_id + cursor + limit
+            for tid in ("w6-t-01", "w6-t-02", "w6-t-03"):
+                await c.post(f"/v0/tasks/{tid}/assign", headers=owner,
+                             json={"assignee": "w6-exec"})
+            r = await c.get("/v0/tasks", headers=arch_h,
+                            params={"status": "assigned", "assignee": "w6-exec", "limit": 2})
+            p1 = r.json()
+            check(r.status_code == 200 and [t["id"] for t in p1["tasks"]] == ["w6-t-01", "w6-t-02"]
+                  and p1["next_cursor"] == "w6-t-02",
+                  f"A27 第一页预期 01/02 + cursor=02，实得 {r.text}")
+            r = await c.get("/v0/tasks", headers=arch_h,
+                            params={"status": "assigned", "assignee": "w6-exec", "limit": 2,
+                                    "cursor": p1["next_cursor"]})
+            p2 = r.json()
+            check([t["id"] for t in p2["tasks"]] == ["w6-t-03"] and p2["next_cursor"] is None,
+                  f"A27 第二页预期 03 + cursor=null，实得 {r.text}")
+            r = await c.get("/v0/tasks", headers=owner,
+                            params={"correlation_id": "w6-t-02"})
+            check(r.status_code == 200 and [t["id"] for t in r.json()["tasks"]] == ["w6-t-02"],
+                  f"A27 correlation_id 过滤预期单条，实得 {r.text}")
+            r = await c.get("/v0/tasks", headers=owner, params={"limit": 201})
+            check(r.status_code == 422, "A27 limit>200 预期 422")
+
+            # A28 角色隔离：executor 仅见本人（assignee/claimed_by）；他人任务不可见
+            r = await c.get("/v0/tasks", headers=exec_h, params={"assignee": "w6-exec"})
+            own_ids = [t["id"] for t in r.json()["tasks"]]
+            check("w6-t-01" in own_ids, f"A28 executor 应见本人任务，实得 {own_ids}")
+            r = await c.get("/v0/tasks", headers=exec2_h, params={"assignee": "w6-exec"})
+            other_ids = [t["id"] for t in r.json()["tasks"]]
+            check("w6-t-01" not in other_ids, f"A28 executor 不应见他人任务，实得 {other_ids}")
+            r = await c.get("/v0/stats/tasks", headers=exec_h)
+            check(r.status_code == 403, f"A28 executor 调统计预期 403，实得 {r.status_code}")
+
+            # A29 聚合一致：stats 与逐条查询实数相等；空状态计数返回 0
+            r = await c.get("/v0/stats/tasks", headers=arch_h)
+            st = r.json()
+            check(r.status_code == 200 and st["by_status"]["assigned"] >= 3
+                  and st["by_agent"].get("w6-exec") >= 3
+                  and st["by_status"].get("cancelled", 0) == 0,
+                  f"A29 聚合结构/零值预期不符，实得 {r.text}")
+            r = await c.get("/v0/tasks", headers=arch_h, params={"status": "assigned"})
+            listed = [t for t in r.json()["tasks"] if t["id"].startswith("w6-")]
+            check(len(listed) == st["by_status"]["assigned"],
+                  f"A29 统计 assigned={st['by_status']['assigned']} 与列表 {len(listed)} 不符")
+
+    asyncio.run(run())
+
+
 def main() -> None:
     owner_key = bootstrap.bootstrap()  # 单次引导；各半项共用同库同 owner
     behavior_half(owner_key)
     w002_half(owner_key)
     w003_half(owner_key)
+    w006_half(owner_key)
     doc_grep_half()
-    print("[PASS] G2 协议语义完整：行为半项 + W-002 半项 + W-003 半项 + 文档 grep 全过")
+    print("[PASS] G2 协议语义完整：行为半项 + W-002/W-003/W-006 半项 + 文档 grep 全过")
     sys.exit(0)
 
 

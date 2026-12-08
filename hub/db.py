@@ -93,6 +93,14 @@ CREATE TABLE IF NOT EXISTS evidence (
     produced_by  TEXT,
     produced_at  TEXT
 );
+
+-- W-006（A30）：批量建任务幂等键 → 本批 task_id 列表（单事务写入）
+CREATE TABLE IF NOT EXISTS batch_runs (
+    idempotency_key TEXT PRIMARY KEY,
+    task_ids        TEXT NOT NULL,       -- JSON 数组，按请求顺序
+    agent_id        TEXT NOT NULL,
+    created_at      TEXT NOT NULL
+);
 """
 
 

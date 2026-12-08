@@ -32,3 +32,12 @@
 |---|---|---|
 | C5 | 凭证不落库明文 | DB 仅 key_hash/key_prefix |
 | C6 | 凭证不进 Git | `git grep -E "bh_(own\|exec\|arch)_"` 无命中（排除 .env.example） |
+
+## W-006 业务端点追加（大哥 2026-12-08 22:41 裁定范围）
+
+| ID | 检查 | 期望 |
+|---|---|---|
+| A27 | `GET /v0/tasks` 过滤分页 | `status`/`assignee`/`correlation_id` 组合过滤正确；`cursor` 稳定不重不漏；`limit` 1–200，超限 422 |
+| A28 | 角色隔离 | executor 仅见本人（assignee 或 claimed_by）；他人任务不可见；executor 调 `/v0/stats/tasks` → 403 |
+| A29 | 聚合一致 | `/v0/stats/tasks` 的 `by_status`/`by_agent` 与逐条查询实数相等；空状态返回 0 值 |
+| A30 | 批量原子 | `POST /v0/tasks/batch` ≤50 条单事务；批内重复/已存在 id 任一条非法 → 422 全回滚；同幂等键重放返回同一批 id |

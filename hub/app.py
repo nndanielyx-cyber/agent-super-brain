@@ -33,6 +33,7 @@ app = FastAPI(title="BrainHub hub (W-001 gate skeleton)", version="0.2.0-w001")
 @app.on_event("startup")
 async def _start_background_tasks():
     """C-009 §2.1：archived 定时归档循环（进程内 asyncio，每 1h 检查）。"""
+    db.init_db()  # W-006：老库补 batch_runs 表（CREATE IF NOT EXISTS 幂等）
     archive_mod.start()
 
 
@@ -272,6 +273,142 @@ async def gate_report(request: Request):
                 _sys_event(conn, "owner", "system.event",
                            {"event": "gate.opened", "release": 1}, correlation_id="gate")
         return {"release": release, "gates": current, "flipped": flipped}
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- W-006 业务端点
+_TASK_STATES = ("draft", "assigned", "running", "review", "done", "cancelled", "rejected")
+
+
+def _task_obj(r) -> dict:
+    return {
+        "id": r["id"], "title": r["title"], "state": r["state"],
+        "assignee": r["assignee"], "claimed_by": r["claimed_by"],
+        "cycle": r["cycle"], "result": r["result"],
+        "created_at": r["created_at"], "updated_at": r["updated_at"],
+    }
+
+
+@app.get("/v0/tasks")
+async def tasks_list(request: Request, status: str | None = None,
+                     assignee: str | None = None, correlation_id: str | None = None,
+                     cursor: str | None = None, limit: int = 50):
+    """W-006 A27/A28：任务列表过滤 + 稳定游标分页 + executor 本人可见性隔离。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+        if limit < 1 or limit > 200:
+            raise _err(422, config.ERR_VALIDATION)
+        clauses, params = [], []
+        if status:
+            clauses.append("state = ?")
+            params.append(status)
+        if assignee:
+            clauses.append("assignee = ?")
+            params.append(assignee)
+        if correlation_id:
+            # task 无独立 correlation_id 列；消息线程键 ≡ task_id
+            clauses.append("id = ?")
+            params.append(correlation_id)
+        if agent["role"] == "executor":
+            clauses.append("(assignee = ? OR claimed_by = ?)")
+            params.extend([agent["agent_id"], agent["agent_id"]])
+        if cursor:
+            clauses.append("id > ?")
+            params.append(cursor)
+        where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+        params.append(limit + 1)
+        rows = conn.execute(
+            "SELECT id,title,state,assignee,claimed_by,cycle,result,created_at,updated_at "
+            "FROM tasks" + where + " ORDER BY id ASC LIMIT ?", params,
+        ).fetchall()
+        tasks = [_task_obj(r) for r in rows]
+        next_cursor = None
+        if len(tasks) > limit:
+            tasks.pop()  # 多取一条仅判有无下一页，不外泄
+            next_cursor = tasks[-1]["id"]  # 游标 = 末条返回项（配合 id > cursor）
+        return {"tasks": tasks, "next_cursor": next_cursor}
+    finally:
+        conn.close()
+
+
+@app.get("/v0/stats/tasks")
+async def tasks_stats(request: Request):
+    """W-006 A29：任务聚合（按状态/按 assignee/平均完成周期），空库返回零值。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "owner")
+        state_rows = conn.execute(
+            "SELECT state, COUNT(*) AS n FROM tasks GROUP BY state"
+        ).fetchall()
+        counts = {r["state"]: r["n"] for r in state_rows}
+        by_status = {s: counts.get(s, 0) for s in _TASK_STATES}
+        agent_rows = conn.execute(
+            "SELECT COALESCE(assignee, '(unassigned)') AS a, COUNT(*) AS n "
+            "FROM tasks GROUP BY a ORDER BY a"
+        ).fetchall()
+        by_agent = {r["a"]: r["n"] for r in agent_rows}
+        cycle = conn.execute(
+            "SELECT AVG((julianday(updated_at) - julianday(created_at)) * 86400.0) AS avg_s "
+            "FROM tasks WHERE state = 'done' AND updated_at IS NOT NULL"
+        ).fetchall()
+        avg_s = cycle[0]["avg_s"] if cycle else None
+        return {
+            "total": sum(counts.values()),
+            "by_status": by_status,
+            "by_agent": by_agent,
+            "avg_cycle_seconds": round(avg_s, 3) if avg_s is not None else None,
+        }
+    finally:
+        conn.close()
+
+
+@app.post("/v0/tasks/batch")
+async def tasks_batch(request: Request):
+    """W-006 A30：≤50 条单事务批量建任务；任一条非法全回滚；同幂等键重放同一批 id。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "owner")
+        body = await request.json()
+        items = body.get("tasks")
+        idem = body.get("idempotency_key") or request.headers.get("idempotency-key")
+        if not isinstance(items, list) or not (1 <= len(items) <= 50) or not idem:
+            raise _err(422, config.ERR_VALIDATION)
+        ids, titles = [], []
+        for it in items:
+            if not isinstance(it, dict) or not it.get("id"):
+                raise _err(422, config.ERR_VALIDATION)
+            if it["id"] in ids:
+                raise _err(422, config.ERR_VALIDATION)  # 批内重复 id
+            ids.append(it["id"])
+            titles.append(it.get("title", ""))
+        with db.immediate(conn):
+            seen = conn.execute(
+                "SELECT task_ids FROM batch_runs WHERE idempotency_key = ?", (idem,)
+            ).fetchall()
+            if seen:
+                return {"task_ids": json.loads(seen[0]["task_ids"]), "replayed": True}
+            dup = conn.execute(
+                "SELECT id FROM tasks WHERE id IN (%s)" % ",".join("?" * len(ids)), ids
+            ).fetchall()
+            if dup:
+                raise _err(422, config.ERR_VALIDATION)  # 已存在 id：整批回滚
+            now = _now()
+            for tid, title in zip(ids, titles):
+                conn.execute(
+                    "INSERT INTO tasks (id,title,state,created_at) VALUES (?,?,'draft',?)",
+                    (tid, title, now),
+                )
+            conn.execute(
+                "INSERT INTO batch_runs (idempotency_key,task_ids,agent_id,created_at) "
+                "VALUES (?,?,?,?)",
+                (idem, json.dumps(ids), agent["agent_id"], now),
+            )
+        return {"task_ids": ids, "replayed": False}
     finally:
         conn.close()
 
