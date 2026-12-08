@@ -29,6 +29,7 @@ SUBPROCESS_GATES = [
     ("G8", ROOT / "gates" / "g8_w007.py"),  # W-007：协同闭环（A35-A42/B19-B20）
     ("G9", ROOT / "gates" / "g9_debate.py"),  # c010：辩证辩论（A46-A50）
     ("G11", ROOT / "gates" / "g11_cognition.py"),  # c011：认知分工（A51-A55）
+    ("G12", ROOT / "gates" / "g12_cowindow.py"),  # c013：同窗实时对话（A56-A60）
 ]
 INPROCESS_GATES = [
     ("G4", "gates.g4_windows_encoding"),

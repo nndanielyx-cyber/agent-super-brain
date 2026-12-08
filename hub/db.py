@@ -104,6 +104,14 @@ CREATE TABLE IF NOT EXISTS batch_runs (
     agent_id        TEXT NOT NULL,
     created_at      TEXT NOT NULL
 );
+
+-- c013（A58）同窗在线心跳：TTL 判定在线，channel 维度隔离
+CREATE TABLE IF NOT EXISTS presence (
+    agent_id     TEXT PRIMARY KEY,
+    role         TEXT NOT NULL,
+    channel      TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL
+);
 """
 
 

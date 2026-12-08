@@ -20,9 +20,13 @@ import base64
 import hashlib
 import json
 import uuid
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import asyncio
+
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
 
 from hub import auth, config, db
 from hub import archive as archive_mod
@@ -977,6 +981,166 @@ async def tasks_cognition(task_id: str, request: Request):
                         "task_state": None, "move": body.get("move"),
                         "mode": body.get("move"), "cycle": rows[0]["cycle"]}
         raise
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- c013 同窗对话（A56–A60）
+# 增量平行通道：不改 task 状态机、不派生 review/verdict、不调模型、不外部出站。
+# 发言走 POST /chat/say（落库），推送走 GET /chat/stream（SSE），在线走 presence 心跳。
+
+_CHAT_DEFAULT_CHANNEL = "main"
+
+
+def _chat_channel(body: dict) -> str:
+    ch = body.get("channel") or _CHAT_DEFAULT_CHANNEL
+    if not isinstance(ch, str) or not ch.strip() or len(ch) > 64:
+        raise _err(422, config.ERR_VALIDATION)
+    return ch.strip()
+
+
+@app.post("/v0/chat/say")
+async def chat_say(request: Request):
+    """同窗发言（c013 A56）：落 chat.utterance，correlation_id=room:<channel>，幂等。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+        body = await request.json()
+        text = body.get("text")
+        client_msg_id = body.get("client_msg_id")
+        if not isinstance(text, str) or not text.strip() or not client_msg_id \
+                or not isinstance(client_msg_id, str):
+            raise _err(422, config.ERR_VALIDATION)
+        ch = _chat_channel(body)
+
+        # 幂等：同 sender + client_msg_id 重放返回首次消息
+        dup = conn.execute(
+            "SELECT id FROM messages WHERE sender_id = ? AND client_msg_id = ?",
+            (agent["agent_id"], client_msg_id),
+        ).fetchone()
+        if dup:
+            return {"message_id": dup["id"], "duplicate": True,
+                    "type": "chat.utterance", "channel": ch}
+
+        mid = _insert_message(
+            conn, agent["agent_id"], "*", "chat.utterance",
+            {"text": text.strip(), "channel": ch},
+            f"room:{ch}", client_msg_id,
+            refs={"channel": ch, "room": f"room:{ch}"},
+        )
+        conn.commit()
+        return {"message_id": mid, "duplicate": False,
+                "type": "chat.utterance", "channel": ch}
+    finally:
+        conn.close()
+
+
+@app.get("/v0/chat/history")
+async def chat_history(request: Request, channel: str = _CHAT_DEFAULT_CHANNEL,
+                       limit: int = 100, after: int = 0):
+    """同窗历史发言（c013）：按 channel 拉取，after 为游标（id 大于）。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+        limit = max(1, min(limit, 500))
+        rows = conn.execute(
+            "SELECT * FROM messages WHERE type = 'chat.utterance' "
+            "AND correlation_id = ? AND id > ? ORDER BY id ASC LIMIT ?",
+            (f"room:{channel}", after, limit),
+        ).fetchall()
+        return {"channel": channel, "messages": [_msg_obj(conn, r) for r in rows]}
+    finally:
+        conn.close()
+
+
+@app.get("/v0/chat/stream")
+async def chat_stream(request: Request, channel: str = _CHAT_DEFAULT_CHANNEL, after: int = -1):
+    """SSE 实时推送（c013 A57）：发言后 ≤2s 送达；单次流最多 SSE_HOLD_S 秒防泄漏。
+
+    after=-1（默认）：连接建立时取当前 MAX(id) 作游标（只推之后的增量）。
+    after>=0：显式游标——前端先拉 history 拿最后 id 再挂流，消除两者间隙的丢消息竞态。
+    """
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+    finally:
+        conn.close()
+
+    room = f"room:{channel}"
+
+    async def gen():
+        last_id = after
+        if last_id < 0:
+            # 隐式游标：连接建立时取当前 MAX(id)，只推之后的增量
+            c0 = _conn()
+            try:
+                r0 = c0.execute(
+                    "SELECT MAX(id) AS m FROM messages WHERE type='chat.utterance' AND correlation_id=?",
+                    (room,),
+                ).fetchone()
+                last_id = r0["m"] or 0
+            finally:
+                c0.close()
+        yield ": connected\n\n"
+        deadline = asyncio.get_event_loop().time() + config.SSE_HOLD_S
+        while asyncio.get_event_loop().time() < deadline:
+            c = _conn()
+            try:
+                rows = c.execute(
+                    "SELECT * FROM messages WHERE type='chat.utterance' "
+                    "AND correlation_id=? AND id>? ORDER BY id ASC LIMIT 50",
+                    (room, last_id),
+                ).fetchall()
+                for r in rows:
+                    last_id = r["id"]
+                    yield f"data: {json.dumps(_msg_obj(c, r), ensure_ascii=False)}\n\n"
+            finally:
+                c.close()
+            await asyncio.sleep(0.2)
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.post("/v0/presence/beat")
+async def presence_beat(request: Request):
+    """在线心跳（c013 A58）：刷新 last_seen_at；TTL 判定在线。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+        body = await request.json()
+        ch = _chat_channel(body)
+        conn.execute(
+            "INSERT INTO presence (agent_id, role, channel, last_seen_at) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(agent_id) DO UPDATE SET role=excluded.role, channel=excluded.channel, "
+            "last_seen_at=excluded.last_seen_at",
+            (agent["agent_id"], agent["role"], ch, _now()),
+        )
+        conn.commit()
+        return {"agent_id": agent["agent_id"], "channel": ch, "ok": True}
+    finally:
+        conn.close()
+
+
+@app.get("/v0/presence")
+async def presence_list(request: Request, channel: str = _CHAT_DEFAULT_CHANNEL):
+    """查在线角色（c013 A58）：TTL 内有心跳者在线。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+        cutoff = (datetime.now(timezone.utc) - timedelta(seconds=config.PRESENCE_TTL_S)).isoformat()
+        rows = conn.execute(
+            "SELECT agent_id, role, channel, last_seen_at FROM presence "
+            "WHERE channel=? AND last_seen_at >= ? ORDER BY role, agent_id",
+            (channel, cutoff),
+        ).fetchall()
+        return {"channel": channel, "ttl_s": config.PRESENCE_TTL_S,
+                "agents": [dict(r) for r in rows]}
     finally:
         conn.close()
 

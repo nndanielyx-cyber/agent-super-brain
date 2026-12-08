@@ -69,6 +69,11 @@
 | A53 | cognition 角色约束（c011） | executor 发 fusion / owner 发 logic·creative → 403 |
 | A54 | cognition 不改状态机（c011） | 各 move 前后 task.state 一致；与 debate/verdict 在 timeline 共存可见 |
 | A55 | cognition 零推理（c011） | 端点体内无模型调用、无外部出站（mock 断言）；幂等复用底座（同 sender+client_msg_id → duplicate=true） |
+| A56 | chat 发言落库（c013） | chat.utterance 三类角色可发；14 字段齐全、payload.text 落库、correlation_id=`room:<channel>`；client_msg_id 重放 duplicate=true |
+| A57 | chat SSE 实时性（c013） | 一方 /chat/say 发言后，另一方 /chat/stream 在 ≤2s 内收到（基于 SSE 事件流真实推送，非轮询） |
+| A58 | presence 在线判定（c013） | /presence/beat 后对应用色在线可见；TTL(30s) 过期自动离线；多角色可同时在线 |
+| A59 | chat 隔离性（c013） | chat 消息不改 task.state、不派生 review/verdict；G0–G11 无回归 |
+| A60 | chat 零推理（c013） | chat/presence 端点体内无模型调用、无外部出站（mock 断言） |
 | B19 | bh review | `bh review <id>` 输出含 result + evidence 等级（verified/unverified） |
 | B20 | bh 回执 | `bh verdict --pass` / `bh decision --approve` 均回显 message_id |
 

@@ -24,6 +24,10 @@ SQLITE_TIMEOUT_S = SQLITE_BUSY_TIMEOUT_MS / 1000.0
 # owner 自旋 rotate 宽限（delta2 §2.4，待裁定 #10 默认采纳：5 分钟）
 OWNER_ROTATE_GRACE_S = int(os.environ.get("BRAINHUB_OWNER_GRACE_S", "300"))
 
+# c013 同窗：presence 在线 TTL（秒）+ SSE 单次流最长保持（秒，防连接泄漏）
+PRESENCE_TTL_S = int(os.environ.get("BRAINHUB_PRESENCE_TTL_S", "30"))
+SSE_HOLD_S = int(os.environ.get("BRAINHUB_SSE_HOLD_S", "120"))
+
 # 错误码枚举（c008 P1：403/409 带 code，保留可排障信息、不泄露资源 ID）
 ERR_UNAUTHORIZED = "UNAUTHORIZED"
 ERR_FORBIDDEN_ROLE = "FORBIDDEN_ROLE"

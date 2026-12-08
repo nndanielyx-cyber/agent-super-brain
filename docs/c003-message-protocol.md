@@ -35,6 +35,7 @@
 | `cognitive.logic` | 认知分工·逻辑脑产出（c011，声明 style=logic，低温审计值） | executor / architect | 是 |
 | `cognitive.creative` | 认知分工·创意脑产出（c011，声明 style=creative，高温审计值） | executor / architect | 是 |
 | `cognitive.fusion` | 认知分工·融合裁决（c011，须引 1 logic + 1 creative 且不同 agent；不替代 verdict） | architect / owner | 是 |
+| `chat.utterance` | 同窗发言（c013，correlation_id=`room:<channel>`；不触发状态机/不派生 review/不替代 verdict） | architect / executor / owner | 是 |
 **task.result 与 review.request 职责（delta1 §4）**：`task.result` 由 executor 经 `POST /v0/tasks/{id}/result` 发，同事务触发 `running→review`；`review.request` 由中枢在该事务内自动派生，`recipient.role=architect`，`refs.parent_message_id=<result id>`，`payload={task_id, result_summary}`。同一任务若已有未 acked 的 `review.request`，新 result 产生新 request 时旧 request 自动 `archived`。
 ### 2.2 引用 `refs` 与 correlation_id
 ```json

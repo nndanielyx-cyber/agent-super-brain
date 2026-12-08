@@ -40,6 +40,11 @@
 | POST | `/v0/tasks/batch` | architect/owner | body `{tasks:[{id,title}], idempotency_key}`；1–50 条 `BEGIN IMMEDIATE` 单事务；批内重复 id / 已存在 id / 超量 → 422 全回滚；同幂等键重放返回同一批 id，`replayed=true` |
 | POST | `/v0/tasks/{id}/debate` | architect/executor/owner | 辩证辩论（c010）：body `{move, content, parent_message_id?, client_msg_id}`；三 move=thesis/antithesis/synthesis；不改 task 状态机、不调模型；详见 `docs/c010-debate-protocol-v0.md` |
 | POST | `/v0/tasks/{id}/cognition` | architect/executor/owner | 认知分工（c011）：body `{move, content, cognitive:{style,temperature_declared,prompt_stance}, refs?, client_msg_id}`；三 move=logic/creative/fusion；fusion 须引 1 logic+1 creative 且不同 agent；温度仅审计不校验；不改状态机、不调模型；详见 `docs/c011-cognitive-division-v0.md` |
+| POST | `/v0/chat/say` | architect/executor/owner | 同窗发言（c013）：body `{text, channel?, client_msg_id}`；落 chat.utterance，correlation_id=`room:<channel>`，不改状态机；详见 `docs/c013-cowindow-v0.md` |
+| GET | `/v0/chat/stream` | architect/executor/owner | SSE 实时推送（c013）：`?channel=main`；text/event-stream，发言后 ≤2s 推送 |
+| GET | `/v0/chat/history` | architect/executor/owner | 拉历史发言（c013）：`?channel=main&limit=100` |
+| POST | `/v0/presence/beat` | architect/executor/owner | 在线心跳（c013）：TTL 30s；刷新 last_seen_at |
+| GET | `/v0/presence` | architect/executor/owner | 查在线角色（c013）：`?channel=main`；返回 30s 内有心跳的 agent 列表 |
 
 ## 3. 关键实现规范
 

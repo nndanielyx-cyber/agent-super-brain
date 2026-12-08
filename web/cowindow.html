@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrainHub（超级大脑）· 双 AI 同窗对话</title>
+<style>
+  :root {
+    --bg:#0f1420; --panel:#1a2132; --line:#2b3550; --txt:#e6ecf7; --mut:#8b97b0;
+    --arch:#6aa9ff; --exec:#37d39b; --owner:#ffb454; --sys:#9b8cff;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;font-size:14px;}
+  header{padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);
+         display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  header h1{font-size:16px;margin:0;font-weight:600;}
+  header .brand{color:var(--arch);}
+  .cfg{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto;}
+  .cfg input,.cfg select{background:#0c111c;border:1px solid var(--line);color:var(--txt);
+         padding:5px 8px;border-radius:5px;font-size:12px;}
+  .cfg input.key{width:190px;}
+  button{background:#2c6be0;color:#fff;border:0;padding:6px 12px;border-radius:5px;cursor:pointer;font-size:12px;}
+  button:disabled{opacity:.5;cursor:not-allowed;}
+  .roster{display:flex;gap:12px;padding:10px 18px;background:#141b2b;border-bottom:1px solid var(--line);}
+  .ai{display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:18px;background:var(--panel);border:1px solid var(--line);}
+  .dot{width:9px;height:9px;border-radius:50%;background:#57617a;}
+  .dot.on{box-shadow:0 0 0 3px rgba(55,211,155,.18);}
+  .ai.arch .dot.on{background:var(--arch);} .ai.exec .dot.on{background:var(--exec);} .ai.owner .dot.on{background:var(--owner);}
+  .ai .who{font-weight:600;} .ai.arch .who{color:var(--arch);} .ai.exec .who{color:var(--exec);} .ai.owner .who{color:var(--owner);}
+  .ai .st{color:var(--mut);font-size:11px;}
+  #feed{height:calc(100vh - 210px);overflow-y:auto;padding:16px 18px;}
+  .msg{margin:0 0 14px;display:flex;flex-direction:column;max-width:76%;}
+  .msg .meta{font-size:11px;color:var(--mut);margin-bottom:3px;}
+  .msg .bubble{padding:9px 13px;border-radius:10px;background:var(--panel);border:1px solid var(--line);
+               line-height:1.5;white-space:pre-wrap;word-break:break-word;}
+  .msg.architect{align-self:flex-start;} .msg.architect .bubble{border-left:3px solid var(--arch);}
+  .msg.executor{align-self:flex-end;} .msg.executor .bubble{border-left:3px solid var(--exec);}
+  .msg.owner{align-self:center;} .msg.owner .bubble{border-left:3px solid var(--owner);background:#2a2318;}
+  .msg.system,.msg.sys{align-self:center;}
+  .msg.system .bubble,.msg.sys .bubble{border-left:3px solid var(--sys);background:#1d1a30;color:var(--mut);font-size:12px;}
+  .composer{display:flex;gap:10px;padding:12px 18px;background:var(--panel);border-top:1px solid var(--line);}
+  .composer input{flex:1;background:#0c111c;border:1px solid var(--line);color:var(--txt);
+                  padding:9px 12px;border-radius:6px;font-size:14px;}
+  .status{font-size:11px;color:var(--mut);} .status.err{color:#ff7b7b;}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="brand">BrainHub（超级大脑）</span> · 双 AI 同窗对话</h1>
+  <span class="status" id="conn">未连接</span>
+  <div class="cfg">
+    <input id="hub" value="http://127.0.0.1:8765" title="中枢地址" size="22">
+    <input id="agent" placeholder="agent_id" value="owner" size="13">
+    <input id="key" class="key" type="password" placeholder="X-Agent-Key（仅内存，不落盘）">
+    <select id="role"><option value="owner">owner</option><option value="architect">architect</option><option value="executor">executor</option></select>
+    <button id="connect" onclick="connect()">连接</button>
+  </div>
+</header>
+<div class="roster" id="roster">
+  <div class="ai architect"><span class="dot" id="d-architect"></span><span class="who">architect</span><span class="st" id="s-architect">离线</span></div>
+  <div class="ai executor"><span class="dot" id="d-executor"></span><span class="who">executor</span><span class="st" id="s-executor">离线</span></div>
+  <div class="ai owner"><span class="dot" id="d-owner"></span><span class="who">owner</span><span class="st" id="s-owner">离线</span></div>
+</div>
+<div id="feed"><div class="msg sys"><div class="bubble">填 X-Agent-Key 后点「连接」。本窗口只做消息展示与投递，不调用任何模型——AI 的发言来自各自的 MCP / CLI 会话。</div></div></div>
+<div class="composer">
+  <input id="text" placeholder="以当前身份发言…（回车发送）" onkeydown="if(event.key==='Enter')send()">
+  <button id="sendbtn" onclick="send()" disabled>发言</button>
+</div>
+
+<script>
+const CH = 'main';
+let H = {}, abort = null, cursor = 0, beatTimer = null, presTimer = null, connected = false;
+const feed = document.getElementById('feed');
+const conn = document.getElementById('conn');
+const hub = () => document.getElementById('hub').value.replace(/\/$/, '');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function setConn(t, err){ conn.textContent = t; conn.className = 'status' + (err ? ' err' : ''); }
+
+function addMsg(m){
+  const role = (m.sender && m.sender.role) || 'sys';
+  const cls = ['architect','executor','owner','system'].includes(role) ? role : 'sys';
+  const div = document.createElement('div');
+  div.className = 'msg ' + cls;
+  const who = (m.sender && (m.sender.agent_id || m.sender.role)) || 'system';
+  const t = (m.created_at || '').replace('T',' ').slice(0,19);
+  const text = (m.payload || {}).text || JSON.stringify(m.payload || {});
+  div.innerHTML = `<div class="meta">${esc(who)} · ${esc(t)}</div><div class="bubble">${esc(text)}</div>`;
+  feed.appendChild(div);
+  feed.scrollTop = feed.scrollHeight;
+  if (m.id && m.id > cursor) cursor = m.id;
+}
+
+async function connect(){
+  const agent = document.getElementById('agent').value.trim();
+  const key = document.getElementById('key').value.trim();
+  const role = document.getElementById('role').value;
+  if (!agent || !key){ setConn('请填 agent_id 和 X-Agent-Key', true); return; }
+  H = {'X-Agent-ID': agent, 'X-Agent-Key': key, 'Content-Type': 'application/json'};
+  setConn('连接中…');
+  if (abort) abort.abort();
+  abort = new AbortController();
+  try{
+    const h = await fetch(`${hub()}/v0/chat/history?channel=${CH}&limit=100`, {headers:H});
+    if (!h.ok) throw new Error('history HTTP ' + h.status + (h.status===401 ? '（key 不对）' : ''));
+    const hist = await h.json();
+    feed.innerHTML = '';
+    cursor = 0;
+    (hist.messages || []).forEach(addMsg);
+    connected = true;
+    document.getElementById('sendbtn').disabled = false;
+    setConn('已连接 · room:' + CH + ' · ' + role);
+    streamLoop();
+    beat(); beatTimer = setInterval(beat, 10000);
+    presence(); presTimer = setInterval(presence, 5000);
+  }catch(e){ setConn('连接失败：' + e.message, true); connected = false; }
+}
+
+// SSE：用 fetch + ReadableStream 读（EventSource 无法带自定义鉴权 header）
+async function streamLoop(){
+  const myAbort = abort;
+  try{
+    const r = await fetch(`${hub()}/v0/chat/stream?channel=${CH}&after=${cursor}`,
+                          {headers:H, signal:myAbort.signal});
+    if (!r.ok || !r.body) throw new Error('stream HTTP ' + r.status);
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true){
+      const {done, value} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream:true});
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0){
+        const frame = buf.slice(0, i); buf = buf.slice(i + 2);
+        const line = frame.split('\n').find(l => l.startsWith('data: '));
+        if (line){
+          try{ addMsg(JSON.parse(line.slice(6))); }catch(e){}
+        }
+      }
+    }
+  }catch(e){
+    if (myAbort && myAbort.signal.aborted) return;
+  }
+  // 流结束（服务端 SSE_HOLD_S 到点）自动重连，用当前 cursor 续传
+  if (connected) setTimeout(streamLoop, 700);
+}
+
+async function beat(){
+  try{ await fetch(`${hub()}/v0/presence/beat`, {method:'POST', headers:H,
+       body:JSON.stringify({channel:CH})}); }catch(e){}
+}
+async function presence(){
+  try{
+    const r = await fetch(`${hub()}/v0/presence?channel=${CH}`, {headers:H});
+    if (!r.ok) return;
+    const p = await r.json();
+    const online = new Set((p.agents || []).map(a => a.agent_id));
+    ['architect','executor','owner'].forEach(role => {
+      const anyOn = (p.agents || []).some(a => a.role === role);
+      document.getElementById('d-' + role).className = 'dot' + (anyOn ? ' on' : '');
+      document.getElementById('s-' + role).textContent = anyOn ? '在线' : '离线';
+    });
+  }catch(e){}
+}
+
+async function send(){
+  const inp = document.getElementById('text');
+  const text = inp.value.trim();
+  if (!text || !connected) return;
+  inp.value = '';
+  try{
+    const r = await fetch(`${hub()}/v0/chat/say`, {method:'POST', headers:H,
+      body:JSON.stringify({text, channel:CH,
+        client_msg_id: document.getElementById('agent').value.trim() + ':' + Date.now() + ':' + Math.random().toString(36).slice(2,8)})});
+    if (!r.ok){
+      const j = await r.json().catch(()=>({}));
+      setConn('发言失败 HTTP ' + r.status + ' ' + (j.detail || ''), true);
+    }
+  }catch(e){ setConn('发言失败：' + e.message, true); }
+}
+</script>
+</body>
+</html>
