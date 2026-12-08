@@ -39,8 +39,8 @@ def doc_grep_half() -> None:
     check(has_corr and has_status_enum and has_client_msg,
           f"G2-B c003（{path}）缺 correlation_id/status 枚举/client_msg_id 定义"
           f"（corr={has_corr}, status={has_status_enum}, cmid={has_client_msg}）")
-    if "docs/ref" not in str(path):
-        fail("G2-B 命中的是本地 v0 旧草案，非 PR v2 权威 c003——判据要求 grep PR v2 原文，如实 FAIL")
+    if not str(Path(path).resolve()).startswith(str((ROOT / "docs").resolve())):
+        fail("G2-B 命中的非仓内权威 c003（DS 裁定：G2 grep 只认仓内路径）——如实 FAIL")
 
 
 def behavior_half() -> None:

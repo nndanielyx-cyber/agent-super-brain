@@ -19,8 +19,8 @@ RC_BROKEN = 2  # 门禁自身故障，按 FAIL 处理
 
 C003_CANDIDATES = [
     os.environ.get("BRAINHUB_C003_PATH", ""),
+    str(ROOT / "docs" / "c003-message-protocol.md"),  # 仓内权威路径（DS 裁定：G2 grep 只认仓内）
     str(ROOT / "docs" / "ref" / "c003-message-protocol.md"),
-    r"C:\Users\贤\WorkBuddy\2026-12-08-01-11-07\c003-message-protocol.md",  # 本地 v0 草案
 ]
 
 
