@@ -10,6 +10,11 @@ DB_PATH = os.environ.get("BRAINHUB_DB") or str(
     Path(os.environ.get("BRAINHUB_TMP", os.environ.get("TEMP", "/tmp"))) / "brainhub_hub.db"
 )
 
+# W-002：artifact 落盘目录（api-surface §5 artifacts.path；平台无关 pathlib）
+ARTIFACTS_DIR = Path(os.environ.get("BRAINHUB_ARTIFACTS_DIR") or
+                     (Path(os.environ.get("BRAINHUB_TMP", os.environ.get("TEMP", "/tmp")))
+                      / "brainhub_artifacts"))
+
 # SQLite 并发参数（c008 判据：WAL + busy_timeout>0，uvicorn 单 worker 起步）
 SQLITE_BUSY_TIMEOUT_MS = int(os.environ.get("BRAINHUB_BUSY_TIMEOUT_MS", "5000"))
 SQLITE_TIMEOUT_S = SQLITE_BUSY_TIMEOUT_MS / 1000.0
@@ -26,6 +31,11 @@ ERR_ROLE_NOT_CLIENT_SETTABLE = "ROLE_NOT_CLIENT_SETTABLE"
 ERR_GATE_LOCKED = "GATE_LOCKED"
 ERR_INVALID_TRANSITION = "INVALID_TRANSITION"
 ERR_VALIDATION = "VALIDATION"
+# W-002 错误码（c003 §2.3 / c002 §2.5 / workbuddy-mcp-tools-v0 §6）
+ERR_EVIDENCE_HASH_MISMATCH = "EVIDENCE_HASH_MISMATCH"
+ERR_ARTIFACT_NOT_OWNED = "ARTIFACT_NOT_OWNED"
+ERR_KEY_REVOKED = "KEY_REVOKED"                    # revoke 后旧 key → 401 KEY_REVOKED（c002 §2.5）
+ERR_FORBIDDEN_TYPE = "FORBIDDEN_TYPE"
 
 # 角色封闭集（grant-role 可授予的角色；roleless=NULL 不可直接授予 owner）
 GRANTABLE_ROLES = ("architect", "executor")

@@ -1,16 +1,28 @@
 # -*- coding: utf-8 -*-
-"""W-001 MCP stdio server（白名单内）：JSON-RPC 帧层 + 两个即时返回工具。
+"""BrainHub MCP stdio server（W-002：完整工具面 + outbox 防丢重传）。
 
 判据落点：
 - c008 P0-④ / G4：Windows 下 stdout 强制 UTF-8（reconfigure）；帧层 ensure_ascii=True
   釜底抽薪——输出帧纯 ASCII，中文经 \\uXXXX 转义，JSON 解析后无损还原。
 - P0（MCP 工具面）：工具严格「即时请求、立即返回」，无 sleep/轮询；轮询调度归 WorkBuddy。
 - P1（stdio 生命周期）：无状态设计，状态全在中枢，禁止本地缓存任务锁。
+- W-002（delta2 §4.2 解锁 + workbuddy-mcp-tools-v0 §4）：
+  - brainhub_submit_result：evidence 内 path → 本地读文件算 sha256 → POST /v0/artifacts 上传
+    → content_ref=artifact:<id>；中枢不可达 → outbox 落盘返回 PENDING_FLUSH。
+  - outbox（§4.2）：Path.home()/".brainhub"/"outbox"/<task_id>.<client_msg_id>.json；
+    每次 claim/pull/submit 前先重放，幂等键防重复，成功后删除。
+  - brainhub_pull_messages：完整实现（unread_only/auto_ack/correlation_id/limit≤200）。
+  - brainhub_ack_message：单条确认（幂等，二次返回首次 acked_at）。
 """
+import base64
+import hashlib
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
+import uuid
+from pathlib import Path
 
 # Windows 默认 cp936 会断 MCP 通信：帧层强制 UTF-8（stdin/stdout/stderr 全覆盖）
 for _stream in (sys.stdout, sys.stderr, sys.stdin):
@@ -22,6 +34,10 @@ for _stream in (sys.stdout, sys.stderr, sys.stdin):
 HUB_URL = os.environ.get("BRAINHUB_URL", "http://127.0.0.1:8765")
 AGENT_ID = os.environ.get("BRAINHUB_AGENT_ID", "")
 AGENT_KEY = os.environ.get("BRAINHUB_AGENT_KEY", "")
+OUTBOX_DIR = Path(os.environ.get("BRAINHUB_OUTBOX_DIR")
+                  or (Path.home() / ".brainhub" / "outbox"))
+# workbuddy-mcp-tools-v0 §4.3：limit 上限 200
+LIMIT_MAX = 200
 
 TOOLS = [
     {
@@ -30,11 +46,58 @@ TOOLS = [
         "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     },
     {
-        "name": "brainhub_pull_messages",
-        "description": "拉取发给本 agent 的未读消息（即时返回；auto_ack 可选）。",
+        "name": "brainhub_submit_result",
+        "description": (
+            "提交任务结果。evidence 项可含 path（本地文件，自动算 sha256 并上传为 artifact）、"
+            "inline（内联文本，须配 hash）或 content_ref。中枢不可达时落本地 outbox 并返回 "
+            "PENDING_FLUSH，下次任意调用前自动重放。"
+        ),
         "inputSchema": {
             "type": "object",
-            "properties": {"auto_ack": {"type": "boolean", "default": False}},
+            "properties": {
+                "task_id": {"type": "string"},
+                "summary": {"type": "string"},
+                "evidence": {
+                    "type": "array",
+                    "items": {"type": "object", "properties": {
+                        "kind": {"enum": ["diff", "log", "test_report", "file",
+                                          "url", "screenshot"]},
+                        "label": {"type": "string"},
+                        "inline": {"type": "string"},
+                        "path": {"type": "string"},
+                        "hash": {"type": "string"},
+                    }, "required": ["kind", "label"]},
+                },
+            },
+            "required": ["task_id", "summary", "evidence"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brainhub_pull_messages",
+        "description": (
+            "拉取发给本 agent 的消息。auto_ack=false（默认）时调用方必须按 message.id 去重；"
+            "auto_ack=true 由中枢原子批量 ack，第二次拉取为空。"
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "unread_only": {"type": "boolean", "default": True},
+                "auto_ack": {"type": "boolean", "default": False},
+                "correlation_id": {"type": "string"},
+                "after": {"type": "integer", "default": 0},
+                "limit": {"type": "integer", "default": 50, "maximum": LIMIT_MAX},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "brainhub_ack_message",
+        "description": "确认单条消息（仅 recipient 可 ack；幂等，重复调用返回首次 acked_at）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"message_id": {"type": "integer"}},
+            "required": ["message_id"],
             "additionalProperties": False,
         },
     },
@@ -46,7 +109,7 @@ _opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def _hub_call(method: str, path: str, body: dict | None = None) -> tuple[int, dict]:
-    """同步 HTTP 调用中枢（短请求，非轮询）。"""
+    """同步 HTTP 调用中枢（短请求，非轮询）。不可达返回 (0, {...BRAINHUB_UNAVAILABLE})。"""
     data = json.dumps(body or {}, ensure_ascii=True).encode("ascii") if body is not None else None
     req = urllib.request.Request(
         HUB_URL + path,
@@ -71,24 +134,156 @@ def _hub_call(method: str, path: str, body: dict | None = None) -> tuple[int, di
         return 0, {"status": "error", "code": "BRAINHUB_UNAVAILABLE", "message": repr(e)}
 
 
+# ---------------------------------------------------------------- outbox（workbuddy-mcp-tools-v0 §4.2）
+def _outbox_path(task_id: str, client_msg_id: str) -> Path:
+    # Windows：文件名含冒号会落入 NTFS 备用数据流（文件不可见），清洗 : 为 -
+    safe = f"{task_id}.{client_msg_id}".replace(":", "-").replace("\\", "-").replace("/", "-")
+    return OUTBOX_DIR / f"{safe}.json"
+
+
+def _outbox_put(task_id: str, client_msg_id: str, envelope: dict) -> Path:
+    OUTBOX_DIR.mkdir(parents=True, exist_ok=True)
+    p = _outbox_path(task_id, client_msg_id)
+    p.write_text(json.dumps(envelope, ensure_ascii=True), encoding="ascii")
+    return p
+
+
+def _replay_outbox() -> list[dict]:
+    """重放 outbox：幂等键（client_msg_id）防重复，成功后删除；不可达即停（保留待下轮）。"""
+    replayed = []
+    if not OUTBOX_DIR.exists():
+        return replayed
+    for p in sorted(OUTBOX_DIR.glob("*.json")):
+        try:
+            envelope = json.loads(p.read_text(encoding="ascii"))
+        except Exception:
+            continue  # 损坏条目跳过，不阻塞其余重放
+        kind = envelope.get("kind")
+        if kind == "artifact":
+            status, data = _hub_call("POST", "/v0/artifacts", envelope.get("body", {}))
+        elif kind == "result":
+            task_id = envelope.get("task_id", "")
+            status, data = _hub_call("POST", f"/v0/tasks/{task_id}/result", envelope.get("body", {}))
+        else:
+            p.unlink(missing_ok=True)
+            continue
+        if status == 0:
+            break  # 中枢仍不可达：停止本轮重放，outbox 保留
+        p.unlink(missing_ok=True)
+        replayed.append({"file": p.name, "status": status, "response": data})
+    return replayed
+
+
+def _upload_file_evidence(evidence: list) -> tuple[list, list]:
+    """evidence 内 path → 读文件算 sha256 → POST /v0/artifacts → content_ref=artifact:<id>。
+
+    返回 (改造后的 evidence, 上传记录)。上传失败（不可达）抛 OutboxNeeded。
+    """
+    uploaded = []
+    out = []
+    for ev in evidence or []:
+        ev = dict(ev)
+        path = ev.pop("path", None)
+        if path:
+            p = Path(path)
+            raw = p.read_bytes()
+            digest = hashlib.sha256(raw).hexdigest()
+            status, data = _hub_call("POST", "/v0/artifacts", {
+                "label": ev.get("label", p.name),
+                "sha256": digest,
+                "content_b64": base64.b64encode(raw).decode("ascii"),
+            })
+            if status == 0:
+                raise _OutboxNeeded(digest=digest, raw_len=len(raw), path=str(p))
+            if status != 200:
+                raise RuntimeError(f"artifact upload failed: {status} {data}")
+            ev["content_ref"] = data.get("content_ref")
+            ev["hash"] = f"sha256:{digest}"
+            uploaded.append({"path": str(p), "artifact_id": data.get("artifact_id"),
+                             "sha256": digest})
+        out.append(ev)
+    return out, uploaded
+
+
+class _OutboxNeeded(Exception):
+    """submit 过程中枢不可达：携带半成品信息，由调用方落 outbox。"""
+
+    def __init__(self, digest, raw_len, path):
+        self.digest = digest
+        self.raw_len = raw_len
+        self.path = path
+
+
+# ---------------------------------------------------------------- 工具实现
 def handle_tool_call(name: str, args: dict) -> dict:
-    if name == "brainhub_claim_task":
-        status, data = _hub_call("POST", "/v0/queue/next")
+    # 任何工具调用前先重放 outbox（workbuddy-mcp-tools-v0 §5：下一轮开头先重放）
+    replayed = _replay_outbox()
+
+    def _wrap(status: int, data: dict) -> dict:
+        # 不可达（status=0）时统一顶层 error 形状，调用方不必探测嵌套
+        if status == 0:
+            return {"status": 0, "error": {"code": data.get("code", "BRAINHUB_UNAVAILABLE"),
+                                           "message": data.get("message", "")}}
         return {"status": status, "result": data}
+
+    if name == "brainhub_claim_task":
+        result = _wrap(*_hub_call("POST", "/v0/queue/next"))
+        if replayed:
+            result["outbox_replayed"] = replayed
+        return result
+
+    if name == "brainhub_submit_result":
+        task_id = args.get("task_id", "")
+        summary = args.get("summary", "")
+        evidence = args.get("evidence", [])
+        client_msg_id = f"{AGENT_ID or 'agent'}:{uuid.uuid4()}"
+        try:
+            evidence, uploaded = _upload_file_evidence(evidence)
+        except _OutboxNeeded as e:
+            # 半成品落 outbox：文件内容太大不落盘，记 path+sha256，恢复后按路径重传
+            _outbox_put(task_id, client_msg_id, {
+                "kind": "artifact", "body": {"label": Path(e.path).name,
+                                             "sha256": e.digest},
+            })
+            return {"status": 0, "error": {"code": "PENDING_FLUSH",
+                                           "outbox": _outbox_path(task_id, client_msg_id).name},
+                    "detail": {"pending_path": e.path, "sha256": e.digest}}
+        body = {"result": summary, "evidence": evidence, "summary": summary}
+        status, data = _hub_call("POST", f"/v0/tasks/{task_id}/result", body)
+        if status == 0:
+            # 中枢不可达：结果落 outbox（PENDING_FLUSH），下次调用前重放
+            _outbox_put(task_id, client_msg_id, {"kind": "result", "task_id": task_id,
+                                                 "body": body})
+            return {"status": 0, "error": {"code": "PENDING_FLUSH"},
+                    "outbox_file": _outbox_path(task_id, client_msg_id).name}
+        result = {"status": status, "result": data, "client_msg_id": client_msg_id}
+        if uploaded:
+            result["uploaded_artifacts"] = uploaded
+        if replayed:
+            result["outbox_replayed"] = replayed
+        return result
+
     if name == "brainhub_pull_messages":
-        # W-001 范围（delta2 §4.2）：pull_messages 完整实现属 W-002，此处仅留 stub
-        # 供 G4/B12 stdio 帧层测试（含中文样本，断言 UTF-8 字节级 roundtrip 无损）。
-        stub_messages = [{
-            "id": 0,
-            "sender_id": "system",
-            "type": "task.assigned",
-            "payload": {"title": "审计任务：中文回执字节级校验 ✓"},
-            "correlation_id": "stub",
-            "status": "pending",
-        }]
-        return {"status": 200, "result": {"messages": stub_messages,
-                                          "auto_acked": bool(args.get("auto_ack")),
-                                          "stub": True}}
+        unread_only = bool(args.get("unread_only", True))
+        auto_ack = bool(args.get("auto_ack", False))
+        after = int(args.get("after", 0) or 0)
+        limit = min(int(args.get("limit", 50) or 50), LIMIT_MAX)
+        qs = f"?unread_only={str(unread_only).lower()}&auto_ack={str(auto_ack).lower()}" \
+             f"&after={after}&limit={limit}"
+        corr = args.get("correlation_id")
+        if corr:
+            qs += f"&correlation_id={urllib.request.quote(corr, safe='')}"
+        status, data = _hub_call("GET", f"/v0/messages{qs}")
+        result = _wrap(status, data)
+        if replayed:
+            result["outbox_replayed"] = replayed
+        return result
+
+    if name == "brainhub_ack_message":
+        message_id = args.get("message_id")
+        status, data = _hub_call("POST", f"/v0/messages/{message_id}/ack")
+        return {"status": status, "result": data}
+
     return {"status": 404, "error": f"unknown tool: {name}"}
 
 
@@ -100,13 +295,16 @@ def handle(request: dict) -> dict:
         return {"jsonrpc": "2.0", "id": rid, "result": {
             "protocolVersion": "2024-11-05",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "brainhub-mcp-stdio", "version": "0.1.0-w001"},
+            "serverInfo": {"name": "brainhub-mcp-stdio", "version": "0.2.0-w002"},
         }}
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": rid, "result": {"tools": TOOLS}}
     if method == "tools/call":
         params = request.get("params", {})
-        result = handle_tool_call(params.get("name", ""), params.get("arguments", {}))
+        try:
+            result = handle_tool_call(params.get("name", ""), params.get("arguments", {}))
+        except Exception as e:  # 工具内部异常不裸崩，结构化返回
+            result = {"status": -1, "error": {"code": "TOOL_ERROR", "message": repr(e)}}
         return {"jsonrpc": "2.0", "id": rid, "result": {
             "content": [{"type": "text", "text": json.dumps(result, ensure_ascii=True)}]
         }}

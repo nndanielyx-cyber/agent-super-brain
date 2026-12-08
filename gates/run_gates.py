@@ -28,6 +28,7 @@ SUBPROCESS_GATES = [
 ]
 INPROCESS_GATES = [
     ("G4", "gates.g4_windows_encoding"),
+    ("G5", "gates.g5_outbox_spool"),  # W-002：outbox 防丢重传（workbuddy-mcp-tools-v0 §4.2）
 ]
 
 TIMEOUT_S = 300
@@ -72,12 +73,12 @@ def main() -> int:
         results.append((name, verdict, rc, dur))
         print(f"--- {name} {verdict} (rc={rc}, {dur:.1f}s, in-process) ---")
 
-    print("\n===== W-001 门禁汇总 =====")
+    print("\n===== W-002 门禁汇总 =====")
     all_pass = True
     for name, verdict, rc, dur in results:
         print(f"{name}: {verdict} (rc={rc}, {dur:.1f}s)")
         all_pass = all_pass and verdict == "PASS"
-    print(f"总体: {'ALL PASS — 可回写台账并放行 W-002 评审流程' if all_pass else 'FAIL — 打回，不许放行 W-002'}")
+    print(f"总体: {'ALL PASS — 可回写台账并进入验收' if all_pass else 'FAIL — 打回，不许放行'}")
     return 0 if all_pass else 1
 
 

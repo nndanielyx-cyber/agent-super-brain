@@ -64,6 +64,30 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 
 CREATE INDEX IF NOT EXISTS idx_messages_recipient_status ON messages (recipient_id, status, id);
+
+-- W-002（delta2 §4.2 解锁）：证据与工件（api-surface §5 表结构）
+CREATE TABLE IF NOT EXISTS artifacts (
+    id          TEXT PRIMARY KEY,        -- a-<uuid>
+    sha256      TEXT NOT NULL,
+    path        TEXT NOT NULL,
+    size        INTEGER NOT NULL DEFAULT 0,
+    produced_by TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS evidence (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id   INTEGER NOT NULL,       -- 挂靠消息（FK messages.id）
+    kind         TEXT NOT NULL,          -- diff/log/test_report/file/url/screenshot
+    label        TEXT NOT NULL,
+    content_ref  TEXT,                   -- artifact:<id> 或外部路径/URL
+    inline       TEXT,
+    hash         TEXT,                   -- sha256:...
+    verified     INTEGER NOT NULL DEFAULT 0,   -- 服务端写入，客户端不可传（delta1 §3）
+    verification TEXT NOT NULL DEFAULT 'unverified',  -- inline/artifact/unverified
+    produced_by  TEXT,
+    produced_at  TEXT
+);
 """
 
 

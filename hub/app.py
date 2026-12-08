@@ -1,15 +1,26 @@
 # -*- coding: utf-8 -*-
-"""W-001 门禁骨架 FastAPI 应用（白名单内：仅 delta2 §4.1 端点级白名单，超集即越界）。
+"""BrainHub hub（W-002：MCP 完整实现 + submit/pull + artifacts + verdict/decision）。
 
-判据落点：
+W-001 判据（保留）：
 - G1：register owner-only；无 Key → 401；非 owner → 403；body role → 422 ROLE_NOT_CLIENT_SETTABLE。
 - delta2 §2.2/§2.3：grant-role 独立端点 + 同事务原子 + roleless 零权限（仅 /healthz、/v0/meta）。
 - delta2 §2.4：rotate owner-only；grace 仅限 owner 自旋（5 分钟），非 owner 即时失效。
 - delta2 §1.1/§1.2：claim 与 gate/report 均 BEGIN IMMEDIATE；release 服务端计算。
 - delta2 §3：status 收敛 pending→acked→archived；pull 不改变状态；ack 幂等返回首次 acked_at。
 - delta2 §5：claim 只转移状态，赋权在 assign；executor 读权限由 assignee 派生。
+W-002 判据（delta2 §4.2 解锁 + c003 状态机 + c002 §2.5）：
+- verdict/decision 状态机后半段：review→done（仅 owner）/review→rejected（owner/architect）/
+  rejected→draft reopen（仅 owner，cycle+1 + system.event task.reopened）。
+- review.verdict 必须至少 1 条 Evidence，否则 422（c003 §2.3）。
+- artifacts：sha256 校验不符 → 422 EVIDENCE_HASH_MISMATCH；读取越权 → 403 ARTIFACT_NOT_OWNED。
+- revoke：revoked_at=now，后续 401 KEY_REVOKED（c002 §2.5）。
+- FORBIDDEN_TYPE：review.request/system.event 客户端手工发 → 422（c003 §2.1）。
 """
+import base64
+import hashlib
 import json
+import uuid
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response
 
@@ -359,6 +370,322 @@ async def queue_next(request: Request):
         conn.close()
 
 
+# ---------------------------------------------------------------- evidence（c003 §2.3）
+EVIDENCE_KINDS = ("diff", "log", "test_report", "file", "url", "screenshot")
+
+
+def _store_evidence(conn, message_id: int, agent: dict, evidence_list) -> list[dict]:
+    """校验并落库 evidence，返回回显（verified/verification 服务端写入，delta1 §3）。
+
+    - inline 非空 → sha256(inline)==hash，不符 422 EVIDENCE_HASH_MISMATCH；过则 verification=inline。
+    - content_ref=artifact:<id> → 校验 artifacts.sha256；过则 verification=artifact；
+      归属不符（produced_by != sender 且 caller 无 owner/architect 读权）→ 422 ARTIFACT_NOT_OWNED
+      （delta2 §7 P1-4）。
+    - 外部路径/URL → 允许通过但 verified=false / verification=unverified。
+    """
+    if evidence_list is None:
+        return []
+    if not isinstance(evidence_list, list):
+        raise _err(422, config.ERR_VALIDATION)
+    out = []
+    for ev in evidence_list:
+        if not isinstance(ev, dict):
+            raise _err(422, config.ERR_VALIDATION)
+        kind, label = ev.get("kind"), ev.get("label")
+        if kind not in EVIDENCE_KINDS or not label:
+            raise _err(422, config.ERR_VALIDATION)
+        inline = ev.get("inline")
+        content_ref = ev.get("content_ref")
+        ev_hash = (ev.get("hash") or "").replace("sha256:", "")
+        verified, verification = 0, "unverified"
+        if inline:
+            digest = hashlib.sha256(inline.encode("utf-8")).hexdigest()
+            if ev_hash and ev_hash != digest:
+                raise _err(422, config.ERR_EVIDENCE_HASH_MISMATCH)
+            verified, verification = 1, "inline"
+        elif content_ref and content_ref.startswith("artifact:"):
+            aid = content_ref.split("artifact:", 1)[1]
+            rows = conn.execute(
+                "SELECT sha256, produced_by FROM artifacts WHERE id = ?", (aid,)
+            ).fetchall()
+            if not rows:
+                raise _err(422, config.ERR_VALIDATION)
+            art = rows[0]
+            if ev_hash and ev_hash != art["sha256"]:
+                raise _err(422, config.ERR_EVIDENCE_HASH_MISMATCH)
+            if (art["produced_by"] != agent["agent_id"]
+                    and agent.get("role") not in ("owner", "architect")):
+                raise _err(422, config.ERR_ARTIFACT_NOT_OWNED)
+            verified, verification = 1, "artifact"
+        cur = conn.execute(
+            "INSERT INTO evidence (message_id, kind, label, content_ref, inline, hash, "
+            "verified, verification, produced_by, produced_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (message_id, kind, label, content_ref, inline, ev_hash or None,
+             verified, verification, agent["agent_id"], _now()),
+        )
+        out.append({"id": cur.lastrowid, "kind": kind, "label": label,
+                    "content_ref": content_ref, "verified": bool(verified),
+                    "verification": verification})
+    return out
+
+
+def _require_task_state(conn, task_id: str, *states: str) -> dict:
+    """取任务并校验状态；不存在 404（越权掩码），非法转移 409 + current_state。"""
+    rows = conn.execute(
+        "SELECT id, state, assignee, claimed_by, cycle FROM tasks WHERE id = ?", (task_id,)
+    ).fetchall()
+    if not rows:
+        raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
+    row = dict(rows[0])
+    if row["state"] not in states:
+        raise HTTPException(status_code=409, detail={"error": {
+            "code": config.ERR_INVALID_TRANSITION, "current_state": row["state"]}})
+    return row
+
+
+# ---------------------------------------------------------------- W-002 verdict / decision
+@app.post("/v0/tasks/{task_id}/verdict")
+async def tasks_verdict(task_id: str, request: Request):
+    """architect 审查结论（c003 §3.2）：
+    - 必须至少 1 条 Evidence，否则 422（c003 §2.3）。
+    - FAIL → review→rejected（architect 权限内，c002 §3 权限矩阵）。
+    - PASS → 仅落 review.verdict 建议消息，状态不动（auto_done_on_pass=false，done 须 owner 确认）。
+    - 非 review 状态 → 409 INVALID_TRANSITION + current_state。
+    """
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "owner")
+        body = await request.json()
+        verdict = str(body.get("verdict", "")).upper()
+        if verdict not in ("PASS", "FAIL"):
+            raise _err(422, config.ERR_VALIDATION)
+        evidence = body.get("evidence")
+        if not evidence:
+            raise _err(422, config.ERR_VALIDATION)  # review.verdict 须至少 1 条 Evidence
+        with db.immediate(conn):
+            row = _require_task_state(conn, task_id, "review")
+            parent = body.get("parent_message_id")
+            cur = conn.execute(
+                "INSERT INTO messages (sender_id, recipient_id, type, payload, "
+                "correlation_id, client_msg_id, status, created_at) "
+                "VALUES (?, ?, 'review.verdict', ?, ?, ?, 'pending', ?)",
+                (agent["agent_id"], "owner",
+                 json.dumps({"task_id": task_id, "verdict": verdict,
+                             "parent_message_id": parent, "cycle": row["cycle"]},
+                            ensure_ascii=False),
+                 task_id, f"verdict:{task_id}:{row['cycle']}:{_now()}", _now()),
+            )
+            stored = _store_evidence(conn, cur.lastrowid, agent, evidence)
+            if verdict == "FAIL":
+                conn.execute(
+                    "UPDATE tasks SET state='rejected', updated_at=? WHERE id=? AND state='review'",
+                    (_now(), task_id),
+                )
+        return {"task_id": task_id, "verdict": verdict,
+                "task_state": "rejected" if verdict == "FAIL" else row["state"],
+                "message_id": cur.lastrowid, "evidence": stored}
+    finally:
+        conn.close()
+
+
+@app.post("/v0/tasks/{task_id}/decision")
+async def tasks_decision(task_id: str, request: Request):
+    """owner 终裁（c003 §3.2，仅 owner）：
+    - approve：review→done。
+    - reject：review→rejected。
+    - reopen：rejected→draft，同事务 cycle+1 + system.event task.reopened。
+    - 非法转移 409 INVALID_TRANSITION + current_state。
+    """
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "owner")
+        body = await request.json()
+        decision = body.get("decision")
+        if decision not in ("approve", "reject", "reopen"):
+            raise _err(422, config.ERR_VALIDATION)
+        with db.immediate(conn):
+            allowed = {"approve": ("review", "done"), "reject": ("review", "rejected"),
+                       "reopen": ("rejected", "draft")}[decision]
+            row = _require_task_state(conn, task_id, allowed[0])
+            cur = conn.execute(
+                "UPDATE tasks SET state=?, cycle=?, updated_at=? WHERE id=? AND state=? "
+                "RETURNING id, state, cycle",
+                (allowed[1], row["cycle"] + 1 if decision == "reopen" else row["cycle"],
+                 _now(), task_id, allowed[0]),
+            ).fetchall()
+            if not cur:
+                raise _err(409, config.ERR_INVALID_TRANSITION)
+            conn.execute(
+                "INSERT INTO messages (sender_id, recipient_id, type, payload, "
+                "correlation_id, client_msg_id, status, created_at) "
+                "VALUES (?, 'owner', 'owner.decision', ?, ?, ?, 'pending', ?)",
+                (agent["agent_id"],
+                 json.dumps({"task_id": task_id, "decision": decision,
+                             "cycle": cur[0]["cycle"]}, ensure_ascii=False),
+                 task_id, f"decision:{task_id}:{row['cycle']}:{_now()}", _now()),
+            )
+            if decision == "reopen":
+                _sys_event(conn, "owner", "system.event",
+                           {"event": "task.reopened", "task_id": task_id,
+                            "cycle": cur[0]["cycle"]}, correlation_id=task_id)
+        return {"task_id": task_id, "decision": decision,
+                "state": cur[0]["state"], "cycle": cur[0]["cycle"]}
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- W-002 artifacts
+@app.post("/v0/artifacts")
+async def artifacts_upload(request: Request):
+    """上传工件（delta2 §4.2 解锁）。
+
+    body：{label, sha256, content_b64? | content?}
+    - 服务端实算 sha256 与 body 不符 → 422 EVIDENCE_HASH_MISMATCH。
+    - 落盘 config.ARTIFACTS_DIR/<id> + artifacts 表（api-surface §5）。
+    """
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+        body = await request.json()
+        label = body.get("label")
+        declared = (body.get("sha256") or "").lower().replace("sha256:", "")
+        content_b64 = body.get("content_b64")
+        content = body.get("content")
+        if not label or not declared or (content_b64 is None) == (content is None):
+            raise _err(422, config.ERR_VALIDATION)
+        try:
+            raw = (base64.b64decode(content_b64) if content_b64 is not None
+                   else str(content).encode("utf-8"))
+        except Exception:
+            raise _err(422, config.ERR_VALIDATION)
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest != declared:
+            raise _err(422, config.ERR_EVIDENCE_HASH_MISMATCH)
+        artifact_id = f"a-{uuid.uuid4().hex[:12]}"
+        config.ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+        path = config.ARTIFACTS_DIR / artifact_id
+        path.write_bytes(raw)
+        conn.execute(
+            "INSERT INTO artifacts (id, sha256, path, size, produced_by, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (artifact_id, digest, str(path), len(raw), agent["agent_id"], _now()),
+        )
+        conn.commit()
+        return {"artifact_id": artifact_id, "sha256": digest, "size": len(raw),
+                "content_ref": f"artifact:{artifact_id}"}
+    finally:
+        conn.close()
+
+
+@app.get("/v0/artifacts/{artifact_id}")
+async def artifacts_get(artifact_id: str, request: Request):
+    """读工件。produced_by 本人或 owner/architect → 200；executor 非本人 → 403 ARTIFACT_NOT_OWNED。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+        rows = conn.execute(
+            "SELECT id, sha256, path, size, produced_by, created_at "
+            "FROM artifacts WHERE id = ?", (artifact_id,)
+        ).fetchall()
+        if not rows:
+            raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
+        row = rows[0]
+        if (row["produced_by"] != agent["agent_id"]
+                and agent["role"] not in ("owner", "architect")):
+            raise _err(403, config.ERR_ARTIFACT_NOT_OWNED)
+        try:
+            raw = (Path(row["path"]).read_bytes()
+                   if Path(row["path"]).exists() else b"")
+        except Exception:
+            raw = b""
+        return {"artifact": dict(row),
+                "content_b64": base64.b64encode(raw).decode("ascii")}
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- W-002 agents 查询 / revoke / DELETE task
+@app.get("/v0/agents")
+async def agents_list(request: Request):
+    """owner-only 列表（审计字段；key_hash 明文/前缀含盐不回显完整 key）。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "owner")
+        rows = conn.execute(
+            "SELECT agent_id, role, key_prefix, revoked_at, grace_until, created_at "
+            "FROM agents ORDER BY created_at, agent_id"
+        ).fetchall()
+        return {"agents": [dict(r) for r in rows]}
+    finally:
+        conn.close()
+
+
+@app.get("/v0/agents/{agent_id}")
+async def agents_get(agent_id: str, request: Request):
+    """owner 查任意 / 本人自查；越权 403 掩码不泄露存在性。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        if agent["role"] != "owner" and agent["agent_id"] != agent_id:
+            raise _err(403, config.ERR_FORBIDDEN_ROLE)
+        rows = conn.execute(
+            "SELECT agent_id, role, key_prefix, revoked_at, grace_until, created_at "
+            "FROM agents WHERE agent_id = ?", (agent_id,)
+        ).fetchall()
+        if not rows:
+            raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
+        return {"agent": dict(rows[0])}
+    finally:
+        conn.close()
+
+
+@app.post("/v0/agents/{agent_id}/revoke")
+async def agents_revoke(agent_id: str, request: Request):
+    """owner-only 吊销（c002 §2.5）：revoked_at=now，后续请求 401 KEY_REVOKED；
+    同事务 system.event key.revoked。对已吊销/不存在 agent 幂等掩码 404。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "owner")
+        with db.immediate(conn):
+            rows = conn.execute(
+                "UPDATE agents SET revoked_at = ?, grace_until = NULL, prev_hash = NULL "
+                "WHERE agent_id = ? AND revoked_at IS NULL RETURNING agent_id",
+                (_now(), agent_id),
+            ).fetchall()
+            if not rows:
+                raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
+            _sys_event(conn, agent_id, "system.event",
+                       {"event": "key.revoked", "by": agent["agent_id"]},
+                       correlation_id="revoke")
+        return {"agent_id": agent_id, "revoked": True}
+    finally:
+        conn.close()
+
+
+@app.delete("/v0/tasks/{task_id}")
+async def tasks_delete(task_id: str, request: Request):
+    """owner-only 删除任务（delta2 §4.2 解锁）。硬删任务行；消息流保留审计。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "owner")
+        with db.immediate(conn):
+            rows = conn.execute(
+                "DELETE FROM tasks WHERE id = ? RETURNING id", (task_id,)
+            ).fetchall()
+            if not rows:
+                raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
+        return {"task_id": task_id, "deleted": True}
+    finally:
+        conn.close()
+
+
 # ---------------------------------------------------------------- messages
 @app.post("/v0/messages")
 async def messages_send(request: Request):
@@ -370,6 +697,9 @@ async def messages_send(request: Request):
         body = await request.json()
         recipient = body.get("recipient_id")
         mtype = body.get("type")
+        if mtype in ("review.request", "system.event"):
+            # c003 §2.1：system 派生类型客户端手工发 → 422 FORBIDDEN_TYPE
+            raise _err(422, config.ERR_FORBIDDEN_TYPE)
         client_msg_id = body.get("client_msg_id")
         if not recipient or not mtype or not client_msg_id:
             raise _err(422, config.ERR_VALIDATION)
@@ -408,8 +738,10 @@ async def messages_send(request: Request):
 
 @app.get("/v0/messages")
 async def messages_pull(request: Request, unread_only: bool = True,
-                        after: int = 0, auto_ack: bool = False):
-    """按 recipient 过滤的拉取，id 游标（delta2 §3.2）。
+                        after: int = 0, auto_ack: bool = False,
+                        correlation_id: str | None = None,
+                        limit: int = 100):
+    """按 recipient 过滤的拉取，id 游标（delta2 §3.2）；correlation_id 线程过滤（c003 §4.3）。
 
     auto_ack=false（默认）：调用方必须按 message.id 去重（pull 不改变状态）；
     auto_ack=true：同一事务内对返回集批量置 acked（A25）。
@@ -418,19 +750,16 @@ async def messages_pull(request: Request, unread_only: bool = True,
     try:
         agent = await auth.get_agent(request, conn)
         auth.require_role(agent, "architect", "executor", "owner")
+        limit = max(1, min(int(limit), 200))  # workbuddy-mcp-tools-v0 §4.3：上限 200
+        where = "recipient_id = ?" + (" AND correlation_id = ?" if correlation_id else "")
+        params = [agent["agent_id"]] + ([correlation_id] if correlation_id else [])
         if unread_only:
-            rows = conn.execute(
-                "SELECT id, sender_id, type, payload, correlation_id, status, created_at "
-                "FROM messages WHERE recipient_id = ? AND status = 'pending' AND id > ? "
-                "ORDER BY id ASC LIMIT 100",
-                (agent["agent_id"], after),
-            ).fetchall()
-        else:
-            rows = conn.execute(
-                "SELECT id, sender_id, type, payload, correlation_id, status, created_at "
-                "FROM messages WHERE recipient_id = ? AND id > ? ORDER BY id ASC LIMIT 100",
-                (agent["agent_id"], after),
-            ).fetchall()
+            where += " AND status = 'pending'"
+        rows = conn.execute(
+            f"SELECT id, sender_id, type, payload, correlation_id, status, created_at "
+            f"FROM messages WHERE {where} AND id > ? ORDER BY id ASC LIMIT ?",
+            (*params, after, limit),
+        ).fetchall()
         items = [
             {
                 "id": r["id"], "sender_id": r["sender_id"], "type": r["type"],

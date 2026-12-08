@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""G0 · 路由白名单门禁（delta2 §4.3）：app.py 注册路由必须与白名单 §二 精确一致。
+"""G0 · 路由白名单门禁（delta2 §4.3 + §4.2 W-002 解锁清单）。
 
-判据：超集即越界——出现 §4.2 任一端点（verdict/decision/artifacts/DELETE/…）→ FAIL；
-不在白名单清单内的路由 → FAIL。退出码 0=PASS，1=FAIL。禁 SKIP。
+W-001 白名单 15 端点（delta2 §4.1）+ W-002 解锁 8 端点（delta2 §4.2）= 23 端点。
+判据：超集即越界——不在白名单清单内的路由 → FAIL；PUT/PATCH → FAIL。
+退出码 0=PASS，1=FAIL。禁 SKIP。
 """
 import re
 import sys
@@ -16,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 APP_SRC = ROOT / "hub" / "app.py"
 
 ALLOWED_ROUTES = {
+    # W-001（delta2 §4.1）
     ("GET", "/healthz"),
     ("GET", "/v0/meta"),
     ("POST", "/v0/agents/register"),
@@ -31,9 +33,19 @@ ALLOWED_ROUTES = {
     ("POST", "/v0/messages"),
     ("GET", "/v0/messages"),
     ("POST", "/v0/messages/{id}/ack"),
+    # W-002 解锁（delta2 §4.2 + api-surface §2）
+    ("POST", "/v0/tasks/{id}/verdict"),
+    ("POST", "/v0/tasks/{id}/decision"),
+    ("POST", "/v0/artifacts"),
+    ("GET", "/v0/artifacts/{id}"),
+    ("DELETE", "/v0/tasks/{id}"),
+    ("GET", "/v0/agents"),
+    ("GET", "/v0/agents/{id}"),
+    ("POST", "/v0/agents/{id}/revoke"),
 }
 
-FORBIDDEN_MARKERS = ("verdict", "decision", "artifact")  # delta2 §4.2
+# W-002 后仍禁的 HTTP 方法与标记（白名单精确一致兜底）
+FORBIDDEN_METHODS = ("PUT", "PATCH")
 
 
 def main() -> None:
@@ -44,18 +56,15 @@ def main() -> None:
         # 路径参数名归一为 {id}
         path = re.sub(r"\{[^}]+\}", "{id}", path)
         found.add((method, path))
-        if method in ("DELETE", "PUT", "PATCH"):
-            fail(f"G0 越界：注册了 {method} {path}（delta2 §4.2）")
-        for marker in FORBIDDEN_MARKERS:
-            if marker in path.lower():
-                fail(f"G0 越界：路由含禁止标记 {marker!r}（delta2 §4.2）：{method} {path}")
+        if method in FORBIDDEN_METHODS:
+            fail(f"G0 越界：注册了 {method} {path}（白名单外方法）")
 
     extra = found - ALLOWED_ROUTES
     check(not extra, f"G0 超集即越界：白名单外路由 {sorted(extra)}")
     missing = ALLOWED_ROUTES - found
     check(not missing, f"G0 白名单内路由未实现：{sorted(missing)}")
 
-    print(f"[PASS] G0 路由白名单：{len(found)} 条路由与 delta2 §4.1 精确一致，无越界")
+    print(f"[PASS] G0 路由白名单：{len(found)} 条路由与 W-001 15 + W-002 8 清单精确一致，无越界")
     sys.exit(0)
 
 

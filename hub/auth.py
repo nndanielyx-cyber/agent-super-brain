@@ -67,7 +67,8 @@ async def get_agent(request: Request, conn) -> dict:
     if not (ok_current or ok_grace):
         raise _error(401, config.ERR_UNAUTHORIZED)
     if row["revoked_at"] is not None and not ok_grace:
-        raise _error(401, config.ERR_UNAUTHORIZED)
+        # c002 §2.5：revoke 后旧 key → 401 KEY_REVOKED（可排障、不泄露其余信息）
+        raise _error(401, config.ERR_KEY_REVOKED)
     return {"agent_id": row["agent_id"], "role": row["role"]}
 
 
