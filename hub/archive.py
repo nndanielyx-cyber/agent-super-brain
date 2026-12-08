@@ -10,6 +10,7 @@
 - 索引 (status, acked_at) 见 db.SCHEMA。
 """
 import asyncio
+import json
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -66,11 +67,75 @@ def run_once(threshold_s: float | None = None) -> int:
         conn.close()
 
 
+def _review_timeout_threshold() -> float:
+    """W-007 A42：review 超时阈值秒；BRAINHUB_REVIEW_TIMEOUT_HOURS 默认 72。
+    测试钩子 BRAINHUB_REVIEW_TIMEOUT_TEST_SECONDS 覆盖（0 = 禁用）。
+    """
+    test_s = (os.environ.get("BRAINHUB_REVIEW_TIMEOUT_TEST_SECONDS") or "").strip()
+    if test_s:
+        try:
+            t = float(test_s)
+        except ValueError:
+            t = 0.0
+        return t if t > 0 else 0.0
+    hours = float(os.environ.get("BRAINHUB_REVIEW_TIMEOUT_HOURS", "72"))
+    return hours * 3600.0
+
+
+def review_timeout_step() -> int:
+    """W-007 A42：review 状态超阈值 → 写 system.event(review.timeout) 给 architect + owner。
+    任务状态不变。幂等键 review.timeout:{task}:{cycle};{recipient}（同轮同人只发一次）。
+    返回写入事件数。复用 archived 的 asyncio 循环，不新起后台任务。
+    """
+    threshold = _review_timeout_threshold()
+    if threshold <= 0:
+        return 0
+    cutoff = (datetime.now(timezone.utc) - timedelta(seconds=threshold)).isoformat(
+        timespec="milliseconds")
+    conn = db.connect()
+    sent = 0
+    try:
+        rows = conn.execute(
+            "SELECT id, cycle, updated_at FROM tasks "
+            "WHERE state = 'review' AND updated_at IS NOT NULL AND updated_at < ?",
+            (cutoff,),
+        ).fetchall()
+        for t in rows:
+            for recipient in ("architect", "owner"):
+                cmid = f"review.timeout:{t['id']}:{t['cycle']}:{recipient}"
+                with db.immediate(conn):
+                    dup = conn.execute(
+                        "SELECT id FROM messages WHERE sender_id = 'system' AND client_msg_id = ?",
+                        (cmid,),
+                    ).fetchall()
+                    if dup:
+                        continue
+                    payload = {"event": "review.timeout", "task_id": t["id"],
+                               "cycle": t["cycle"], "recipient": recipient}
+                    conn.execute(
+                        "INSERT INTO messages (sender_id, sender_role, recipient_id, "
+                        "recipient_role, type, payload_json, refs_json, correlation_id, "
+                        "client_msg_id, cycle, status, created_at) "
+                        "VALUES ('system','system',?,?,?,?,?,?,?,?,'pending',?)",
+                        (recipient, recipient, "system.event",
+                         json.dumps(payload, ensure_ascii=False),
+                         json.dumps({"task_id": t["id"]}, ensure_ascii=False),
+                         t["id"], cmid, t["cycle"], db.now_iso()),
+                    )
+                sent += 1
+        if sent:
+            print(f"[BrainHub] review.timeout events: {sent}", file=sys.stderr)
+        return sent
+    finally:
+        conn.close()
+
+
 def loop_step() -> float:
     """执行一轮判定，返回下次检查间隔秒（asyncio 循环与测试钩子共用）。"""
     threshold, interval = _threshold_and_interval()
     if threshold > 0:
         run_once(threshold)
+    review_timeout_step()
     return interval
 
 

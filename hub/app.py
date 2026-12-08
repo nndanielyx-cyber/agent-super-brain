@@ -679,11 +679,13 @@ def _require_task_state(conn, task_id: str, *states: str) -> dict:
 # ---------------------------------------------------------------- W-002 verdict / decision
 @app.post("/v0/tasks/{task_id}/verdict")
 async def tasks_verdict(task_id: str, request: Request):
-    """architect 审查结论（c003 §3.2）：
+    """architect 审查结论（c003 §3.2 + W-007 A35 可覆盖）：
     - 必须至少 1 条 Evidence，否则 422（c003 §2.3）。
-    - FAIL → review→rejected（architect 权限内，c002 §3 权限矩阵）。
-    - PASS → 仅落 review.verdict 建议消息，状态不动（auto_done_on_pass=false，done 须 owner 确认）。
-    - 非 review 状态 → 409 INVALID_TRANSITION + current_state。
+    - 同 task 同 cycle 可多次 POST：message 追加不删，tasks.latest_verdict_id 指向最新。
+    - PASS → 状态不动（auto_done_on_pass=false）；FAIL → review→rejected。
+    - 最新为准：若最新为 PASS 且上一条为 FAIL，状态由 rejected 回到 review（改判仅 verdict 覆盖，
+      不可逆的 decision 仍只认 owner.reopen，A36）。
+    - 非 review/rejected 状态 → 409 INVALID_TRANSITION + current_state。
     """
     conn = _conn()
     try:
@@ -697,7 +699,7 @@ async def tasks_verdict(task_id: str, request: Request):
         if not evidence:
             raise _err(422, config.ERR_VALIDATION)  # review.verdict 须至少 1 条 Evidence
         with db.immediate(conn):
-            row = _require_task_state(conn, task_id, "review")
+            row = _require_task_state(conn, task_id, "review", "rejected")
             parent = body.get("parent_message_id")
             verdict_mid = _insert_message(
                 conn, agent["agent_id"], "owner", "review.verdict",
@@ -706,14 +708,14 @@ async def tasks_verdict(task_id: str, request: Request):
                 task_id, f"verdict:{task_id}:{row['cycle']}:{_now()}",
             )
             stored = _store_evidence(conn, verdict_mid, agent, evidence)
-            if verdict == "FAIL":
-                conn.execute(
-                    "UPDATE tasks SET state='rejected', updated_at=? WHERE id=? AND state='review'",
-                    (_now(), task_id),
-                )
+            new_state = "rejected" if verdict == "FAIL" else "review"
+            conn.execute(
+                "UPDATE tasks SET latest_verdict_id = ?, state = ?, updated_at = ? WHERE id = ?",
+                (verdict_mid, new_state, _now(), task_id),
+            )
         return {"task_id": task_id, "verdict": verdict,
-                "task_state": "rejected" if verdict == "FAIL" else row["state"],
-                "message_id": verdict_mid, "evidence": stored}
+                "task_state": new_state, "message_id": verdict_mid,
+                "latest_verdict_id": verdict_mid, "evidence": stored}
     finally:
         conn.close()
 
@@ -738,6 +740,16 @@ async def tasks_decision(task_id: str, request: Request):
             allowed = {"approve": ("review", "done"), "reject": ("review", "rejected"),
                        "reopen": ("rejected", "draft")}[decision]
             row = _require_task_state(conn, task_id, allowed[0])
+            # W-007 A36/A37：本 cycle 已有 owner.decision → 409 不可逆；
+            # 唯一豁免 = owner.reopen（cycle+1 改判路径，A37）
+            if decision != "reopen":
+                prior = conn.execute(
+                    "SELECT id FROM messages WHERE correlation_id = ? AND type = 'owner.decision' "
+                    "AND json_extract(payload_json, '$.cycle') = ? LIMIT 1",
+                    (task_id, row["cycle"]),
+                ).fetchall()
+                if prior:
+                    raise _err(409, config.ERR_INVALID_TRANSITION)
             cur = conn.execute(
                 "UPDATE tasks SET state=?, cycle=?, updated_at=? WHERE id=? AND state=? "
                 "RETURNING id, state, cycle",
@@ -746,7 +758,7 @@ async def tasks_decision(task_id: str, request: Request):
             ).fetchall()
             if not cur:
                 raise _err(409, config.ERR_INVALID_TRANSITION)
-            _insert_message(
+            decision_mid = _insert_message(
                 conn, agent["agent_id"], "owner", "owner.decision",
                 {"task_id": task_id, "decision": decision,
                  "cycle": cur[0]["cycle"]},
@@ -757,7 +769,8 @@ async def tasks_decision(task_id: str, request: Request):
                            {"event": "task.reopened", "task_id": task_id,
                             "cycle": cur[0]["cycle"]}, correlation_id=task_id)
         return {"task_id": task_id, "decision": decision,
-                "state": cur[0]["state"], "cycle": cur[0]["cycle"]}
+                "state": cur[0]["state"], "cycle": cur[0]["cycle"],
+                "message_id": decision_mid}
     finally:
         conn.close()
 
@@ -787,9 +800,21 @@ async def artifacts_upload(request: Request):
                    else str(content).encode("utf-8"))
         except Exception:
             raise _err(422, config.ERR_VALIDATION)
+        if len(raw) > config.ARTIFACTS_MAX_BYTES:
+            raise HTTPException(status_code=413, detail={
+                "error": {"code": "ARTIFACT_TOO_LARGE",
+                          "max_bytes": config.ARTIFACTS_MAX_BYTES}})
         digest = hashlib.sha256(raw).hexdigest()
         if digest != declared:
             raise _err(422, config.ERR_EVIDENCE_HASH_MISMATCH)
+        # W-007 A38：同 sha256 复用既有 artifact id，磁盘仅一份（并发下靠 UNIQUE 兜底）
+        existing = conn.execute(
+            "SELECT id, size, path FROM artifacts WHERE sha256 = ?", (digest,)
+        ).fetchall()
+        if existing:
+            row = existing[0]
+            return {"artifact_id": row["id"], "sha256": digest, "size": row["size"],
+                    "content_ref": f"artifact:{row['id']}", "deduplicated": True}
         artifact_id = f"a-{uuid.uuid4().hex[:12]}"
         config.ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
         path = config.ARTIFACTS_DIR / artifact_id
@@ -801,7 +826,7 @@ async def artifacts_upload(request: Request):
         )
         conn.commit()
         return {"artifact_id": artifact_id, "sha256": digest, "size": len(raw),
-                "content_ref": f"artifact:{artifact_id}"}
+                "content_ref": f"artifact:{artifact_id}", "deduplicated": False}
     finally:
         conn.close()
 

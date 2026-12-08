@@ -216,6 +216,12 @@ def main() -> None:
         check(n1 >= 1 and n2 == 0, f"A33 预期首次≥1 行、第二次 0 行，实得 {n1}/{n2}")
 
         # A34：归档进行中并发 claim——无未捕获 SQLITE_BUSY，claim 正常返回
+        # 测试隔离：先停 A31/A32 的后台 loop worker，避免它与下面的 burst
+        # 两个归档写者同时执行 PRAGMA journal_mode=WAL + BEGIN IMMEDIATE
+        # 争同一临时库（Windows 下曾暴露 attempt to write a readonly database）。
+        # 判据语义不变——仍是一个归档写线程与 claim 并发。
+        stop_evt.set()
+        w.join(timeout=3)
         for i in range(40):
             _seed_old_acked(f"g6-seed-a34-{i}")
         c.post("/v0/tasks", headers=owner, json={"id": "task-g6-b", "title": "G6B"})
@@ -234,8 +240,6 @@ def main() -> None:
         bt.join(timeout=10)
         check(all(code in (200, 204) for code in a34_codes),
               f"A34 归档并发下 claim 预期 200/204，实得 {a34_codes}")
-        stop_evt.set()
-        w.join(timeout=3)
 
         # ---------------- B13–B18 L3 本机通知 ----------------
         mcp.HUB_URL = BASE

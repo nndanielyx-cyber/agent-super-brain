@@ -14,6 +14,8 @@ DB_PATH = os.environ.get("BRAINHUB_DB") or str(
 ARTIFACTS_DIR = Path(os.environ.get("BRAINHUB_ARTIFACTS_DIR") or
                      (Path(os.environ.get("BRAINHUB_TMP", os.environ.get("TEMP", "/tmp")))
                       / "brainhub_artifacts"))
+# W-007（A39）：artifact 大小上限，默认 50MB，可配置
+ARTIFACTS_MAX_BYTES = int(os.environ.get("BRAINHUB_ARTIFACTS_MAX_MB", "50")) * 1024 * 1024
 
 # SQLite 并发参数（c008 判据：WAL + busy_timeout>0，uvicorn 单 worker 起步）
 SQLITE_BUSY_TIMEOUT_MS = int(os.environ.get("BRAINHUB_BUSY_TIMEOUT_MS", "5000"))

@@ -41,3 +41,22 @@
 | A28 | 角色隔离 | executor 仅见本人（assignee 或 claimed_by）；他人任务不可见；executor 调 `/v0/stats/tasks` → 403 |
 | A29 | 聚合一致 | `/v0/stats/tasks` 的 `by_status`/`by_agent` 与逐条查询实数相等；空状态返回 0 值 |
 | A30 | 批量原子 | `POST /v0/tasks/batch` ≤50 条单事务；批内重复/已存在 id 任一条非法 → 422 全回滚；同幂等键重放返回同一批 id |
+
+## W-007 协同闭环追加（主架构师 2026-12-08 22:58 指令，大哥 23:00 裁定按新编号施工）
+
+> 定位：从「能领能交」到「能审能裁能归档」。27 端点白名单不变；本包零新增路由（bh 为独立 CLI）。
+
+| ID | 检查 | 期望 |
+|---|---|---|
+| A35 | verdict 可覆盖 | 同 task 同 cycle 多次 POST，`tasks.latest_verdict_id` 指向最新；review.verdict 消息追加不删；最新 PASS 使状态回 review |
+| A36 | decision 不可逆 | 同 cycle 已有 owner.decision 后再 decision → 409 INVALID_TRANSITION |
+| A37 | reopen 改判 | 唯一改判路径 owner.reopen → cycle+1，旧 cycle 的 decision 消息仍可查 |
+| A38 | artifact 去重 | 同 sha256 复用同 artifact id，磁盘仅一份；第二上传 `deduplicated=true` |
+| A39 | artifact 上限 | `BRAINHUB_ARTIFACTS_MAX_MB`（默认 50）超限 → 413 ARTIFACT_TOO_LARGE |
+| A40 | artifact 越权 | executor 读他人 artifact → 403 ARTIFACT_NOT_OWNED；owner/architect 可读 |
+| A41 | artifact 持久 | done 后 artifact 仍可读（归档只动 messages，不动 artifacts） |
+| A42 | review 超时 | `BRAINHUB_REVIEW_TIMEOUT_HOURS`（默认 72）；超时写 system.event(review.timeout) 给 architect+owner，状态不变；幂等键防重复 |
+| B19 | bh review | `bh review <id>` 输出含 result + evidence 等级（verified/unverified） |
+| B20 | bh 回执 | `bh verdict --pass` / `bh decision --approve` 均回显 message_id |
+
+自跑器：`gates/g8_w007.py`（G8，退出码 0=PASS）。入口：`run.sh bh ...` / `run.ps1 bh ...`。

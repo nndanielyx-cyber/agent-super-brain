@@ -6,7 +6,9 @@
 - c008 G3：PRAGMA journal_mode=wal、busy_timeout>0。
 - delta2 §1.4：事务内读 gate 用裸 SQL，禁 ORM 会话缓存。
 """
+import random
 import sqlite3
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
@@ -34,6 +36,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     claimed_by TEXT,
     cycle      INTEGER NOT NULL DEFAULT 1,
     result     TEXT,
+    latest_verdict_id INTEGER,   -- W-007 A35：同 task 同 cycle 最新 verdict（message id）
     updated_at TEXT,
     created_at TEXT NOT NULL
 );
@@ -145,11 +148,19 @@ def _migrate_messages(conn: sqlite3.Connection) -> None:
             pass  # 旧 sqlite 不支持 DROP COLUMN：保留旧列不阻塞（判据 A29 在新库上验证）
 
 
+def _migrate_tasks(conn: sqlite3.Connection) -> None:
+    """W-007：老库补 latest_verdict_id 列（A35 verdict 最新为准）。"""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(tasks)").fetchall()}
+    if "latest_verdict_id" not in cols:
+        conn.execute("ALTER TABLE tasks ADD COLUMN latest_verdict_id INTEGER")
+
+
 def init_db(db_path: str | None = None) -> None:
     conn = connect(db_path)
     try:
         conn.executescript(SCHEMA)
         _migrate_messages(conn)
+        _migrate_tasks(conn)
         # gate 种子行：默认 release=0（未过门禁不许领取）
         conn.execute(
             "INSERT OR IGNORE INTO gate_state (id, release, reason, updated_at, updated_by) "
@@ -161,10 +172,42 @@ def init_db(db_path: str | None = None) -> None:
         conn.close()
 
 
+# Windows SQLite 并发写竞态：BEGIN IMMEDIATE 偶发 "attempt to write a readonly
+# database"（报 readonly 而非 locked/busy，绕过 busy_timeout）。短退避 + 抖动重试
+# 可消除；仅对瞬时写错误重试，业务错误照常抛出。
+_IMMEDIATE_RETRIES = 6
+_IMMEDIATE_BACKOFF_BASE_S = 0.002
+_IMMEDIATE_BACKOFF_CAP_S = 0.02
+_TRANSIENT_WRITE_TOKENS = ("readonly", "locked", "busy")
+
+
+def _is_transient_write_error(exc: sqlite3.OperationalError) -> bool:
+    msg = str(exc).lower()
+    return any(tok in msg for tok in _TRANSIENT_WRITE_TOKENS)
+
+
 @contextmanager
 def immediate(conn: sqlite3.Connection):
-    """BEGIN IMMEDIATE 事务上下文：串行化写路径，消除 TOCTOU（delta2 §1.1/§1.2）。"""
-    conn.execute("BEGIN IMMEDIATE")
+    """BEGIN IMMEDIATE 事务上下文：串行化写路径，消除 TOCTOU（delta2 §1.1/§1.2）。
+
+    BEGIN 阶段对 Windows 并发写瞬时 readonly/locked 做短退避重试（生产加固）；
+    yield 内业务错误不重试，照常 rollback + raise。
+    """
+    last_exc = None
+    for attempt in range(_IMMEDIATE_RETRIES):
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            last_exc = None
+            break
+        except sqlite3.OperationalError as exc:
+            if not _is_transient_write_error(exc):
+                raise
+            last_exc = exc
+            if attempt < _IMMEDIATE_RETRIES - 1:
+                delay = min(_IMMEDIATE_BACKOFF_BASE_S * (2 ** attempt), _IMMEDIATE_BACKOFF_CAP_S)
+                time.sleep(delay + random.uniform(0, delay))
+    if last_exc is not None:
+        raise last_exc
     try:
         yield conn
         conn.commit()
