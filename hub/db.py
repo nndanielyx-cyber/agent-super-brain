@@ -51,11 +51,15 @@ CREATE TABLE IF NOT EXISTS gate_state (
 CREATE TABLE IF NOT EXISTS messages (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     sender_id      TEXT NOT NULL,
-    recipient_id   TEXT NOT NULL,
+    sender_role    TEXT,            -- C-009 §1.1 #3（c003 §2 sender.role）
+    recipient_id   TEXT,            -- C-009 §1.1 #6：可为 null
+    recipient_role TEXT,            -- C-009 §1.1 #5
     type           TEXT NOT NULL,
-    payload        TEXT NOT NULL DEFAULT '{}',
+    payload_json   TEXT NOT NULL DEFAULT '{}',
+    refs_json      TEXT,            -- C-009 §1.1 #8：可为 null
     correlation_id TEXT NOT NULL,   -- v0：线程键 ≡ task_id；refs.task_id 为消息归属（delta2 P2-1）
     client_msg_id  TEXT NOT NULL,
+    cycle          INTEGER NOT NULL DEFAULT 1,   -- C-009 §1.1 #14
     status         TEXT NOT NULL DEFAULT 'pending'
                    CHECK (status IN ('pending','acked','archived')),
     acked_at       TEXT,
@@ -64,6 +68,7 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 
 CREATE INDEX IF NOT EXISTS idx_messages_recipient_status ON messages (recipient_id, status, id);
+CREATE INDEX IF NOT EXISTS idx_messages_status_acked ON messages (status, acked_at);  -- C-009 §2.1
 
 -- W-002（delta2 §4.2 解锁）：证据与工件（api-surface §5 表结构）
 CREATE TABLE IF NOT EXISTS artifacts (
@@ -105,10 +110,38 @@ def connect(db_path: str | None = None) -> sqlite3.Connection:
     return conn
 
 
+def _migrate_messages(conn: sqlite3.Connection) -> None:
+    """旧库迁移到 C-009 §1.1 全量列（payload→payload_json、补 role/refs/cycle）。
+
+    幂等：已迁移列跳过。payload_json 拷贝完成后尝试 DROP 旧 payload 列
+    （sqlite ≥3.35 支持；失败则保留旧列，不阻塞）。
+    """
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(messages)").fetchall()}
+    if not cols:
+        return
+    need_payload_json = "payload" in cols and "payload_json" not in cols
+    for ddl, col in (
+        ("ALTER TABLE messages ADD COLUMN payload_json TEXT NOT NULL DEFAULT '{}'", "payload_json"),
+        ("ALTER TABLE messages ADD COLUMN sender_role TEXT", "sender_role"),
+        ("ALTER TABLE messages ADD COLUMN recipient_role TEXT", "recipient_role"),
+        ("ALTER TABLE messages ADD COLUMN refs_json TEXT", "refs_json"),
+        ("ALTER TABLE messages ADD COLUMN cycle INTEGER NOT NULL DEFAULT 1", "cycle"),
+    ):
+        if col not in cols:
+            conn.execute(ddl)
+    if need_payload_json:
+        conn.execute("UPDATE messages SET payload_json = payload")
+        try:
+            conn.execute("ALTER TABLE messages DROP COLUMN payload")
+        except Exception:
+            pass  # 旧 sqlite 不支持 DROP COLUMN：保留旧列不阻塞（判据 A29 在新库上验证）
+
+
 def init_db(db_path: str | None = None) -> None:
     conn = connect(db_path)
     try:
         conn.executescript(SCHEMA)
+        _migrate_messages(conn)
         # gate 种子行：默认 release=0（未过门禁不许领取）
         conn.execute(
             "INSERT OR IGNORE INTO gate_state (id, release, reason, updated_at, updated_by) "

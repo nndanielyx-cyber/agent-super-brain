@@ -25,8 +25,15 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request, Response
 
 from hub import auth, config, db
+from hub import archive as archive_mod
 
 app = FastAPI(title="BrainHub hub (W-001 gate skeleton)", version="0.2.0-w001")
+
+
+@app.on_event("startup")
+async def _start_background_tasks():
+    """C-009 §2.1：archived 定时归档循环（进程内 asyncio，每 1h 检查）。"""
+    archive_mod.start()
 
 
 def _now() -> str:
@@ -43,18 +50,72 @@ def _err(status: int, code: str) -> HTTPException:
 
 def _sys_event(conn, recipient_id: str, event: str, detail: dict, correlation_id: str) -> None:
     """system.event 消息（delta2 §1.2 gate.opened / §2.2 role.granted / §1.1 claim）。"""
-    conn.execute(
-        "INSERT INTO messages (sender_id, recipient_id, type, payload, correlation_id, "
-        "client_msg_id, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)",
-        (
-            "system", recipient_id, event,
-            json.dumps(detail, ensure_ascii=False),
-            correlation_id,
-            f"{event}:{recipient_id}:{detail.get('task_id', detail.get('role', ''))}:"
-            f"{_now()}",
-            _now(),
-        ),
+    _insert_message(
+        conn, "system", recipient_id, event, detail, correlation_id,
+        f"{event}:{recipient_id}:{detail.get('task_id', detail.get('role', ''))}:{_now()}",
     )
+
+
+# ---------------------------------------------------------------- C-009 §1 消息模型
+_PSEUDO_ROLES = ("system", "owner", "architect")
+
+
+def _agent_role(conn, agent_id: str | None) -> str | None:
+    """c003 §2 角色：真实 agent 查表；system/owner/architect 伪主体直接映射。"""
+    if not agent_id:
+        return None
+    rows = conn.execute(
+        "SELECT role FROM agents WHERE agent_id = ?", (agent_id,)
+    ).fetchall()
+    if rows:
+        return rows[0]["role"]
+    return agent_id if agent_id in _PSEUDO_ROLES else None
+
+
+def _insert_message(conn, sender_id, recipient_id, mtype, payload, correlation_id,
+                    client_msg_id, refs=None, status: str = "pending") -> int:
+    """C-009 §1.1 全量字段落库：role 对 + refs_json + cycle（查任务表回填）。"""
+    srole = _agent_role(conn, sender_id)
+    rrole = _agent_role(conn, recipient_id)
+    trows = conn.execute(
+        "SELECT cycle FROM tasks WHERE id = ?", (correlation_id,)
+    ).fetchall()
+    cycle = trows[0]["cycle"] if trows else 1
+    refs_obj = refs if refs is not None else {"task_id": correlation_id}
+    cur = conn.execute(
+        "INSERT INTO messages (sender_id, sender_role, recipient_id, recipient_role, type, "
+        "payload_json, refs_json, correlation_id, client_msg_id, cycle, status, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (sender_id, srole, recipient_id, rrole, mtype,
+         json.dumps(payload, ensure_ascii=False),
+         json.dumps(refs_obj, ensure_ascii=False),
+         correlation_id, client_msg_id, cycle, status, _now()),
+    )
+    return cur.lastrowid
+
+
+def _msg_obj(conn, r) -> dict:
+    """C-009 §1.1 消息对象（14 字段）+ 白名单扩展 acked_at + evidence 关联数组。"""
+    evs = conn.execute(
+        "SELECT id, kind, label, content_ref, verified, verification "
+        "FROM evidence WHERE message_id = ?",
+        (r["id"],),
+    ).fetchall()
+    return {
+        "id": r["id"],
+        "created_at": r["created_at"],
+        "sender": {"role": r["sender_role"], "agent_id": r["sender_id"]},
+        "recipient": {"role": r["recipient_role"], "agent_id": r["recipient_id"]},
+        "type": r["type"],
+        "refs": json.loads(r["refs_json"]) if r["refs_json"] else None,
+        "payload": json.loads(r["payload_json"]),
+        "evidence": [{**dict(e), "verified": bool(e["verified"])} for e in evs],
+        "status": r["status"],
+        "correlation_id": r["correlation_id"],
+        "client_msg_id": r["client_msg_id"],
+        "cycle": r["cycle"],
+        "acked_at": r["acked_at"],  # 白名单扩展字段（C-009 §1.1）
+    }
 
 
 # ---------------------------------------------------------------- /healthz /v0/meta
@@ -157,11 +218,13 @@ async def gate_get(request: Request):
         agent = await auth.get_agent(request, conn)
         auth.require_role(agent, "architect", "executor", "owner")
         rows = conn.execute(
-            "SELECT g1, g2, g3, g4, g5, release, reason FROM gate_state WHERE id = 1"
+            "SELECT g1, g2, g3, g4, g5, release, release_at, reason "
+            "FROM gate_state WHERE id = 1"
         ).fetchall()
         row = rows[0]
         return {"g1": row["g1"], "g2": row["g2"], "g3": row["g3"], "g4": row["g4"],
-                "g5": row["g5"], "release": row["release"], "reason": row["reason"]}
+                "g5": row["g5"], "release": row["release"], "release_at": row["release_at"],
+                "reason": row["reason"]}
     finally:
         conn.close()
 
@@ -281,21 +344,10 @@ async def tasks_get(task_id: str, request: Request):
             raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
         timeline = []
         for m in conn.execute(
-            "SELECT id, sender_id, recipient_id, type, payload, correlation_id, "
-            "status, created_at FROM messages WHERE correlation_id = ? ORDER BY id ASC",
+            "SELECT * FROM messages WHERE correlation_id = ? ORDER BY id ASC",
             (task_id,),
         ).fetchall():
-            evs = conn.execute(
-                "SELECT id, kind, label, content_ref, verified, verification "
-                "FROM evidence WHERE message_id = ?",
-                (m["id"],),
-            ).fetchall()
-            timeline.append({
-                "id": m["id"], "sender_id": m["sender_id"], "recipient_id": m["recipient_id"],
-                "type": m["type"], "payload": json.loads(m["payload"]),
-                "status": m["status"], "created_at": m["created_at"],
-                "evidence": [dict(e) for e in evs],
-            })
+            timeline.append(_msg_obj(conn, m))
         return {"task": dict(row), "timeline": timeline}
     finally:
         conn.close()
@@ -334,19 +386,12 @@ async def tasks_result(task_id: str, request: Request):
                 "WHERE id = ? AND state = 'running'",
                 (str(result), _now(), task_id),
             )
-            cur = conn.execute(
-                "INSERT INTO messages (sender_id, recipient_id, type, payload, "
-                "correlation_id, client_msg_id, status, created_at) "
-                "VALUES (?, ?, 'task.result', ?, ?, ?, 'pending', ?)",
-                (
-                    agent["agent_id"], "owner",
-                    json.dumps({"task_id": task_id, "result": str(result)}, ensure_ascii=False),
-                    task_id,  # correlation_id ≡ task_id（delta2 P2-1）
-                    f"task.result:{task_id}:{row['cycle']}:{agent['agent_id']}",
-                    _now(),
-                ),
+            result_mid = _insert_message(
+                conn, agent["agent_id"], "owner", "task.result",
+                {"task_id": task_id, "result": str(result)},
+                task_id,  # correlation_id ≡ task_id（delta2 P2-1）
+                f"task.result:{task_id}:{row['cycle']}:{agent['agent_id']}",
             )
-            result_mid = cur.lastrowid
             stored = _store_evidence(conn, result_mid, agent, body.get("evidence"))
             # 同任务已有未 acked 的 review.request 自动 archived（c003 §2.1）
             conn.execute(
@@ -356,18 +401,13 @@ async def tasks_result(task_id: str, request: Request):
             )
             # system 同事务派生 review.request（c003 §2.1/§5）；UNIQUE(task_id, cycle) 语义由
             # client_msg_id 承载（sender=system 恒定），同 cycle 重放撞 UNIQUE 即防重放
-            conn.execute(
-                "INSERT INTO messages (sender_id, recipient_id, type, payload, "
-                "correlation_id, client_msg_id, status, created_at) "
-                "VALUES ('system', 'architect', 'review.request', ?, ?, ?, 'pending', ?)",
-                (
-                    json.dumps({"task_id": task_id, "result_summary": str(result)[:200],
-                                "parent_message_id": result_mid,
-                                "cycle": row["cycle"]}, ensure_ascii=False),
-                    task_id,
-                    f"review.request:{task_id}:{row['cycle']}",
-                    _now(),
-                ),
+            _insert_message(
+                conn, "system", "architect", "review.request",
+                {"task_id": task_id, "result_summary": str(result)[:200],
+                 "parent_message_id": result_mid,
+                 "cycle": row["cycle"]},
+                task_id,
+                f"review.request:{task_id}:{row['cycle']}",
             )
             review_req_mid = conn.execute(
                 "SELECT id FROM messages WHERE client_msg_id = ? AND sender_id = 'system'",
@@ -522,17 +562,13 @@ async def tasks_verdict(task_id: str, request: Request):
         with db.immediate(conn):
             row = _require_task_state(conn, task_id, "review")
             parent = body.get("parent_message_id")
-            cur = conn.execute(
-                "INSERT INTO messages (sender_id, recipient_id, type, payload, "
-                "correlation_id, client_msg_id, status, created_at) "
-                "VALUES (?, ?, 'review.verdict', ?, ?, ?, 'pending', ?)",
-                (agent["agent_id"], "owner",
-                 json.dumps({"task_id": task_id, "verdict": verdict,
-                             "parent_message_id": parent, "cycle": row["cycle"]},
-                            ensure_ascii=False),
-                 task_id, f"verdict:{task_id}:{row['cycle']}:{_now()}", _now()),
+            verdict_mid = _insert_message(
+                conn, agent["agent_id"], "owner", "review.verdict",
+                {"task_id": task_id, "verdict": verdict,
+                 "parent_message_id": parent, "cycle": row["cycle"]},
+                task_id, f"verdict:{task_id}:{row['cycle']}:{_now()}",
             )
-            stored = _store_evidence(conn, cur.lastrowid, agent, evidence)
+            stored = _store_evidence(conn, verdict_mid, agent, evidence)
             if verdict == "FAIL":
                 conn.execute(
                     "UPDATE tasks SET state='rejected', updated_at=? WHERE id=? AND state='review'",
@@ -540,7 +576,7 @@ async def tasks_verdict(task_id: str, request: Request):
                 )
         return {"task_id": task_id, "verdict": verdict,
                 "task_state": "rejected" if verdict == "FAIL" else row["state"],
-                "message_id": cur.lastrowid, "evidence": stored}
+                "message_id": verdict_mid, "evidence": stored}
     finally:
         conn.close()
 
@@ -573,14 +609,11 @@ async def tasks_decision(task_id: str, request: Request):
             ).fetchall()
             if not cur:
                 raise _err(409, config.ERR_INVALID_TRANSITION)
-            conn.execute(
-                "INSERT INTO messages (sender_id, recipient_id, type, payload, "
-                "correlation_id, client_msg_id, status, created_at) "
-                "VALUES (?, 'owner', 'owner.decision', ?, ?, ?, 'pending', ?)",
-                (agent["agent_id"],
-                 json.dumps({"task_id": task_id, "decision": decision,
-                             "cycle": cur[0]["cycle"]}, ensure_ascii=False),
-                 task_id, f"decision:{task_id}:{row['cycle']}:{_now()}", _now()),
+            _insert_message(
+                conn, agent["agent_id"], "owner", "owner.decision",
+                {"task_id": task_id, "decision": decision,
+                 "cycle": cur[0]["cycle"]},
+                task_id, f"decision:{task_id}:{row['cycle']}:{_now()}",
             )
             if decision == "reopen":
                 _sys_event(conn, "owner", "system.event",
@@ -766,19 +799,14 @@ async def messages_send(request: Request):
         payload = body.get("payload", {})
         if not isinstance(payload, dict):
             raise _err(422, config.ERR_VALIDATION)
+        refs = body.get("refs") if isinstance(body.get("refs"), dict) else None
         try:
-            cur = conn.execute(
-                "INSERT INTO messages (sender_id, recipient_id, type, payload, "
-                "correlation_id, client_msg_id, status, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)",
-                (
-                    agent["agent_id"], recipient, mtype,
-                    json.dumps(payload, ensure_ascii=False),
-                    correlation_id, client_msg_id, _now(),
-                ),
+            mid = _insert_message(
+                conn, agent["agent_id"], recipient, mtype, payload,
+                correlation_id, client_msg_id, refs=refs,
             )
             conn.commit()
-            return {"message_id": cur.lastrowid, "duplicate": False}
+            return {"message_id": mid, "duplicate": False}
         except Exception:
             conn.rollback()
             rows = conn.execute(
@@ -812,18 +840,10 @@ async def messages_pull(request: Request, unread_only: bool = True,
         if unread_only:
             where += " AND status = 'pending'"
         rows = conn.execute(
-            f"SELECT id, sender_id, type, payload, correlation_id, status, created_at "
-            f"FROM messages WHERE {where} AND id > ? ORDER BY id ASC LIMIT ?",
+            f"SELECT * FROM messages WHERE {where} AND id > ? ORDER BY id ASC LIMIT ?",
             (*params, after, limit),
         ).fetchall()
-        items = [
-            {
-                "id": r["id"], "sender_id": r["sender_id"], "type": r["type"],
-                "payload": json.loads(r["payload"]), "correlation_id": r["correlation_id"],
-                "status": r["status"], "created_at": r["created_at"],
-            }
-            for r in rows
-        ]
+        items = [_msg_obj(conn, r) for r in rows]
         if auto_ack:
             with db.immediate(conn):
                 for it in items:
@@ -832,7 +852,30 @@ async def messages_pull(request: Request, unread_only: bool = True,
                         "WHERE id = ? AND recipient_id = ? AND status = 'pending'",
                         (_now(), it["id"], agent["agent_id"]),
                     )
-        return {"messages": items, "auto_acked": auto_ack}
+        return {"messages": items, "auto_acked": auto_ack,
+                "next_cursor": items[-1]["id"] if items else after}
+    finally:
+        conn.close()
+
+
+@app.get("/v0/messages/{message_id}")
+async def messages_get(message_id: int, request: Request):
+    """单条消息全量字段（C-009 §1.1 / A28）。sender/recipient 本人或 owner/architect 可读；
+    executor 越权 404 掩码。"""
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+        rows = conn.execute(
+            "SELECT * FROM messages WHERE id = ?", (message_id,)
+        ).fetchall()
+        if not rows:
+            raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
+        r = rows[0]
+        if (agent["role"] == "executor"
+                and agent["agent_id"] not in (r["sender_id"], r["recipient_id"])):
+            raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
+        return {"message": _msg_obj(conn, r)}
     finally:
         conn.close()
 

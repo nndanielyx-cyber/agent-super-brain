@@ -25,6 +25,7 @@ SUBPROCESS_GATES = [
     ("G1", ROOT / "gates" / "g1_register_auth.py"),
     ("G2", ROOT / "gates" / "g2_protocol_semantics.py"),
     ("G3", ROOT / "gates" / "g3_claim_atomicity.py"),
+    ("G6", ROOT / "gates" / "g6_runtime.py"),  # C-009：运行时判据（A28-A34/B13-B18）
 ]
 INPROCESS_GATES = [
     ("G4", "gates.g4_windows_encoding"),
@@ -73,7 +74,7 @@ def main() -> int:
         results.append((name, verdict, rc, dur))
         print(f"--- {name} {verdict} (rc={rc}, {dur:.1f}s, in-process) ---")
 
-    print("\n===== W-002 门禁汇总 =====")
+    print("\n===== W-004 门禁汇总 =====")
     all_pass = True
     for name, verdict, rc, dur in results:
         print(f"{name}: {verdict} (rc={rc}, {dur:.1f}s)")

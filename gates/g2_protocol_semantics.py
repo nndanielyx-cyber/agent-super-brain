@@ -342,7 +342,8 @@ def w003_half(owner_key: str) -> None:
             rr = tl["review.request"]
             check(rr["payload"].get("parent_message_id") == result_mid
                   and rr["payload"].get("cycle") == 1
-                  and rr["sender_id"] == "system" and rr["recipient_id"] == "architect",
+                  and rr["sender"]["agent_id"] == "system"
+                  and rr["recipient"]["agent_id"] == "architect",
                   f"review.request 载荷应含 parent_message_id={result_mid}/cycle=1/"
                   f"sender=system/recipient=architect，实得 {rr}")
 
@@ -400,7 +401,7 @@ def w003_half(owner_key: str) -> None:
                   f"跨轮 result 预期 200（client_msg_id 含 cycle），实得 {r.status_code}: {r.text}")
             conn = _sq.connect(config.DB_PATH)
             rows = conn.execute(
-                "SELECT payload, status FROM messages "
+                "SELECT payload_json, status FROM messages "
                 "WHERE correlation_id='task-w3-2' AND type='review.request' ORDER BY id"
             ).fetchall()
             conn.close()

@@ -18,7 +18,9 @@ import base64
 import hashlib
 import json
 import os
+import subprocess
 import sys
+import threading
 import urllib.error
 import urllib.request
 import uuid
@@ -38,6 +40,9 @@ OUTBOX_DIR = Path(os.environ.get("BRAINHUB_OUTBOX_DIR")
                   or (Path.home() / ".brainhub" / "outbox"))
 # workbuddy-mcp-tools-v0 §4.3：limit 上限 200
 LIMIT_MAX = 200
+# C-009 §3：L3 通知状态文件（去重键 release_at；BRAINHUB_STATE_DIR 仅供门禁隔离）
+NOTIFY_STATE_FILE = (Path(os.environ.get("BRAINHUB_STATE_DIR")
+                          or (Path.home() / ".brainhub")) / "gate_notified")
 
 TOOLS = [
     {
@@ -123,7 +128,9 @@ def _hub_call(method: str, path: str, body: dict | None = None) -> tuple[int, di
     )
     try:
         with _opener.open(req, timeout=10) as resp:
-            return resp.status, json.loads(resp.read().decode("utf-8"))
+            raw = resp.read()
+            # 204/空响应体（如空队列 claim）→ 视为空对象，不崩 JSONDecodeError
+            return resp.status, (json.loads(raw.decode("utf-8")) if raw.strip() else {})
     except urllib.error.HTTPError as e:
         try:
             return e.code, json.loads(e.read().decode("utf-8"))
@@ -214,6 +221,80 @@ class _OutboxNeeded(Exception):
         self.path = path
 
 
+# ---------------------------------------------------------------- L3 本机通知（C-009 §3）
+def _spawn_notify(argv: list) -> None:
+    """子进程通知（timeout=2；超时 kill 抛 TimeoutExpired，由 _notify 捕获）。"""
+    subprocess.run(argv, timeout=2, capture_output=True)
+
+
+def _toast_ps_script(text: str) -> str:
+    """Windows powershell toast 脚本（-NoProfile 执行）。"""
+    return (
+        "$ErrorActionPreference='SilentlyContinue';"
+        "[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,"
+        "ContentType=WindowsRuntime]>$null;"
+        "$x=[Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent("
+        "[Windows.UI.Notifications.ToastTemplateType]::ToastText02);"
+        "$t=$x.GetElementsByTagName('text');"
+        "$t.Item(0).AppendChild($x.CreateTextNode('BrainHub'))>$null;"
+        f"$t.Item(1).AppendChild($x.CreateTextNode('{text}'))>$null;"
+        "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier("
+        "'BrainHub').Show([Windows.UI.Notifications.ToastNotification]::new($x))"
+    )
+
+
+def _notify(release_at: str) -> None:
+    """平台分发：win32→powershell toast；darwin→osascript；其他→仅 stderr。"""
+    if sys.platform == "win32":
+        argv = ["powershell", "-NoProfile", "-Command", _toast_ps_script(release_at)]
+    elif sys.platform == "darwin":
+        argv = ["osascript", "-e",
+                f'display notification "{release_at}" with title "BrainHub"']
+    else:
+        print(f"[BrainHub] gate released at {release_at} (no GUI platform)", file=sys.stderr)
+        return
+    try:
+        _spawn_notify(argv)
+    except Exception as e:
+        print(f"[BrainHub] notify failed: {e!r}", file=sys.stderr)
+
+
+def _maybe_notify(release_at) -> None:
+    """release_at 去重 + 异步通知（不阻塞 claim 路径，C-009 §3.1）。
+
+    - BRAINHUB_NOTIFY=0 → 跳过（B16）；
+    - 状态文件内容 == release_at → 已通知过，跳过（B14）；
+    - 先写状态文件者为准：exclusive create 占位，后到者读到相同值跳过（并发语义）；
+    - 通知在 daemon 线程触发，claim 返回不等待（B18）。
+    """
+    if os.environ.get("BRAINHUB_NOTIFY") == "0" or not release_at:
+        return
+    try:
+        NOTIFY_STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        if (NOTIFY_STATE_FILE.exists()
+                and NOTIFY_STATE_FILE.read_text(encoding="utf-8").strip() == release_at):
+            return
+        try:
+            with open(NOTIFY_STATE_FILE, "x", encoding="utf-8") as f:
+                f.write(release_at)
+        except FileExistsError:
+            # 已有占位：内容不同（回滚再放行，B15）→ 覆盖重写；相同 → 后到者跳过
+            if NOTIFY_STATE_FILE.read_text(encoding="utf-8").strip() != release_at:
+                NOTIFY_STATE_FILE.write_text(release_at, encoding="utf-8")
+            else:
+                return
+        threading.Thread(target=_notify, args=(release_at,), daemon=True).start()
+    except Exception as e:
+        print(f"[BrainHub] notify failed: {e!r}", file=sys.stderr)
+
+
+def _check_gate_release() -> None:
+    """claim 后查询 gate 状态；release=true 且 release_at 未通知过 → 异步本机通知。"""
+    status, data = _hub_call("GET", "/v0/gate")
+    if status == 200 and data.get("release") == 1:
+        _maybe_notify(data.get("release_at"))
+
+
 # ---------------------------------------------------------------- 工具实现
 def handle_tool_call(name: str, args: dict) -> dict:
     # 任何工具调用前先重放 outbox（workbuddy-mcp-tools-v0 §5：下一轮开头先重放）
@@ -228,6 +309,8 @@ def handle_tool_call(name: str, args: dict) -> dict:
 
     if name == "brainhub_claim_task":
         result = _wrap(*_hub_call("POST", "/v0/queue/next"))
+        # C-009 §3：claim 后异步检查 gate release → 本机通知（不 await、不进事务路径）
+        _check_gate_release()
         if replayed:
             result["outbox_replayed"] = replayed
         return result
@@ -295,7 +378,7 @@ def handle(request: dict) -> dict:
         return {"jsonrpc": "2.0", "id": rid, "result": {
             "protocolVersion": "2024-11-05",
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "brainhub-mcp-stdio", "version": "0.2.0-w002"},
+            "serverInfo": {"name": "brainhub-mcp-stdio", "version": "0.3.0-w004"},
         }}
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": rid, "result": {"tools": TOOLS}}
