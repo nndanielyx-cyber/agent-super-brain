@@ -184,7 +184,7 @@ pending ──recipient ack──▶ acked ──保留期──▶ archived
 | `POST /v0/tasks/{id}/assign` | 派发 | A4/A23 |
 | `GET /v0/tasks/{id}` | 详情（A12/A20 断言用） | A12 |
 | `POST /v0/tasks/{id}/result` | 提交结果（A13 幂等） | A13 |
-| `GET /v0/queue/next` | 原子领取 | G3/A23 |
+| `POST /v0/queue/next` | 原子领取 | G3/A23 |
 | `POST /v0/messages` | 发消息（client_msg_id 幂等） | G2/A19 |
 | `GET /v0/messages` | 拉消息（auto_ack） | G2/A25 |
 | `POST /v0/messages/{id}/ack` | 确认 | A21 |
@@ -279,10 +279,10 @@ pending ──recipient ack──▶ acked ──保留期──▶ archived
 
 ## 10. 待裁定项（不阻塞合并）
 
-原 9 项不变。新增 2 项：
+原 9 项不变。新增 2 项（**2026-12-08 已裁定采纳，见 W-001 通报**）：
 
-10. owner 自旋 rotate 宽限期 5 分钟是否采纳（备选：0 分钟即时失效 + 仅靠 `init --reset-owner` 兜底）。
-11. `auto_ack` 默认值 `false`（需调用方去重）是否采纳（备选：默认 `true`，简单但丢消息风险高）。
+10. owner 自旋 rotate 宽限期 5 分钟——**已采纳**（仅 owner 自旋生效，非 owner rotate 即时失效，与 A24-c 一致；备选「0 分钟 + init --reset-owner 兜底」不采用）。
+11. `auto_ack` 默认值 `false`——**已采纳**（调用方按 id 去重，工具 description 写明；`auto_ack=true` 作为可选加速）。
 
 ---
 
