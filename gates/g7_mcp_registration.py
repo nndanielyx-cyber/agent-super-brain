@@ -54,6 +54,11 @@ def main() -> None:
     check(env.get("PYTHONIOENCODING") == "utf-8", "B1 env 缺 PYTHONIOENCODING=utf-8（G4 帧层保障）")
     check("BRAINHUB_URL" in env and "BRAINHUB_AGENT_ID" in env and "BRAINHUB_AGENT_KEY" in env,
           "B1 env 缺 BRAINHUB_URL / BRAINHUB_AGENT_ID / BRAINHUB_AGENT_KEY")
+    # 凭证须为 owner grant-role 签发的真 key（占位符不算配置完成）
+    # 只断言形状（bh_ 前缀 + 非占位），不打印明文、不引入外部中枢依赖
+    agent_key = env.get("BRAINHUB_AGENT_KEY", "")
+    check(agent_key.startswith("bh_") and "SET_BY_OWNER_GRANT" not in agent_key,
+          "B1 BRAINHUB_AGENT_KEY 仍为占位符或非签发 key——须由 owner grant-role 后替换")
 
     # 双平台命令键：文档须同时给出 python3(Mac) 与 python/全路径(Win) 两套样例
     doc = DOC_MCP.read_text(encoding="utf-8")
