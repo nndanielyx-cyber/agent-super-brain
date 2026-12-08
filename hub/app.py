@@ -260,7 +260,11 @@ async def tasks_assign(task_id: str, request: Request):
 
 @app.get("/v0/tasks/{task_id}")
 async def tasks_get(task_id: str, request: Request):
-    """详情（A12/A20 断言用）。executor 读权限由 assignee 派生（delta2 §5）。"""
+    """详情 + 时间线（api-surface §2；W-003）。executor 读权限由 assignee 派生（delta2 §5）。
+
+    timeline：correlation_id ≡ task_id 的全消息（按 id 升序）+ 各消息挂靠的证据聚合
+    （c003 §5：全链路一键拉时间线）。
+    """
     conn = _conn()
     try:
         agent = await auth.get_agent(request, conn)
@@ -275,14 +279,37 @@ async def tasks_get(task_id: str, request: Request):
         row = rows[0]
         if agent["role"] == "executor" and agent["agent_id"] not in (row["assignee"], row["claimed_by"]):
             raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
-        return {"task": dict(row)}
+        timeline = []
+        for m in conn.execute(
+            "SELECT id, sender_id, recipient_id, type, payload, correlation_id, "
+            "status, created_at FROM messages WHERE correlation_id = ? ORDER BY id ASC",
+            (task_id,),
+        ).fetchall():
+            evs = conn.execute(
+                "SELECT id, kind, label, content_ref, verified, verification "
+                "FROM evidence WHERE message_id = ?",
+                (m["id"],),
+            ).fetchall()
+            timeline.append({
+                "id": m["id"], "sender_id": m["sender_id"], "recipient_id": m["recipient_id"],
+                "type": m["type"], "payload": json.loads(m["payload"]),
+                "status": m["status"], "created_at": m["created_at"],
+                "evidence": [dict(e) for e in evs],
+            })
+        return {"task": dict(row), "timeline": timeline}
     finally:
         conn.close()
 
 
 @app.post("/v0/tasks/{task_id}/result")
 async def tasks_result(task_id: str, request: Request):
-    """提交结果（A13 幂等）：仅被领取人可提交；running→review；重复提交幂等。"""
+    """提交结果（A13 幂等；W-003 判据 c003 §2.1/§5）：仅被领取人可提交；running→review。
+
+    同事务：①落 task.result（client_msg_id 含 cycle，跨轮幂等）；
+    ②evidence[] 校验落 evidence 表（hash 不符 422，整事务回滚）；
+    ③system 派生 review.request（recipient=architect，payload 带 parent_message_id/cycle）；
+    同任务已有未 acked 的旧 review.request 自动 archived（c003 §2.1）。
+    """
     conn = _conn()
     try:
         agent = await auth.get_agent(request, conn)
@@ -290,7 +317,7 @@ async def tasks_result(task_id: str, request: Request):
         body = await request.json()
         result = body.get("result", "")
         rows = conn.execute(
-            "SELECT state, claimed_by FROM tasks WHERE id = ?", (task_id,)
+            "SELECT state, claimed_by, cycle FROM tasks WHERE id = ?", (task_id,)
         ).fetchall()
         if not rows:
             raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
@@ -307,7 +334,7 @@ async def tasks_result(task_id: str, request: Request):
                 "WHERE id = ? AND state = 'running'",
                 (str(result), _now(), task_id),
             )
-            conn.execute(
+            cur = conn.execute(
                 "INSERT INTO messages (sender_id, recipient_id, type, payload, "
                 "correlation_id, client_msg_id, status, created_at) "
                 "VALUES (?, ?, 'task.result', ?, ?, ?, 'pending', ?)",
@@ -315,11 +342,40 @@ async def tasks_result(task_id: str, request: Request):
                     agent["agent_id"], "owner",
                     json.dumps({"task_id": task_id, "result": str(result)}, ensure_ascii=False),
                     task_id,  # correlation_id ≡ task_id（delta2 P2-1）
-                    f"task.result:{task_id}:{agent['agent_id']}",
+                    f"task.result:{task_id}:{row['cycle']}:{agent['agent_id']}",
                     _now(),
                 ),
             )
-        return {"task_id": task_id, "state": "review", "duplicate": False}
+            result_mid = cur.lastrowid
+            stored = _store_evidence(conn, result_mid, agent, body.get("evidence"))
+            # 同任务已有未 acked 的 review.request 自动 archived（c003 §2.1）
+            conn.execute(
+                "UPDATE messages SET status = 'archived' "
+                "WHERE type = 'review.request' AND correlation_id = ? AND status = 'pending'",
+                (task_id,),
+            )
+            # system 同事务派生 review.request（c003 §2.1/§5）；UNIQUE(task_id, cycle) 语义由
+            # client_msg_id 承载（sender=system 恒定），同 cycle 重放撞 UNIQUE 即防重放
+            conn.execute(
+                "INSERT INTO messages (sender_id, recipient_id, type, payload, "
+                "correlation_id, client_msg_id, status, created_at) "
+                "VALUES ('system', 'architect', 'review.request', ?, ?, ?, 'pending', ?)",
+                (
+                    json.dumps({"task_id": task_id, "result_summary": str(result)[:200],
+                                "parent_message_id": result_mid,
+                                "cycle": row["cycle"]}, ensure_ascii=False),
+                    task_id,
+                    f"review.request:{task_id}:{row['cycle']}",
+                    _now(),
+                ),
+            )
+            review_req_mid = conn.execute(
+                "SELECT id FROM messages WHERE client_msg_id = ? AND sender_id = 'system'",
+                (f"review.request:{task_id}:{row['cycle']}",),
+            ).fetchall()[0]["id"]
+        return {"task_id": task_id, "state": "review", "duplicate": False,
+                "message_id": result_mid, "review_request_id": review_req_mid,
+                "evidence": stored}
     finally:
         conn.close()
 

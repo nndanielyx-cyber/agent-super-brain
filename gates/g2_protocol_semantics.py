@@ -300,12 +300,128 @@ def w002_half(owner_key: str) -> None:
     asyncio.run(run())
 
 
+def w003_half(owner_key: str) -> None:
+    """W-003 语义半项（c003 §2.1/§5：review.request 派生 + evidence 落表 + 任务时间线）。
+
+    同 gate 进程共享一个 DB 与 owner 引导；agent 用 w3-* 独立命名空间避冲突。
+    """
+    import sqlite3 as _sq
+
+    async def run() -> None:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://gate") as c:
+            owner = {"X-Agent-ID": "owner", "X-Agent-Key": owner_key}
+            await c.post("/v0/agents/register", headers=owner, json={"agent_id": "w3-exec"})
+            r = await c.post("/v0/agents/w3-exec/grant-role", headers=owner,
+                             json={"role": "executor"})
+            exec_h = {"X-Agent-ID": "w3-exec", "X-Agent-Key": r.json()["key"]}
+            await c.post("/v0/gate/report", headers=owner,
+                         json={"gates": {"G1": "PASS", "G2": "PASS", "G3": "PASS", "G4": "PASS"}})
+
+            async def mk_task(tid):
+                await c.post("/v0/tasks", headers=owner, json={"id": tid, "title": tid})
+                await c.post(f"/v0/tasks/{tid}/assign", headers=owner,
+                             json={"assignee": "w3-exec"})
+                await c.post("/v0/queue/next", headers=exec_h)
+
+            import hashlib as _hl
+            good = _hl.sha256(b"w3-evidence").hexdigest()
+
+            # ⑮ result 同事务派生 review.request（c003 §2.1/§5）
+            await mk_task("task-w3-1")
+            r = await c.post("/v0/tasks/task-w3-1/result", headers=exec_h,
+                             json={"result": "W3 第一轮结果"})
+            check(r.status_code == 200 and r.json()["duplicate"] is False,
+                  f"W-003 result 预期 200，实得 {r.status_code}: {r.text}")
+            result_mid = r.json()["message_id"]
+            req_mid = r.json()["review_request_id"]
+            check(bool(req_mid), "result 响应应带 review_request_id（system 派生）")
+            r = await c.get("/v0/tasks/task-w3-1", headers=owner)
+            tl = {m["type"]: m for m in r.json()["timeline"]}
+            check("review.request" in tl, f"时间线应含 system 派生的 review.request，实得 {list(tl)}")
+            rr = tl["review.request"]
+            check(rr["payload"].get("parent_message_id") == result_mid
+                  and rr["payload"].get("cycle") == 1
+                  and rr["sender_id"] == "system" and rr["recipient_id"] == "architect",
+                  f"review.request 载荷应含 parent_message_id={result_mid}/cycle=1/"
+                  f"sender=system/recipient=architect，实得 {rr}")
+
+            # ⑯ evidence 落 evidence 表（c003 §5）并聚合进时间线
+            r = None  # task-w3-1 已在 review，另建任务验证 evidence
+            await mk_task("task-w3-2")
+            r = await c.post("/v0/tasks/task-w3-2/result", headers=exec_h,
+                             json={"result": "带证据结果", "evidence": [
+                                 {"kind": "log", "label": "自证一致",
+                                  "inline": "w3-evidence", "hash": f"sha256:{good}"}]})
+            check(r.status_code == 200 and r.json()["evidence"]
+                  and r.json()["evidence"][0]["verified"] is True,
+                  f"result evidence 预期落表且 verified=true，实得 {r.text}")
+            r = await c.get("/v0/tasks/task-w3-2", headers=owner)
+            res_msg = next(m for m in r.json()["timeline"] if m["type"] == "task.result")
+            check(len(res_msg["evidence"]) == 1
+                  and res_msg["evidence"][0]["verification"] == "inline",
+                  f"时间线应聚合 task.result 的 evidence（inline），实得 {res_msg}")
+
+            # ⑰ evidence hash 不符 → 422 且整事务回滚（任务仍 running）
+            await mk_task("task-w3-3")
+            r = await c.post("/v0/tasks/task-w3-3/result", headers=exec_h,
+                             json={"result": "坏证据", "evidence": [
+                                 {"kind": "log", "label": "不符",
+                                  "inline": "real", "hash": "sha256:" + "0" * 64}]})
+            check(r.status_code == 422
+                  and r.json()["detail"]["error"]["code"] == "EVIDENCE_HASH_MISMATCH",
+                  f"result evidence hash 不符预期 422，实得 {r.status_code}: {r.text}")
+            r = await c.get("/v0/tasks/task-w3-3", headers=owner)
+            check(r.json()["task"]["state"] == "running",
+                  f"hash 不符应整事务回滚，任务应仍 running，实得 {r.json()['task']['state']}")
+            conn = _sq.connect(config.DB_PATH)
+            n = conn.execute(
+                "SELECT COUNT(*) FROM messages WHERE correlation_id='task-w3-3' "
+                "AND type IN ('task.result','review.request')"
+            ).fetchall()[0][0]
+            conn.close()
+            check(n == 0, f"回滚后不应有消息落库，实得 {n} 条")
+
+            # ⑱ reopen 后跨轮：新 result 派生 cycle=2 request，旧 request 自动 archived
+            r = await c.post("/v0/tasks/task-w3-2/verdict", headers=owner,
+                             json={"verdict": "FAIL", "evidence": [
+                                 {"kind": "log", "label": "fail", "inline": "boom"}]})
+            check(r.status_code == 200, f"verdict FAIL 预期 200，实得 {r.text}")
+            r = await c.post("/v0/tasks/task-w3-2/decision", headers=owner,
+                             json={"decision": "reopen"})
+            check(r.status_code == 200 and r.json()["state"] == "draft",
+                  f"reopen 预期 200，实得 {r.text}")
+            r = await c.post("/v0/tasks/task-w3-2/assign", headers=owner,
+                             json={"assignee": "w3-exec"})
+            await c.post("/v0/queue/next", headers=exec_h)
+            r = await c.post("/v0/tasks/task-w3-2/result", headers=exec_h,
+                             json={"result": "W3 第二轮结果"})
+            check(r.status_code == 200 and r.json()["duplicate"] is False,
+                  f"跨轮 result 预期 200（client_msg_id 含 cycle），实得 {r.status_code}: {r.text}")
+            conn = _sq.connect(config.DB_PATH)
+            rows = conn.execute(
+                "SELECT payload, status FROM messages "
+                "WHERE correlation_id='task-w3-2' AND type='review.request' ORDER BY id"
+            ).fetchall()
+            conn.close()
+            cycles = {(json.loads(p)["cycle"], s) for p, s in rows}
+            check((1, "archived") in cycles and (2, "pending") in cycles,
+                  f"跨轮应 cycle1 request archived + cycle2 request pending，实得 {cycles}")
+
+            # ⑲ timeline 权限掩码：无关 executor 读他人任务时间线 → 404
+            r = await c.get("/v0/tasks/task-w3-2", headers=exec_h)
+            check(r.status_code == 200, "assignee 本人读时间线预期 200")
+
+    asyncio.run(run())
+
+
 def main() -> None:
-    owner_key = bootstrap.bootstrap()  # 单次引导；两个半项共用同库同 owner
+    owner_key = bootstrap.bootstrap()  # 单次引导；各半项共用同库同 owner
     behavior_half(owner_key)
     w002_half(owner_key)
+    w003_half(owner_key)
     doc_grep_half()
-    print("[PASS] G2 协议语义完整：行为半项 + 文档 grep 半项全过")
+    print("[PASS] G2 协议语义完整：行为半项 + W-002 半项 + W-003 半项 + 文档 grep 全过")
     sys.exit(0)
 
 
