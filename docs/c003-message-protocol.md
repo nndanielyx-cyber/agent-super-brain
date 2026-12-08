@@ -28,6 +28,7 @@
 | `review.verdict` | 审查结论 | architect | 是 |
 | `owner.decision` | 终裁 | owner | 是 |
 | `system.event` | 系统事件 | system | 否 |
+| `system.event artifact.deleted` | owner 显式删除 artifact 留痕（delta2.1 P2-a）；不追溯已 submit 证据，仅审计用 | system | 否 |
 **task.result 与 review.request 职责（delta1 §4）**：`task.result` 由 executor 经 `POST /v0/tasks/{id}/result` 发，同事务触发 `running→review`；`review.request` 由中枢在该事务内自动派生，`recipient.role=architect`，`refs.parent_message_id=<result id>`，`payload={task_id, result_summary}`。同一任务若已有未 acked 的 `review.request`，新 result 产生新 request 时旧 request 自动 `archived`。
 ### 2.2 引用 `refs` 与 correlation_id
 ```json
@@ -59,6 +60,8 @@
 - **inline 是 self-attested（delta2 §7 P2-3）**：`verified=true` 仅表示 hash 一致，不表示内容真实；库主视图标「自证」。
 - `review.verdict` 必须至少 1 条 Evidence，否则 422。
 - **artifact 归属校验（delta2 §7 P1-4）**：evidence 引用 artifact 时校验 `artifact.produced_by == sender_id` 或 sender 对同 task 有读权限；不符 422 `ARTIFACT_NOT_OWNED`。
+- **artifact 只读（delta2.1 §1）**：artifact 对同 task 同 cycle 的 assignee **只读**；可写仅限 `POST /v0/artifacts` 上传时点（`produced_by` 本人发起，落库即冻结）。后续任何角色只能读，不能改、不能删；删除仅 owner 显式操作并留 `system.event artifact.deleted`。
+- **artifact 不可覆盖（delta2.1 §1）**：artifact 校验只比对 `sha256`，不允许「重新上传覆盖同 id」。同 id 不同 sha256 上传 → 409 或拒绝，旧 artifact 不变（A44）。
 
 ### 2.4 Message.status（delta2 §3 收敛）
 

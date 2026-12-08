@@ -236,7 +236,7 @@ pending ──recipient ack──▶ acked ──保留期──▶ archived
 | # | 问题 | delta2 方案 |
 |---|---|---|
 | P2-1 | correlation_id ≡ task_id 冗余 | 文档写明：`correlation_id` 是线程键（= task_id），`refs.task_id` 是消息归属；两者并存，用途不同，不冗余 |
-| P2-2 | 跨 cycle 证据可见性 | **主语写明**：同 task 同 cycle 的 assignee 可读写；跨 cycle 历史证据对新 assignee **只读可读**（利排障）；artifact 读权限同理 |
+| P2-2 | 跨 cycle 证据可见性 | **主语写明**：**artifact 对同 task 同 cycle 的 assignee 只读**（上传后不可改，保审计完整性）；跨 cycle 历史证据对新 assignee **只读可读**（利排障）。可写仅限上传时点（delta2.1 §1 修正，原文「可读写」作废） |
 | P2-3 | inline 自证 | 协议明示：`verification=inline` 为 self-attested，`verified=true` 仅表示 hash 一致，不表示内容真实；库主视图标「自证」 |
 | P2-4 | review.request 派生唯一性 | `UNIQUE(task_id, cycle)`，防重放 |
 | P2-5 | W-001 白名单 + 编号映射 + L3 异步 | 白名单见 §4；A/B/C 编号 ↔ 文档章节映射表入 `gate-checklist`；L3 通知 `asyncio.create_task`、超时 ≤2s、**不进 claim 事务路径** |
@@ -274,6 +274,7 @@ pending ──recipient ack──▶ acked ──保留期──▶ archived
 | `workbuddy-mcp-tools-v0.md` §3.3 | 增 `auto_ack` 参数 |
 | `gate-checklist-g1-g5.md` | 增 G0 白名单 + A23–A26 + B12 + 编号映射表 |
 | `workbuddy-startup-plan.md` §6 | W-001 白名单改端点级（引用本文 §4.1） |
+| **delta2.1** §1/§2/§4 | P2-2 只读措辞修正；c002 gate 权限声明补写；A43–A45；新增 `p0-remediation-v0-delta2.1.md` |
 
 ---
 

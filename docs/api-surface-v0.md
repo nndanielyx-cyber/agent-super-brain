@@ -96,6 +96,7 @@ conn.execute("COMMIT")
 ### 3.5 `/v0/tasks/{id}/result`
 
 - body：`{summary, evidence[]}`；evidence 内 `path` 可触发 artifact 上传（W-002 起）。
+- artifact 上传（delta2.1 §1）：`POST /v0/artifacts` 由 `produced_by` 本人发起，落库即冻结；同内容同 sha256 去重返回同 id，去重键 `(task_id, produced_by, sha256)`，**跨 task 不去重**（防 produced_by 归属错乱）；不同内容不得覆盖已有 id（同 id 不同 sha256 → 409 或拒绝，A44）。上传后任何角色只读，改/删 → 405/403（A43）；删除仅 owner 显式操作并留 `system.event artifact.deleted`。
 - 同事务：`running→review` + 落 `task.result` + 派生 `review.request`（system）。
 - 头 `Idempotency-Key: <task_id>:<cycle>:<result_id>` 幂等。
 

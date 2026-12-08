@@ -56,6 +56,9 @@
 | A40 | artifact 越权 | executor 读他人 artifact → 403 ARTIFACT_NOT_OWNED；owner/architect 可读 |
 | A41 | artifact 持久 | done 后 artifact 仍可读（归档只动 messages，不动 artifacts） |
 | A42 | review 超时 | `BRAINHUB_REVIEW_TIMEOUT_HOURS`（默认 72）；超时写 system.event(review.timeout) 给 architect+owner，状态不变；幂等键防重复 |
+| A43 | artifact 只读语义（delta2.1） | executor 对自己已上传 artifact 尝试改/删 → 405 或 403；owner 显式删除 → 200 + `system.event artifact.deleted` |
+| A44 | artifact 不可覆盖（delta2.1） | 同 id 不同 sha256 上传 → 409 或拒绝，旧 artifact 不变；同 sha256 去重键 `(task_id, produced_by, sha256)`，跨 task 不去重 |
+| A45 | gate 全局只读（delta2.1 方案 A） | 未授予角色 `GET /v0/gate` → 200；`POST /v0/gate/report` → 403；未授予角色对 gate 的非 GET → 403 |
 | B19 | bh review | `bh review <id>` 输出含 result + evidence 等级（verified/unverified） |
 | B20 | bh 回执 | `bh verdict --pass` / `bh decision --approve` 均回显 message_id |
 

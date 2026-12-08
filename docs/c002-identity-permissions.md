@@ -36,8 +36,9 @@
 
 ### 2.3 roleless 默认零权限（delta2 §2.3）
 
-- 鉴权中间件：`agent.role IS NULL` 或 role 为空 → 仅放行 `GET /healthz`、`GET /v0/meta`；其余一律 `403 ROLE_NOT_GRANTED`。
+- 鉴权中间件：`agent.role IS NULL` 或 role 为空 → 仅放行 `GET /healthz`、`GET /v0/meta`、`GET /v0/gate`；其余一律 `403 ROLE_NOT_GRANTED`（**delta2.1 方案 A**：gate 只读无提权面，排障需要；v3 P1「仅 /healthz」措辞作废）。
 - register 成功到 grant-role 之间 = **零权限窗口**，不存在提权窗口。
+- `GET /v0/gate` 放行仅限 GET：roleless 对 `/v0/gate` 的 POST/PUT/DELETE 一律 `403 ROLE_NOT_GRANTED`。
 
 ### 2.4 rotate 与宽限（delta2 §2.4）
 
@@ -68,7 +69,10 @@
 | messages 发送 | ✅（review.verdict） | ✅（task.claimed / task.result） | ✅ |
 | messages 读取 | ✅ 全部 | ✅ 仅 assign 给自己的任务线程（含历史 cycle 只读） | ✅ 全部 |
 | artifacts 上传 | ✅ | ✅ 仅随自己 task.result | ✅ |
-| artifacts 读取 | ✅ 全部 | ✅ 同 task 同 cycle 读写；跨 cycle 只读 | ✅ 全部 |
+| artifacts 读取 | ✅ 全部 | ✅ 同 task 同 cycle 只读；跨 cycle 只读 | ✅ 全部 |
+| artifacts 改/删 | ❌ | ❌（只读语义，405/403） | ✅ 显式删除 + `system.event artifact.deleted` |
+| gate 读取 | ✅ 只读 | ✅ 只读 | ✅ |
+| gate 回写（report） | ❌ | ❌ | ✅ |
 | config 读写 | ❌ | ❌ | ✅ |
 
 ## 4. 鉴权中间件
@@ -79,6 +83,14 @@ async def auth(request):
     ident = KEYSTORE.lookup(key)          # {role, agent_id} 或 None
     if not ident:
         raise HTTPException(401)
-    if ident.role is None and request.url.path not in ("/healthz", "/v0/meta"):
+    roleless_allow = (
+        request.url.path in ("/healthz", "/v0/meta")
+        or (request.method == "GET" and request.url.path == "/v0/gate")
+    )
+    if ident.role is None and not roleless_allow:
         raise HTTPException(403, "ROLE_NOT_GRANTED")
     request.state.identity = ident
+
+## 5. 纵深防御（delta2.1）
+
+**gate 状态位权限**：`GET /v0/gate` 对所有角色只读（含未授予角色）；`POST /v0/gate/report` 仅 owner。claim 权限受 gate 约束——`release=false` 时任何角色调用 `/v0/queue/next` 一律 `409 GATE_LOCKED`，服务端事务内强制，客户端预检不构成防线（详见 delta2 §1）。
