@@ -41,7 +41,7 @@ os.environ["BRAINHUB_OUTBOX_DIR"] = OUTBOX_DIR
 import httpx  # noqa: E402
 import uvicorn  # noqa: E402
 
-from hub import archive, bootstrap, config  # noqa: E402
+from hub import archive, bootstrap, config, db  # noqa: E402
 from hub.app import app  # noqa: E402
 
 # mcp 名被 site-packages 的 MCP SDK 抢占：按文件路径直接加载本仓 stdio server 模块
@@ -103,6 +103,7 @@ def _msg_status(client_msg_id: str) -> str:
 
 def main() -> None:
     owner_key = bootstrap.bootstrap()
+    db.pin_wal()  # A34 根治：lifespan=off 不触发 startup，此处显式锚定常开连接
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT,
                                            log_level="error", lifespan="off"))
     t = threading.Thread(target=server.run, daemon=True)

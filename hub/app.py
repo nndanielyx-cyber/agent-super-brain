@@ -34,6 +34,7 @@ app = FastAPI(title="BrainHub hub (W-001 gate skeleton)", version="0.2.0-w001")
 async def _start_background_tasks():
     """C-009 §2.1：archived 定时归档循环（进程内 asyncio，每 1h 检查）。"""
     db.init_db()  # W-006：老库补 batch_runs 表（CREATE IF NOT EXISTS 幂等）
+    db.pin_wal()  # G6 A34 根治：常开锚定连接，杜绝 WAL -shm 重建瞬时 readonly
     archive_mod.start()
 
 
@@ -871,6 +872,110 @@ async def tasks_debate(task_id: str, request: Request):
                 return {"message_id": rows[0]["id"], "duplicate": True,
                         "task_state": trow["state"] if trow else None,
                         "move": move, "cycle": rows[0]["cycle"]}
+        raise
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- c011 cognitive division
+_COGNITIVE_MOVES = ("logic", "creative", "fusion")
+_COGNITIVE_TYPES = {m: f"cognitive.{m}" for m in _COGNITIVE_MOVES}
+
+
+@app.post("/v0/tasks/{task_id}/cognition")
+async def tasks_cognition(task_id: str, request: Request):
+    """认知分工（c011 A51–A55）：消息级正交认知画像 + 结构化融合，中枢只登记留痕。
+
+    铁律：不改 task 状态机（禁 UPDATE tasks）、不调模型推理、不做外部出站、不持凭据。
+    - move=logic/creative：声明 cognitive.style 须等于 move；author=executor/architect。
+    - move=fusion：须引用 1 条 cognitive.logic + 1 条 cognitive.creative，两者 sender 不同（A52）；
+      author=architect/owner（A53）；temperature_declared 仅审计不校验（裁定3）。
+    - client_msg_id 幂等（复用底座 UNIQUE(sender_id, client_msg_id)）。
+    """
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+        body = await request.json()
+        move = body.get("move")
+        content = body.get("content")
+        cognitive = body.get("cognitive")
+        client_msg_id = body.get("client_msg_id")
+        role = agent["role"]
+        aid = agent["agent_id"]
+
+        # A53 角色约束（先于其它校验，越权明确 403）
+        if (move == "fusion" and role not in ("architect", "owner")) or \
+           (move in ("logic", "creative") and role == "owner"):
+            raise _err(403, config.ERR_FORBIDDEN_ROLE)
+        if move not in _COGNITIVE_MOVES or not isinstance(content, str) or not content.strip() \
+                or not client_msg_id or not isinstance(cognitive, dict):
+            raise _err(422, config.ERR_VALIDATION)
+
+        style = cognitive.get("style")
+        if style != move:
+            raise _err(422, config.ERR_VALIDATION)
+
+        refs_list = body.get("refs") or []
+        if move == "fusion":
+            # A52：须恰好 2 条引用，一条 logic + 一条 creative，且 sender 不同
+            if not isinstance(refs_list, list) or len(refs_list) != 2 or \
+                    not all(isinstance(x, int) and x > 0 for x in refs_list):
+                raise _err(422, config.ERR_VALIDATION)
+            placeholders = ",".join("?" for _ in refs_list)
+            rows = conn.execute(
+                f"SELECT id, sender_id, type FROM messages "
+                f"WHERE id IN ({placeholders}) AND correlation_id = ? "
+                f"AND type IN (?, ?)",
+                (*refs_list, task_id, _COGNITIVE_TYPES["logic"], _COGNITIVE_TYPES["creative"]),
+            ).fetchall()
+            by_id = {r["id"]: r for r in rows}
+            if len(by_id) != 2:
+                raise _err(422, config.ERR_VALIDATION)
+            r1, r2 = by_id[refs_list[0]], by_id[refs_list[1]]
+            types = {r1["type"], r2["type"]}
+            if types != {_COGNITIVE_TYPES["logic"], _COGNITIVE_TYPES["creative"]}:
+                raise _err(422, config.ERR_VALIDATION)
+            if r1["sender_id"] == r2["sender_id"]:
+                raise _err(422, config.ERR_VALIDATION)
+
+        # 任务存在性（只读）
+        trow = conn.execute(
+            "SELECT id, state, cycle FROM tasks WHERE id = ?", (task_id,)
+        ).fetchall()
+        if not trow:
+            raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
+        trow = trow[0]
+
+        payload = {
+            "task_id": task_id, "move": move, "content": content,
+            "cognitive": cognitive,
+        }
+        refs_obj = {"task_id": task_id, "move": move}
+        if move == "fusion":
+            refs_obj["refs"] = list(refs_list)
+            refs_obj["parent_message_id"] = refs_list[0]  # 兼容 timeline 串联视图
+        with db.immediate(conn):
+            if move == "fusion":
+                recipient = "owner"
+            else:
+                recipient = "architect" if role == "executor" else "executor"
+            mid = _insert_message(
+                conn, aid, recipient, _COGNITIVE_TYPES[move], payload,
+                task_id, client_msg_id, refs=refs_obj,
+            )
+        return {"message_id": mid, "duplicate": False,
+                "task_state": trow["state"], "move": move, "mode": move, "cycle": trow["cycle"]}
+    except Exception as exc:
+        if "UNIQUE constraint failed" in str(exc) and "client_msg_id" in str(exc):
+            rows = conn.execute(
+                "SELECT id, cycle FROM messages WHERE sender_id = ? AND client_msg_id = ?",
+                (agent["agent_id"], body.get("client_msg_id")),
+            ).fetchall()
+            if rows:
+                return {"message_id": rows[0]["id"], "duplicate": True,
+                        "task_state": None, "move": body.get("move"),
+                        "mode": body.get("move"), "cycle": rows[0]["cycle"]}
         raise
     finally:
         conn.close()

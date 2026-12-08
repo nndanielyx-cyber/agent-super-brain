@@ -121,6 +121,22 @@ def connect(db_path: str | None = None) -> sqlite3.Connection:
     return conn
 
 
+# Windows WAL -shm 重建竞态根治（G6 A34 偶发 readonly，L-020/L-021 留痕）：
+# WAL 模式下最后一个连接关闭会删除 -wal/-shm，下一个连接 BEGIN IMMEDIATE
+# 撞重建窗口报 SQLITE_READONLY_CANTINIT（报 readonly 而非 busy，绕过 busy_timeout，
+# 同连接重试无效——句柄指向已删除 inode）。持有一个常开连接即可让 -shm 永不删除。
+# 幂等：重复调用复用同一锚定连接。调用方：生产 startup + G6 门禁（lifespan=off 需显式调）。
+_WAL_ANCHOR: sqlite3.Connection | None = None
+
+
+def pin_wal() -> sqlite3.Connection:
+    """锚定一个常开连接，杜绝 WAL -shm 反复删除/重建导致的瞬时 readonly。"""
+    global _WAL_ANCHOR
+    if _WAL_ANCHOR is None:
+        _WAL_ANCHOR = connect()
+    return _WAL_ANCHOR
+
+
 def _migrate_messages(conn: sqlite3.Connection) -> None:
     """旧库迁移到 C-009 §1.1 全量列（payload→payload_json、补 role/refs/cycle）。
 

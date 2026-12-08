@@ -39,6 +39,7 @@
 | GET | `/v0/stats/tasks` | architect/owner | `total` / `by_status`（全状态零值补齐）/ `by_agent` / `avg_cycle_seconds`（done 任务创建→完成均值，空值 null）；executor 403 |
 | POST | `/v0/tasks/batch` | architect/owner | body `{tasks:[{id,title}], idempotency_key}`；1–50 条 `BEGIN IMMEDIATE` 单事务；批内重复 id / 已存在 id / 超量 → 422 全回滚；同幂等键重放返回同一批 id，`replayed=true` |
 | POST | `/v0/tasks/{id}/debate` | architect/executor/owner | 辩证辩论（c010）：body `{move, content, parent_message_id?, client_msg_id}`；三 move=thesis/antithesis/synthesis；不改 task 状态机、不调模型；详见 `docs/c010-debate-protocol-v0.md` |
+| POST | `/v0/tasks/{id}/cognition` | architect/executor/owner | 认知分工（c011）：body `{move, content, cognitive:{style,temperature_declared,prompt_stance}, refs?, client_msg_id}`；三 move=logic/creative/fusion；fusion 须引 1 logic+1 creative 且不同 agent；温度仅审计不校验；不改状态机、不调模型；详见 `docs/c011-cognitive-division-v0.md` |
 
 ## 3. 关键实现规范
 

@@ -64,6 +64,11 @@
 | A48 | debate 角色约束（c010） | executor 发 synthesis / owner 发 thesis·antithesis → 403 |
 | A49 | debate 不改状态机（c010） | 各 move 前后 task.state 一致；辩论消息与 verdict 在 timeline 共存可见 |
 | A50 | debate 幂等（c010） | 同 sender+client_msg_id 重放 → duplicate=true、message_id 相同、消息数不增 |
+| A51 | cognition 双风格可发（c011） | logic / creative 两类消息可发，cognitive 画像随消息落库可查 |
+| A52 | cognition 融合引用（c011） | fusion 须同时引 1 条 logic + 1 条 creative 且不同 agent；缺一/同类/同 agent → 422 |
+| A53 | cognition 角色约束（c011） | executor 发 fusion / owner 发 logic·creative → 403 |
+| A54 | cognition 不改状态机（c011） | 各 move 前后 task.state 一致；与 debate/verdict 在 timeline 共存可见 |
+| A55 | cognition 零推理（c011） | 端点体内无模型调用、无外部出站（mock 断言）；幂等复用底座（同 sender+client_msg_id → duplicate=true） |
 | B19 | bh review | `bh review <id>` 输出含 result + evidence 等级（verified/unverified） |
 | B20 | bh 回执 | `bh verdict --pass` / `bh decision --approve` 均回显 message_id |
 
