@@ -30,6 +30,7 @@ SUBPROCESS_GATES = [
 INPROCESS_GATES = [
     ("G4", "gates.g4_windows_encoding"),
     ("G5", "gates.g5_outbox_spool"),  # W-002：outbox 防丢重传（workbuddy-mcp-tools-v0 §4.2）
+    ("G7", "gates.g7_mcp_registration"),  # W-005：MCP 注册（c007 B1/B2）
 ]
 
 TIMEOUT_S = 300
@@ -74,7 +75,7 @@ def main() -> int:
         results.append((name, verdict, rc, dur))
         print(f"--- {name} {verdict} (rc={rc}, {dur:.1f}s, in-process) ---")
 
-    print("\n===== W-004 门禁汇总 =====")
+    print("\n===== W-005 门禁汇总 =====")
     all_pass = True
     for name, verdict, rc, dur in results:
         print(f"{name}: {verdict} (rc={rc}, {dur:.1f}s)")
