@@ -27,6 +27,7 @@ SUBPROCESS_GATES = [
     ("G3", ROOT / "gates" / "g3_claim_atomicity.py"),
     ("G6", ROOT / "gates" / "g6_runtime.py"),  # C-009：运行时判据（A28-A34/B13-B18）
     ("G8", ROOT / "gates" / "g8_w007.py"),  # W-007：协同闭环（A35-A42/B19-B20）
+    ("G9", ROOT / "gates" / "g9_debate.py"),  # c010：辩证辩论（A46-A50）
 ]
 INPROCESS_GATES = [
     ("G4", "gates.g4_windows_encoding"),

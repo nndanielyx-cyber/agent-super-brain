@@ -38,6 +38,7 @@
 | GET | `/v0/tasks?status=&assignee=&correlation_id=&cursor=&limit=` | architect/owner 全量；executor 仅本人（assignee 或 claimed_by） | 稳定游标分页（id 升序，多取一条判下一页）；`correlation_id` ≡ task_id；`limit` 1–200 |
 | GET | `/v0/stats/tasks` | architect/owner | `total` / `by_status`（全状态零值补齐）/ `by_agent` / `avg_cycle_seconds`（done 任务创建→完成均值，空值 null）；executor 403 |
 | POST | `/v0/tasks/batch` | architect/owner | body `{tasks:[{id,title}], idempotency_key}`；1–50 条 `BEGIN IMMEDIATE` 单事务；批内重复 id / 已存在 id / 超量 → 422 全回滚；同幂等键重放返回同一批 id，`replayed=true` |
+| POST | `/v0/tasks/{id}/debate` | architect/executor/owner | 辩证辩论（c010）：body `{move, content, parent_message_id?, client_msg_id}`；三 move=thesis/antithesis/synthesis；不改 task 状态机、不调模型；详见 `docs/c010-debate-protocol-v0.md` |
 
 ## 3. 关键实现规范
 

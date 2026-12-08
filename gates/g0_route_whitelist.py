@@ -48,6 +48,8 @@ ALLOWED_ROUTES = {
     ("GET", "/v0/agents"),
     ("GET", "/v0/agents/{id}"),
     ("POST", "/v0/agents/{id}/revoke"),
+    # 一期模式③辩证辩论（c010）
+    ("POST", "/v0/tasks/{id}/debate"),
 }
 
 # W-002 后仍禁的 HTTP 方法与标记（白名单精确一致兜底）
@@ -70,7 +72,7 @@ def main() -> None:
     missing = ALLOWED_ROUTES - found
     check(not missing, f"G0 白名单内路由未实现：{sorted(missing)}")
 
-    print(f"[PASS] G0 路由白名单：{len(found)} 条路由与 W-001 15 + W-002 8 + C-009 1 + W-006 3 清单精确一致，无越界")
+    print(f"[PASS] G0 路由白名单：{len(found)} 条路由与 W-001 15 + W-002 8 + C-009 1 + W-006 3 + c010 debate 1 清单精确一致，无越界")
     sys.exit(0)
 
 

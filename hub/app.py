@@ -214,10 +214,14 @@ async def agents_rotate(agent_id: str, request: Request):
 # ---------------------------------------------------------------- gate
 @app.get("/v0/gate")
 async def gate_get(request: Request):
+    """gate 状态位全局只读（delta2.1 方案 A / A45）：持有效 key 的所有角色含 roleless 可读。
+
+    get_agent 双头校验保留（无 key/未知/吊销 → 401）；仅去掉 require_role。
+    写仍仅 owner（/v0/gate/report），排障可观测、无提权面。
+    """
     conn = _conn()
     try:
         agent = await auth.get_agent(request, conn)
-        auth.require_role(agent, "architect", "executor", "owner")
         rows = conn.execute(
             "SELECT g1, g2, g3, g4, g5, release, release_at, reason "
             "FROM gate_state WHERE id = 1"
@@ -771,6 +775,103 @@ async def tasks_decision(task_id: str, request: Request):
         return {"task_id": task_id, "decision": decision,
                 "state": cur[0]["state"], "cycle": cur[0]["cycle"],
                 "message_id": decision_mid}
+    finally:
+        conn.close()
+
+
+# ---------------------------------------------------------------- c010 辩证辩论（框架补齐一期）
+_DEBATE_MOVES = ("thesis", "antithesis", "synthesis")
+_DEBATE_TYPES = {m: f"debate.{m}" for m in _DEBATE_MOVES}
+
+
+@app.post("/v0/tasks/{task_id}/debate")
+async def tasks_debate(task_id: str, request: Request):
+    """辩证辩论（c010 A46–A50）：不同 AI 就同一任务多轮交锋，中枢只传话留痕。
+
+    铁律：不改 task 状态机（本端点禁 UPDATE tasks）、不调模型推理、不做外部出站。
+    - move=thesis：无 parent；author=executor/architect。
+    - move=antithesis：须引用同任务辩论消息且非自己发；author 与被引用方须不同 agent（A47）。
+    - move=synthesis：须引用 antithesis；author=architect/owner（A48）。
+    - client_msg_id 幂等（A50）：UNIQUE(sender_id, client_msg_id) 命中返回同一 message_id。
+    """
+    conn = _conn()
+    try:
+        agent = await auth.get_agent(request, conn)
+        auth.require_role(agent, "architect", "executor", "owner")
+        body = await request.json()
+        move = body.get("move")
+        content = body.get("content")
+        client_msg_id = body.get("client_msg_id")
+        role = agent["role"]
+        aid = agent["agent_id"]
+
+        # A48 角色约束（先于其它校验，越权明确 403）
+        if (move == "synthesis" and role not in ("architect", "owner")) or \
+           (move in ("thesis", "antithesis") and role == "owner"):
+            raise _err(403, config.ERR_FORBIDDEN_ROLE)
+        if move not in _DEBATE_MOVES or not isinstance(content, str) or not content.strip() \
+                or not client_msg_id:
+            raise _err(422, config.ERR_VALIDATION)
+
+        trow = None  # 幂等分支兜底
+        parent_id = body.get("parent_message_id")
+        parent_row = None
+        if move in ("antithesis", "synthesis"):
+            if not isinstance(parent_id, int) or parent_id <= 0:
+                raise _err(422, config.ERR_VALIDATION)
+            parent_row = conn.execute(
+                "SELECT id, sender_id, type FROM messages "
+                "WHERE id = ? AND correlation_id = ? AND type IN (?, ?, ?)",
+                (parent_id, task_id, _DEBATE_TYPES["thesis"],
+                 _DEBATE_TYPES["antithesis"], _DEBATE_TYPES["synthesis"]),
+            ).fetchone()
+            if not parent_row:
+                raise _err(422, config.ERR_VALIDATION)
+            # A46 synthesis 须引用 antithesis（引用 thesis 不够）
+            if move == "synthesis" and parent_row["type"] != _DEBATE_TYPES["antithesis"]:
+                raise _err(422, config.ERR_VALIDATION)
+            # A47 不同 AI 交锋：antithesis 不得自驳
+            if move == "antithesis" and parent_row["sender_id"] == aid:
+                raise _err(422, config.ERR_VALIDATION)
+
+        # 任务存在性（只读）；不在 review 也允许辩论——判据不约束状态，仅约束不改状态
+        trow = conn.execute(
+            "SELECT id, state, cycle FROM tasks WHERE id = ?", (task_id,)
+        ).fetchone()
+        if not trow:
+            raise _err(404, config.ERR_FORBIDDEN_NOT_FOUND_MASKED)
+
+        payload = {
+            "task_id": task_id, "move": move, "content": content,
+            "parent_message_id": parent_id,
+        }
+        refs = {"task_id": task_id, "move": move, "parent_message_id": parent_id}
+        with db.immediate(conn):
+            # recipient：thesis/antithesis 发给对立角色；synthesis 发给 owner
+            if move == "thesis":
+                recipient = "architect" if role == "executor" else "executor"
+            elif move == "antithesis":
+                recipient = "executor" if role == "architect" else "architect"
+            else:
+                recipient = "owner"
+            mid = _insert_message(
+                conn, aid, recipient, _DEBATE_TYPES[move], payload,
+                task_id, client_msg_id, refs=refs,
+            )
+        return {"message_id": mid, "duplicate": False,
+                "task_state": trow["state"], "move": move, "cycle": trow["cycle"]}
+    except Exception as exc:
+        # 幂等：UNIQUE(sender_id, client_msg_id) 命中 → 返回原消息（A50）
+        if "UNIQUE constraint failed" in str(exc) and "client_msg_id" in str(exc):
+            rows = conn.execute(
+                "SELECT id, cycle FROM messages WHERE sender_id = ? AND client_msg_id = ?",
+                (agent["agent_id"], body.get("client_msg_id")),
+            ).fetchall()
+            if rows:
+                return {"message_id": rows[0]["id"], "duplicate": True,
+                        "task_state": trow["state"] if trow else None,
+                        "move": move, "cycle": rows[0]["cycle"]}
+        raise
     finally:
         conn.close()
 

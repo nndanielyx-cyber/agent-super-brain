@@ -5,7 +5,7 @@
      executor Key 注册 role=owner → 403；
      仅 owner Key 注册成功；
      body role → 422 ROLE_NOT_CLIENT_SETTABLE；
-     roleless 默认零权限（仅 /healthz、/v0/meta，403 ROLE_NOT_GRANTED，A24-b）；
+     roleless 默认零权限（仅 /healthz、/v0/meta、GET /v0/gate，403 ROLE_NOT_GRANTED，A24-b / delta2.1 A45）；
      grant-role 同事务换 key（旧 key 即刻 401）；
      rotate：owner 自旋宽限、非 owner 即时失效（A24-c）。
 退出码：0=PASS，1=FAIL。禁 SKIP。
@@ -53,14 +53,17 @@ def main() -> None:
             check(arch_reg.get("role") is None, "新注册 agent 必须为 roleless（默认零权限）")
             check(bool(arch_reg.get("agent_key")), "register 响应未返回一次性 agent_key")
 
-            # ④ roleless 零权限（A24-b）：仅 /healthz、/v0/meta，其余 403 ROLE_NOT_GRANTED
+            # ④ roleless 零权限（A24-b）：仅 /healthz、/v0/meta、GET /v0/gate（delta2.1 方案 A / A45），其余 403 ROLE_NOT_GRANTED
             idle = {"X-Agent-ID": "agent-arch", "X-Agent-Key": arch_reg["agent_key"]}
             r = await c.post("/v0/tasks", headers=idle, json={"id": "t"})
             check(r.status_code == 403 and
                   r.json()["detail"]["error"]["code"] == "ROLE_NOT_GRANTED",
                   f"roleless 调 /v0/tasks 预期 403 ROLE_NOT_GRANTED，实得 {r.status_code}: {r.text}")
+            # A45：gate 全局只读，含 roleless → 200（v3 P1「仅 /healthz」措辞作废）
             r = await c.get("/v0/gate", headers=idle)
-            check(r.status_code == 403, f"roleless 调 /v0/gate 预期 403，实得 {r.status_code}")
+            check(r.status_code == 200, f"roleless 调 /v0/gate 预期 200，实得 {r.status_code}: {r.text}")
+            r = await c.post("/v0/gate/report", headers=idle, json={})
+            check(r.status_code == 403, f"roleless 回写 gate 预期 403，实得 {r.status_code}: {r.text}")
 
             # ⑤ grant-role（delta2 §2.1 独立端点）：授 architect，新 key 仅响应体一次
             r = await c.post("/v0/agents/agent-arch/grant-role", headers=owner,

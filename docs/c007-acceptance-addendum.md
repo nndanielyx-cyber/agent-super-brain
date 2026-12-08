@@ -59,6 +59,11 @@
 | A43 | artifact 只读语义（delta2.1） | executor 对自己已上传 artifact 尝试改/删 → 405 或 403；owner 显式删除 → 200 + `system.event artifact.deleted` |
 | A44 | artifact 不可覆盖（delta2.1） | 同 id 不同 sha256 上传 → 409 或拒绝，旧 artifact 不变；同 sha256 去重键 `(task_id, produced_by, sha256)`，跨 task 不去重 |
 | A45 | gate 全局只读（delta2.1 方案 A） | 未授予角色 `GET /v0/gate` → 200；`POST /v0/gate/report` → 403；未授予角色对 gate 的非 GET → 403 |
+| A46 | debate 轮次串联（c010） | 三 move 可发；thesis 无 parent；antithesis/synthesis 缺合法 parent（同任务、辩论类）→ 422 |
+| A47 | debate 不同 AI 交锋（c010） | antithesis 发送方与被引用方同 agent → 422 |
+| A48 | debate 角色约束（c010） | executor 发 synthesis / owner 发 thesis·antithesis → 403 |
+| A49 | debate 不改状态机（c010） | 各 move 前后 task.state 一致；辩论消息与 verdict 在 timeline 共存可见 |
+| A50 | debate 幂等（c010） | 同 sender+client_msg_id 重放 → duplicate=true、message_id 相同、消息数不增 |
 | B19 | bh review | `bh review <id>` 输出含 result + evidence 等级（verified/unverified） |
 | B20 | bh 回执 | `bh verdict --pass` / `bh decision --approve` 均回显 message_id |
 
