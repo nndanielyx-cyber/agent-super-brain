@@ -1,0 +1,13 @@
+2026-12-10 00:07:56.253 CST [42559] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-10 00:07:56.253 CST [42559] LOG:  listening on IPv4 address "127.0.0.1", port 5442
+2026-12-10 00:07:56.254 CST [42559] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5442"
+2026-12-10 00:07:56.256 CST [42562] LOG:  database system was shut down at 2026-12-10 00:07:56 CST
+2026-12-10 00:07:56.259 CST [42559] LOG:  database system is ready to accept connections
+2026-12-10 00:07:57.635 CST [42560] LOG:  checkpoint starting: force wait
+2026-12-10 00:09:40.060 CST [42560] LOG:  checkpoint complete: wrote 1016 buffers (6.2%); 0 WAL file(s) added, 0 removed, 1 recycled; write=102.413 s, sync=0.011 s, total=102.425 s; sync files=376, longest=0.001 s, average=0.001 s; distance=11085 kB, estimate=11085 kB; lsn=0/305B6D0, redo lsn=0/2000028
+2026-12-10 00:09:43.481 CST [43016] ERROR:  cannot truncate a table referenced in a foreign key constraint
+2026-12-10 00:09:43.481 CST [43016] DETAIL:  Table "transactional_outbox" references "event_record".
+2026-12-10 00:09:43.481 CST [43016] HINT:  Truncate table "transactional_outbox" at the same time, or use TRUNCATE ... CASCADE.
+2026-12-10 00:09:43.481 CST [43016] STATEMENT:  TRUNCATE m2.event_record
+2026-12-10 00:09:44.676 CST [42559] LOG:  received immediate shutdown request
+2026-12-10 00:09:44.680 CST [42559] LOG:  database system is shut down

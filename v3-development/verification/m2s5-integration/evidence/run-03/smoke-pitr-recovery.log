@@ -1,0 +1,35 @@
+2026-12-10 00:09:45.156 CST [43071] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-10 00:09:45.157 CST [43071] LOG:  listening on IPv4 address "127.0.0.1", port 5441
+2026-12-10 00:09:45.157 CST [43071] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5441"
+2026-12-10 00:09:45.160 CST [43074] LOG:  database system was interrupted; last known up at 2026-12-10 00:09:40 CST
+cp: /tmp/asb-pg-s5-smoke-archive/00000002.history: No such file or directory
+2026-12-10 00:09:45.197 CST [43074] LOG:  starting backup recovery with redo LSN 0/2000028, checkpoint LSN 0/305B6D0, on timeline ID 1
+2026-12-10 00:09:45.216 CST [43074] LOG:  restored log file "000000010000000000000003" from archive
+2026-12-10 00:09:45.234 CST [43074] LOG:  restored log file "000000010000000000000002" from archive
+2026-12-10 00:09:45.234 CST [43074] LOG:  starting point-in-time recovery to 2026-12-10 00:09:42+08
+2026-12-10 00:09:45.235 CST [43074] LOG:  redo starts at 0/2000028
+2026-12-10 00:09:45.254 CST [43074] LOG:  restored log file "000000010000000000000003" from archive
+2026-12-10 00:09:45.256 CST [43074] LOG:  completed backup recovery with redo LSN 0/2000028 and end LSN 0/305B770
+2026-12-10 00:09:45.256 CST [43074] LOG:  consistent recovery state reached at 0/305B770
+2026-12-10 00:09:45.256 CST [43071] LOG:  database system is ready to accept read-only connections
+2026-12-10 00:09:45.273 CST [43074] LOG:  restored log file "000000010000000000000004" from archive
+2026-12-10 00:09:45.273 CST [43074] LOG:  recovery stopping before abort of transaction 767, time 2026-12-10 00:09:43.481458+08
+2026-12-10 00:09:45.273 CST [43074] LOG:  redo done at 0/4000058 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.03 s
+2026-12-10 00:09:45.273 CST [43074] LOG:  last completed transaction was at log time 2026-12-10 00:09:36.418459+08
+cp: /tmp/asb-pg-s5-smoke-archive/00000002.history: No such file or directory
+2026-12-10 00:09:45.278 CST [43074] LOG:  selected new timeline ID: 2
+cp: /tmp/asb-pg-s5-smoke-archive/00000001.history: No such file or directory
+2026-12-10 00:09:45.293 CST [43074] LOG:  archive recovery complete
+2026-12-10 00:09:45.294 CST [43072] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-12-10 00:09:45.302 CST [43072] LOG:  checkpoint complete: wrote 54 buffers (0.3%); 0 WAL file(s) added, 0 removed, 2 recycled; write=0.007 s, sync=0.001 s, total=0.009 s; sync files=16, longest=0.001 s, average=0.001 s; distance=32768 kB, estimate=32768 kB; lsn=0/4000058, redo lsn=0/4000058
+2026-12-10 00:09:45.305 CST [43071] LOG:  database system is ready to accept connections
+2026-12-10 00:09:45.366 CST [43092] FATAL:  role "doudou" does not exist
+2026-12-10 00:09:45.473 CST [43124] ERROR:  permission denied for table event_record
+2026-12-10 00:09:45.473 CST [43124] STATEMENT:  SELECT count(*) FROM m2.event_record
+2026-12-10 00:09:45.490 CST [43071] LOG:  received fast shutdown request
+2026-12-10 00:09:45.490 CST [43071] LOG:  aborting any active transactions
+2026-12-10 00:09:45.491 CST [43071] LOG:  background worker "logical replication launcher" (PID 43085) exited with exit code 1
+2026-12-10 00:09:45.491 CST [43072] LOG:  shutting down
+2026-12-10 00:09:45.521 CST [43072] LOG:  checkpoint starting: shutdown immediate
+2026-12-10 00:09:45.522 CST [43072] LOG:  checkpoint complete: wrote 8 buffers (0.0%); 0 WAL file(s) added, 0 removed, 1 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=5, longest=0.001 s, average=0.001 s; distance=16383 kB, estimate=31129 kB; lsn=0/5000028, redo lsn=0/5000028
+2026-12-10 00:09:45.533 CST [43071] LOG:  database system is shut down

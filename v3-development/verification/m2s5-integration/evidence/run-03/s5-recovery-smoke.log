@@ -1,0 +1,74 @@
+=== S5 RECOVERY SMOKE META (DS-RV-S5-001 R3) ===
+RUN_AT=2026-12-10 00:07:55 +0800
+PG=pg_ctl (PostgreSQL) 17.12 (Homebrew) MIGRATE=v4.20.1
+SRC=5442 RESTORE=5441 EVID=/Users/doudou/WorkBuddy/agent-super-brain/v3-development/verification/m2s5-integration/evidence/run-03
+NOTE: S4 full drill @ commit 4d811df (rerun-03); this smoke verifies S5 integration surface recovery still works.
+
+=== STEP 0: teardown smoke-owned artifacts only (5442/5441) ===
+teardown done
+
+=== STEP 1: initdb 5442 with WAL archiving + migrate foundation ===
+The files belonging to this database system will be owned by user "doudou".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C.UTF-8".
+The default database encoding has accordingly been set to "UTF8".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory /tmp/asb-pg-s5-smoke-src ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... Asia/Shanghai
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+waiting for server to start.... done
+server started
+initdb+start rc=0
+  PASS: archive_mode=on
+  PASS: migration foundation 8/8 OK
+  PASS: migrate up rc=0
+
+=== STEP 2: baseline writes (3 events via controlled function) ===
+baseline_events=2
+  PASS: baseline events = 2
+  PASS: WAL segments archived (>=1)
+
+=== STEP 3: online basebackup as PITR anchor ===
+  PASS: basebackup rc=0
+  PASS: backup_label present
+
+=== STEP 4: safe point + destructive TRUNCATE (PITR must undo) ===
+SAFE_POINT=2026-12-10 00:09:42+08
+events_after_truncate=2
+  FAIL: destructive TRUNCATE emptied events (actual=[2] expected=[0])
+waiting for server to shut down.... done
+server stopped
+source stopped (simulated disaster)
+
+=== STEP 5: prepare PITR restore instance 5441 ===
+waiting for server to start.... done
+server started
+restore start rc=0
+  PASS: PITR promoted within 60s
+
+=== STEP 6: consistency + permission checks on restored instance ===
+  PASS: restored node promoted to read-write (boolean=f)
+restored_events=2 (baseline=2)
+  PASS: destructive TRUNCATE undone by PITR (events=2)
+  PASS: 3 controlled functions survive restore
+  PASS: app role denied direct table read after restore
+
+=== STEP 7: reference S4 full drill evidence ===
+  PASS: S4 full drill evidence present + PASS (commit 4d811df)
+waiting for server to shut down.... done
+server stopped
+
+S5_RECOVERY_SMOKE_RESULT=FAIL
+S5_RECOVERY_SMOKE_CHECKS_FAILED=1
+S5_RECOVERY_SMOKE_COMPLETE
