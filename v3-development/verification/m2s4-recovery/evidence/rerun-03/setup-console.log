@@ -1,0 +1,15 @@
+=== S4 SETUP META ===
+RUN_AT=2026-12-09 22:57:58 +0800
+PG=pg_ctl (PostgreSQL) 17.12 (Homebrew)
+=== STEP 0a: teardown prior S4 artifacts (5438 only) ===
+teardown done
+=== STEP 0b: initdb + archive config ===
+initdb+start rc=0
+archive_mode=on
+wal_level=replica
+archive_timeout=1min
+=== STEP 1: create m2s4 + migrate up 1-4 ===
+migration files OK=8
+migrate up rc=0
+controlled_functions=3
+SETUP_RESULT=PASS

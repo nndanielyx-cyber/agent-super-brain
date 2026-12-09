@@ -1,0 +1,19 @@
+2026-12-09 22:57:43.884 CST [14384] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-09 22:57:43.885 CST [14384] LOG:  listening on IPv4 address "127.0.0.1", port 5439
+2026-12-09 22:57:43.885 CST [14384] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5439"
+2026-12-09 22:57:43.888 CST [14387] LOG:  database system was interrupted; last known up at 2026-12-09 22:57:41 CST
+2026-12-09 22:57:43.921 CST [14387] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-12-09 22:57:43.922 CST [14387] LOG:  redo starts at 0/40000A0
+2026-12-09 22:57:43.922 CST [14387] LOG:  invalid record length at 0/40021F0: expected at least 24, got 0
+2026-12-09 22:57:43.922 CST [14387] LOG:  redo done at 0/40021C8 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+2026-12-09 22:57:43.923 CST [14385] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-12-09 22:57:43.924 CST [14385] LOG:  checkpoint complete: wrote 6 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=5, longest=0.001 s, average=0.001 s; distance=8 kB, estimate=8 kB; lsn=0/40021F0, redo lsn=0/40021F0
+2026-12-09 22:57:43.926 CST [14384] LOG:  database system is ready to accept connections
+2026-12-09 22:57:43.993 CST [14396] FATAL:  role "doudou" does not exist
+2026-12-09 22:57:44.035 CST [14384] LOG:  received fast shutdown request
+2026-12-09 22:57:44.035 CST [14384] LOG:  aborting any active transactions
+2026-12-09 22:57:44.035 CST [14384] LOG:  background worker "logical replication launcher" (PID 14391) exited with exit code 1
+2026-12-09 22:57:44.035 CST [14385] LOG:  shutting down
+2026-12-09 22:57:44.063 CST [14385] LOG:  checkpoint starting: shutdown immediate
+2026-12-09 22:57:44.064 CST [14385] LOG:  checkpoint complete: wrote 6 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.001 s, sync=0.001 s, total=0.001 s; sync files=3, longest=0.001 s, average=0.001 s; distance=16375 kB, estimate=16375 kB; lsn=0/5000028, redo lsn=0/5000028
+2026-12-09 22:57:44.074 CST [14384] LOG:  database system is shut down

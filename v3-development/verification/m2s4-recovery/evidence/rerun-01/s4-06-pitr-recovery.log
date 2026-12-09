@@ -1,0 +1,150 @@
+2026-12-09 22:53:54.585 CST [12945] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-09 22:53:54.585 CST [12945] LOG:  listening on IPv4 address "127.0.0.1", port 5439
+2026-12-09 22:53:54.585 CST [12945] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5439"
+2026-12-09 22:53:54.588 CST [12948] LOG:  database system was interrupted; last known up at 2026-12-09 22:53:51 CST
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:53:54.623 CST [12948] LOG:  starting backup recovery with redo LSN 0/2000028, checkpoint LSN 0/3059A98, on timeline ID 1
+2026-12-09 22:53:54.640 CST [12948] LOG:  restored log file "000000010000000000000003" from archive
+2026-12-09 22:53:54.658 CST [12948] LOG:  restored log file "000000010000000000000002" from archive
+2026-12-09 22:53:54.658 CST [12948] LOG:  entering standby mode
+2026-12-09 22:53:54.659 CST [12948] LOG:  redo starts at 0/2000028
+2026-12-09 22:53:54.677 CST [12948] LOG:  restored log file "000000010000000000000003" from archive
+2026-12-09 22:53:54.679 CST [12948] LOG:  completed backup recovery with redo LSN 0/2000028 and end LSN 0/3059B38
+2026-12-09 22:53:54.679 CST [12948] LOG:  consistent recovery state reached at 0/3059B38
+2026-12-09 22:53:54.680 CST [12945] LOG:  database system is ready to accept read-only connections
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:53:54.693 CST [12954] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:53:54.709 CST [12957] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:53:54.714 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:53:54.809 CST [12963] FATAL:  role "doudou" does not exist
+2026-12-09 22:53:55.842 CST [12969] FATAL:  role "doudou" does not exist
+2026-12-09 22:53:56.889 CST [12972] FATAL:  role "doudou" does not exist
+2026-12-09 22:53:57.935 CST [12975] FATAL:  role "doudou" does not exist
+2026-12-09 22:53:58.980 CST [12978] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:53:59.729 CST [12998] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:53:59.737 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:00.020 CST [13001] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:01.062 CST [13006] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:02.108 CST [13009] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:03.145 CST [13012] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:04.187 CST [13015] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:04.729 CST [13018] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:04.734 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:05.223 CST [13023] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:06.257 CST [13029] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:07.298 CST [13032] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:08.337 CST [13035] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:09.373 CST [13039] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:09.727 CST [13057] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:09.734 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:10.410 CST [13063] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:11.448 CST [13066] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:12.490 CST [13069] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:13.539 CST [13072] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:14.577 CST [13076] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:14.728 CST [13079] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:14.735 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:15.619 CST [13085] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:16.661 CST [13089] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:17.696 CST [13092] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:18.739 CST [13095] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:19.728 CST [13113] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:19.735 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:19.770 CST [13117] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:20.809 CST [13122] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:21.847 CST [13126] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:22.884 CST [13129] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:23.922 CST [13132] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:24.730 CST [13135] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:24.737 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:24.960 CST [13138] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:25.991 CST [13143] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:27.030 CST [13147] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:28.068 CST [13150] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:29.106 CST [13153] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:29.732 CST [13171] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:29.739 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:30.147 CST [13174] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:31.188 CST [13179] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:32.228 CST [13183] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:33.269 CST [13190] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:34.311 CST [13194] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:34.730 CST [13197] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:34.736 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:35.342 CST [13203] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:36.379 CST [13207] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:37.418 CST [13212] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:38.456 CST [13217] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:39.496 CST [13235] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:39.731 CST [13238] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:39.736 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:40.535 CST [13244] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:41.573 CST [13247] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:42.611 CST [13251] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:43.641 CST [13255] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:44.676 CST [13258] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:44.724 CST [13261] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:44.730 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:45.713 CST [13268] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:46.754 CST [13271] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:47.791 CST [13274] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:48.824 CST [13278] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:49.737 CST [13295] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:49.743 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:49.863 CST [13298] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:50.903 CST [13304] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:51.941 CST [13308] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:52.980 CST [13311] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:54.020 CST [13314] FATAL:  role "doudou" does not exist
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:54.737 CST [13320] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:54.742 CST [12948] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:55.059 CST [13323] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:56.096 CST [13329] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:57.122 CST [13337] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:57.223 CST [13363] ERROR:  permission denied for table event_record
+2026-12-09 22:54:57.223 CST [13363] STATEMENT:  SELECT count(*) FROM m2.event_record
+2026-12-09 22:54:57.386 CST [13400] ERROR:  cannot execute UPDATE in a read-only transaction
+2026-12-09 22:54:57.386 CST [13400] STATEMENT:  UPDATE m2.task_projection SET current_status='CORRUPT', applied_seq=0 WHERE task_id='11111111-1111-1111-1111-111111111101';
+2026-12-09 22:54:57.421 CST [13407] ERROR:  cannot execute INSERT in a read-only transaction
+2026-12-09 22:54:57.421 CST [13407] STATEMENT:  INSERT INTO m2.task_projection(task_id,current_status,applied_seq,updated_at) SELECT task_id,new_status,task_seq,now() FROM (SELECT task_id,new_status,task_seq,row_number() OVER (PARTITION BY task_id ORDER BY task_seq DESC) rn FROM m2.event_record WHERE task_id='11111111-1111-1111-1111-111111111101') e WHERE rn=1 ON CONFLICT(task_id) DO UPDATE SET current_status=EXCLUDED.current_status, applied_seq=EXCLUDED.applied_seq, updated_at=EXCLUDED.updated_at;

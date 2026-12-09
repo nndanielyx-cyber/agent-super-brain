@@ -1,0 +1,66 @@
+=== S4 RUN META ===
+RUN_AT=2026-12-09 22:55:55 +0800
+TARGET_RPO_MIN=5 TARGET_RTO_MIN=30
+SRC_INSTANCE=127.0.0.1:5438 RESTORE_INSTANCE=127.0.0.1:5439
+
+=== STEP 2: baseline writes via controlled functions (T0) ===
+create1 out={"status": "CREATED", "task_id": "11111111-1111-1111-1111-111111111101", "event_id": "6a6a1a31-068c-4585-b7cb-cc74294e6bc7", "replayed": false, "operation_id": "5bad5d37-b71d-48e4-8e65-6f5f972a248d"}
+write1 out={"status": "SUBMITTED", "event_id": "43dc48fa-c60d-4c86-974b-54e9c3e755f8", "replayed": false, "task_seq": 2, "operation_id": "a4c9eaf0-3130-4106-b032-857b692de38a"}
+create2 out={"status": "CREATED", "task_id": "22222222-2222-2222-2222-222222222202", "event_id": "2ae62afe-42d0-47f9-907c-ba947123a37b", "replayed": false, "operation_id": "931d1e07-3727-4fa4-8748-c996087f0de3"}
+BASELINE_EVENTS=3 T0_EPOCH=1796828155
+  PASS: baseline events >= 3
+
+=== STEP 3: online basebackup as PITR anchor ===
+basebackup rc=0
+  PASS: backup_label present
+
+=== STEP 4: post-backup writes + simulated mistake, then crash ===
+create3 out={"status": "CREATED", "task_id": "33333333-3333-3333-3333-333333333303", "event_id": "3e66f210-6ac3-4efc-b349-75bf370eaf82", "replayed": false, "operation_id": "81a8db8c-f10e-4248-a9c3-7d54ccfc5e86"}
+T_SAFE_TIMESTAMP=2026-12-09 22:57:38+08 T_SAFE_EPOCH=1796828258
+AFTER_EVENTS=4 T_CRASH_EPOCH=1796828260 (destructive DELETE executed)
+waiting for server to shut down.... done
+server stopped
+source instance stopped rc=0
+
+=== STEP 5: prepare PITR restore instance on 5439 ===
+RECOVERY_TARGET=2026-12-09 22:57:38+08 (safe point, after basebackup consistency, before DELETE)
+waiting for server to start.... done
+server started
+restore start rc=0
+RESTORE_READY promoted=true rc_pg_isready=0 T_READY_EPOCH=1796828261
+  PASS: PITR promoted within 60s
+
+=== STEP 6: consistency + permission checks on restored instance ===
+pg_is_in_recovery=f (must be false for a usable restore)
+  FAIL: restored node promoted to read-write (actual=[f] expected=[false])
+restored_events=3 baseline_events=3 t1_events=2
+  PASS: baseline DELETE undone by PITR (T1 events back)
+app_direct_table_select_denied=1
+  PASS: app role denied direct table read after restore
+  PASS: 3 controlled functions survive restore
+
+=== STEP 7: RPO / RTO wall-clock measurement ===
+RPO_SEC=105 RPO_MIN=1.75 (target <=5)
+RTO_SEC=1 RTO_MIN=0.02 (target <=30)
+  PASS: RPO <= 5 min
+  PASS: RTO <= 30 min
+
+=== STEP 8: projection rebuild on restored instance ===
+projection before=2 corrupted=0 rebuilt=2 max_event_seq_t1=2
+  PASS: projection rebuilt to event tail
+  PASS: projection differs from corrupted state
+
+=== STEP 9: crash recovery on restored instance (kill -9 + restart) ===
+postmaster pid=14237 (from postmaster.pid)
+waiting for server to start.... done
+server started
+crash restart rc=0
+  PASS: instance up after crash
+post_crash_events=3
+  PASS: committed data survived crash
+
+=== STEP 10: final summary ===
+FAILS=1 RESULT=FAIL
+S4_DRYRUN_RESULT=FAIL
+waiting for server to shut down.... done
+server stopped

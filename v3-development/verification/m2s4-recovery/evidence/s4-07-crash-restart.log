@@ -1,0 +1,17 @@
+2026-12-09 22:50:39.288 CST [12066] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-09 22:50:39.288 CST [12066] LOG:  listening on IPv4 address "127.0.0.1", port 5439
+2026-12-09 22:50:39.289 CST [12066] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5439"
+2026-12-09 22:50:39.292 CST [12069] LOG:  database system was interrupted while in recovery at log time 2026-12-09 22:47:50 CST
+2026-12-09 22:50:39.292 CST [12069] HINT:  If this has occurred more than once some data might be corrupted and you might need to choose an earlier recovery target.
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:50:39.336 CST [12069] LOG:  restarting backup recovery with redo LSN 0/3000028
+2026-12-09 22:50:39.366 CST [12069] LOG:  restored log file "000000010000000000000004" from archive
+2026-12-09 22:50:39.403 CST [12069] LOG:  restored log file "000000010000000000000003" from archive
+2026-12-09 22:50:39.403 CST [12069] LOG:  entering standby mode
+2026-12-09 22:50:39.403 CST [12069] LOG:  redo starts at 0/3000028
+2026-12-09 22:50:39.404 CST [12069] LOG:  recovery stopping before commit of transaction 758, time 2026-12-09 22:48:11.928247+08
+2026-12-09 22:50:39.404 CST [12069] FATAL:  requested recovery stop point is before consistent recovery point
+2026-12-09 22:50:39.404 CST [12066] LOG:  startup process (PID 12069) exited with exit code 1
+2026-12-09 22:50:39.404 CST [12066] LOG:  terminating any other active server processes
+2026-12-09 22:50:39.405 CST [12066] LOG:  shutting down due to startup process failure
+2026-12-09 22:50:39.405 CST [12066] LOG:  database system is shut down

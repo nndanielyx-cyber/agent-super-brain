@@ -1,0 +1,27 @@
+2026-12-09 22:54:59.579 CST [13479] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-09 22:54:59.579 CST [13479] LOG:  listening on IPv4 address "127.0.0.1", port 5439
+2026-12-09 22:54:59.580 CST [13479] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5439"
+2026-12-09 22:54:59.585 CST [13482] LOG:  database system was interrupted while in recovery at log time 2026-12-09 22:52:08 CST
+2026-12-09 22:54:59.585 CST [13482] HINT:  If this has occurred more than once some data might be corrupted and you might need to choose an earlier recovery target.
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:59.659 CST [13482] LOG:  restored log file "000000010000000000000003" from archive
+2026-12-09 22:54:59.680 CST [13482] LOG:  restored log file "000000010000000000000002" from archive
+2026-12-09 22:54:59.680 CST [13482] LOG:  entering standby mode
+2026-12-09 22:54:59.681 CST [13482] LOG:  redo starts at 0/2000028
+2026-12-09 22:54:59.700 CST [13482] LOG:  restored log file "000000010000000000000003" from archive
+2026-12-09 22:54:59.702 CST [13482] LOG:  consistent recovery state reached at 0/3059B38
+2026-12-09 22:54:59.702 CST [13479] LOG:  database system is ready to accept read-only connections
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:59.715 CST [13488] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+cp: /tmp/asb-pg-s4-archive/000000010000000000000004: No such file or directory
+2026-12-09 22:54:59.732 CST [13491] FATAL:  could not connect to the primary server: connection to server at "127.0.0.1", port 5438 failed: Connection refused
+		Is the server running on that host and accepting TCP/IP connections?
+cp: /tmp/asb-pg-s4-archive/00000002.history: No such file or directory
+2026-12-09 22:54:59.735 CST [13482] LOG:  waiting for WAL to become available at 0/4000018
+2026-12-09 22:54:59.785 CST [13497] FATAL:  role "doudou" does not exist
+2026-12-09 22:54:59.837 CST [13479] LOG:  received fast shutdown request
+2026-12-09 22:54:59.837 CST [13479] LOG:  aborting any active transactions
+2026-12-09 22:54:59.837 CST [13480] LOG:  shutting down
+2026-12-09 22:54:59.838 CST [13479] LOG:  database system is shut down

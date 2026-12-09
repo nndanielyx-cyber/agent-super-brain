@@ -1,0 +1,11 @@
+2026-12-09 22:46:31.897 CST [10946] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-09 22:46:31.897 CST [10946] LOG:  listening on IPv4 address "127.0.0.1", port 5438
+2026-12-09 22:46:31.898 CST [10946] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5438"
+2026-12-09 22:46:31.901 CST [10949] LOG:  database system was shut down at 2026-12-09 22:46:31 CST
+2026-12-09 22:46:31.903 CST [10946] LOG:  database system is ready to accept connections
+2026-12-09 22:47:08.687 CST [11091] ERROR:  column "columns.ordinal_position" must appear in the GROUP BY clause or be used in an aggregate function at character 151
+2026-12-09 22:47:08.687 CST [11091] STATEMENT:  SELECT string_agg(column_name||':'||data_type,', ') FROM information_schema.columns WHERE table_schema='m2' AND table_name='task_projection' ORDER BY ordinal_position
+2026-12-09 22:47:50.880 CST [10947] LOG:  checkpoint starting: force wait
+2026-12-09 22:49:33.217 CST [10947] LOG:  checkpoint complete: wrote 1016 buffers (6.2%); 0 WAL file(s) added, 0 removed, 2 recycled; write=102.328 s, sync=0.008 s, total=102.337 s; sync files=376, longest=0.001 s, average=0.001 s; distance=27469 kB, estimate=27469 kB; lsn=0/40037B0, redo lsn=0/3000028
+2026-12-09 22:49:33.824 CST [10946] LOG:  received immediate shutdown request
+2026-12-09 22:49:33.825 CST [10946] LOG:  database system is shut down

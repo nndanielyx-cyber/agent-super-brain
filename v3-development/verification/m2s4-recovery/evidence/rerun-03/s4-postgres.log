@@ -1,0 +1,9 @@
+2026-12-09 22:57:58.682 CST [14556] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-09 22:57:58.682 CST [14556] LOG:  listening on IPv4 address "127.0.0.1", port 5438
+2026-12-09 22:57:58.682 CST [14556] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5438"
+2026-12-09 22:57:58.685 CST [14559] LOG:  database system was shut down at 2026-12-09 22:57:58 CST
+2026-12-09 22:57:58.687 CST [14556] LOG:  database system is ready to accept connections
+2026-12-09 22:58:02.320 CST [14557] LOG:  checkpoint starting: force wait
+2026-12-09 22:59:44.861 CST [14557] LOG:  checkpoint complete: wrote 1016 buffers (6.2%); 0 WAL file(s) added, 0 removed, 1 recycled; write=102.534 s, sync=0.006 s, total=102.541 s; sync files=376, longest=0.001 s, average=0.001 s; distance=11085 kB, estimate=11085 kB; lsn=0/3059A98, redo lsn=0/2000028
+2026-12-09 22:59:47.324 CST [14556] LOG:  received immediate shutdown request
+2026-12-09 22:59:47.326 CST [14556] LOG:  database system is shut down

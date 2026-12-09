@@ -1,0 +1,16 @@
+2026-12-09 22:57:41.327 CST [14237] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-09 22:57:41.328 CST [14237] LOG:  listening on IPv4 address "127.0.0.1", port 5439
+2026-12-09 22:57:41.328 CST [14237] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5439"
+2026-12-09 22:57:41.331 CST [14240] LOG:  database system was interrupted; last known up at 2026-12-09 22:57:38 CST
+2026-12-09 22:57:41.361 CST [14240] LOG:  starting backup recovery with redo LSN 0/2000028, checkpoint LSN 0/3059A98, on timeline ID 1
+2026-12-09 22:57:41.362 CST [14240] LOG:  redo starts at 0/2000028
+2026-12-09 22:57:41.363 CST [14240] LOG:  completed backup recovery with redo LSN 0/2000028 and end LSN 0/3059B38
+2026-12-09 22:57:41.363 CST [14240] LOG:  consistent recovery state reached at 0/3059B38
+2026-12-09 22:57:41.363 CST [14240] LOG:  redo done at 0/3059B38 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s
+2026-12-09 22:57:41.369 CST [14238] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-12-09 22:57:41.375 CST [14238] LOG:  checkpoint complete: wrote 53 buffers (0.3%); 0 WAL file(s) added, 0 removed, 2 recycled; write=0.005 s, sync=0.001 s, total=0.006 s; sync files=16, longest=0.001 s, average=0.001 s; distance=32768 kB, estimate=32768 kB; lsn=0/4000028, redo lsn=0/4000028
+2026-12-09 22:57:41.377 CST [14237] LOG:  database system is ready to accept connections
+2026-12-09 22:57:41.437 CST [14249] FATAL:  role "doudou" does not exist
+2026-12-09 22:57:41.455 CST [14254] FATAL:  role "doudou" does not exist
+2026-12-09 22:57:41.555 CST [14288] ERROR:  permission denied for table event_record
+2026-12-09 22:57:41.555 CST [14288] STATEMENT:  SELECT count(*) FROM m2.event_record
