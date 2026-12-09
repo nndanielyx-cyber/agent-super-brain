@@ -1,0 +1,14 @@
+=== S5 SETUP META ===
+RUN_AT=2026-12-10 00:02:44 +0800
+PG=pg_ctl (PostgreSQL) 17.12 (Homebrew)
+EVID=/Users/doudou/WorkBuddy/agent-super-brain/v3-development/verification/m2s5-integration/evidence/run-02
+=== STEP 0a: teardown prior S5 artifacts (5440 only) ===
+teardown done
+=== STEP 0b: initdb ===
+initdb+start rc=0
+wal_level=replica
+=== STEP 1: create m2s5 + migrate up 1-4 ===
+migration files OK=8
+migrate up rc=0
+controlled_functions=3
+SETUP_RESULT=PASS

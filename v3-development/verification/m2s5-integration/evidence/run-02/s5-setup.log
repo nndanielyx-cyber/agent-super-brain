@@ -1,0 +1,41 @@
+=== S5 SETUP META ===
+RUN_AT=2026-12-10 00:02:44 +0800
+PG=pg_ctl (PostgreSQL) 17.12 (Homebrew)
+EVID=/Users/doudou/WorkBuddy/agent-super-brain/v3-development/verification/m2s5-integration/evidence/run-02
+=== STEP 0a: teardown prior S5 artifacts (5440 only) ===
+waiting for server to shut down.... done
+server stopped
+teardown done
+=== STEP 0b: initdb ===
+The files belonging to this database system will be owned by user "doudou".
+This user must also own the server process.
+
+The database cluster will be initialized with locale "C.UTF-8".
+The default database encoding has accordingly been set to "UTF8".
+The default text search configuration will be set to "english".
+
+Data page checksums are disabled.
+
+creating directory /tmp/asb-pg-s5 ... ok
+creating subdirectories ... ok
+selecting dynamic shared memory implementation ... posix
+selecting default "max_connections" ... 100
+selecting default "shared_buffers" ... 128MB
+selecting default time zone ... Asia/Shanghai
+creating configuration files ... ok
+running bootstrap script ... ok
+performing post-bootstrap initialization ... ok
+syncing data to disk ... ok
+waiting for server to start.... done
+server started
+initdb+start rc=0
+wal_level=replica
+=== STEP 1: create m2s5 + migrate up 1-4 ===
+migration files OK=8
+1/u create_schema (5.454959ms)
+2/u create_tables (12.312208ms)
+3/u create_functions (14.444917ms)
+4/u permissions (17.85125ms)
+migrate up rc=0
+controlled_functions=3
+SETUP_RESULT=PASS

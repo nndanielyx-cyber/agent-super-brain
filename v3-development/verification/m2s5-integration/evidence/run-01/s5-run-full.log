@@ -1,0 +1,100 @@
+=== S5 INTEGRATION RUN META ===
+RUN_AT=2026-12-10 00:01:45 +0800
+MIGRATE_VERSION=v4.20.1
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+DATABASE_URL=postgresql://m2_app2@127.0.0.1:5440/m2s5?sslmode=disable
+EVIDENCE_DIR=/Users/doudou/WorkBuddy/agent-super-brain/v3-development/verification/m2s5-integration/evidence/run-01
+GATE_POLICY: item8=PARTIAL(keep) item11=PARTIAL(keep) GATE-002 unchanged
+
+=== G1/G5/G10: unified transactional write + idem + fingerprint + recovery ===
+create1 out={"status": "CREATED", "task_id": "aaaa1111-2222-3333-4444-555555555501", "event_id": "136c6b47-4fe3-4cb4-8560-77a0c818cf2b", "replayed": false, "operation_id": "d9b269c8-c0c6-411f-92de-18f71e2efd6b"}
+  PASS: G1 create_task replayed=false
+  PASS: G1 create wrote task+event+idem+outbox atomically (1/1/1/1)
+  PASS: G1 first event task_seq=1
+write1 out={"status": "SUBMITTED", "event_id": "170f9c3d-a29a-4ecb-b0fe-7e46fe85df20", "replayed": false, "task_seq": 2, "operation_id": "6b9e21fc-76e2-468d-9838-f15995cd9770"}
+  PASS: G1 write_task_event replayed=false
+  PASS: G1 task1 projection advanced to seq2
+  PASS: G1 write appended event+idem+outbox atomically (2/1/2)
+replay out={"replayed": true, "response": {"status": "SUBMITTED", "task_id": "aaaa1111-2222-3333-4444-555555555501", "event_id": "170f9c3d-a29a-4ecb-b0fe-7e46fe85df20", "task_seq": 2}, "operation_id": "6b9e21fc-76e2-468d-9838-f15995cd9770"}
+  PASS: G10 replay returns replayed=true
+  PASS: G10 replay does NOT append second event
+  PASS: G10 replay restores response_snapshot (task_seq=2)
+app direct recover out=ERROR:  permission denied for table idempotency_record
+  PASS: G10 app cannot read idempotency table directly
+fp conflict out={"error": "IDEMPOTENCY_KEY_REUSED", "replayed": false}
+  PASS: G5 same key different fingerprint -> IDEMPOTENCY_KEY_REUSED
+  PASS: G5 fingerprint conflict wrote zero events
+create conflict out={"error": "IDEMPOTENCY_KEY_REUSED", "replayed": false}
+  PASS: G5 same create key different fp rejected (scope separation)
+  PASS: G5 second task NOT created
+
+=== G2: task-level concurrency control - stale seq + bidirectional race ===
+stale seq out={"_raw": "ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=2\nCONTEXT:  PL/pgSQL function write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE"}
+  PASS: G2 stale expected_seq -> TASK_SEQUENCE_CONFLICT
+  PASS: G2 stale conflict did not append event
+  PASS: G2 4 race targets each with 2 events
+  PASS: G2 one idem record per racing key (4 keys)
+
+=== G3: UNIQUE(task_id,task_seq) rejects duplicate sequence ===
+  PASS: G3 duplicate (task_id,task_seq) rejected (rc!=0)
+  PASS: G3 duplicate insert wrote zero events
+
+=== G4: idem scope-partitioned unique - concurrent same key single commit ===
+  PASS: G4 two scope-partitioned unique indexes exist
+  PASS: G4 zero duplicate idem rows across all scopes
+
+=== G6: event append-only - app cannot UPDATE/DELETE committed EventRecord ===
+  FAIL: G6 app UPDATE event_record rejected
+  FAIL: G6 app DELETE event_record rejected
+  PASS: G6 events unchanged after tamper attempts
+
+=== G7: projection consistency - rebuild from event history ===
+projection before=SUBMITTED/2 rebuilt=SUBMITTED/2
+  PASS: G7 projection rebuilt from event tail equals before
+  PASS: G7 events immutable during rebuild
+
+=== G8: Outbox atomicity + idempotent delivery [PARTIAL kept, not promoted] ===
+  PASS: G8 outbox rows equal committed events for T1 (2)
+  PASS: G8 deliver once -> DELIVERED
+  PASS: G8 repeat deliver -> no-op (UPDATE 0)
+G8 GATE-002 status=PARTIAL (kept, not promoted to PASS per frozen plan)
+
+=== G9: crash recovery - transaction rollback + committed recovery ===
+  PASS: G9 failed write rc!=0 (rollback on error)
+  PASS: G9 no idem residue after failed write
+  PASS: G9 no outbox residue after failed write
+  PASS: G9 committed write recoverable by idem key (G10 replay already proved)
+
+=== G10: backup & PITR - reference S4 evidence (not re-run) ===
+  PASS: G10 S4 PITR evidence exists and PASS (referenced)
+
+=== G11: production fencing [PARTIAL kept, out of S5 scope] ===
+  PASS: G11 fencing out of S5 scope (GATE-002 PARTIAL kept)
+G11 GATE-002 status=PARTIAL (not covered by S5, per frozen plan)
+
+=== G12: REPEATABLE READ snapshot consistency ===
+  FAIL: G12 single-session snapshot read consistent (actual=[BEGIN
+2
+COMMIT] expected=[2])
+  PASS: G12 history replay decision function alive
+
+=== G13: evidence reference consistency - orphan decision ===
+  PASS: G13 uncommitted orphan -> CLEANABLE
+  PASS: G13 committed reference -> KEEP_HAS_COMMITTED_REF
+
+=== G14: permission boundary - three roles fail closed ===
+  PASS: G14 app has no direct DML on business tables
+  PASS: G14 app cannot SELECT audit_log
+  PASS: G14 evil cannot SELECT audit_log
+  PASS: G14 3 SECURITY DEFINER functions
+  PASS: G14 3 functions with fixed search_path
+  PASS: G14 no faulty function deployed
+  PASS: G14 app direct SELECT audit_log rejected (rc!=0)
+  PASS: G14 app direct SELECT idempotency rejected (rc!=0)
+
+=== FINAL: migration state ===
+  PASS: migration version=4 dirty=false
+
+S5_GATE_RESULT=FAIL
+S5_CHECKS_FAILED=3
+S5_GATE_COMPLETE

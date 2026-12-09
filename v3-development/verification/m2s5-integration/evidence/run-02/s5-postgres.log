@@ -1,0 +1,21 @@
+2026-12-10 00:02:45.539 CST [40769] LOG:  starting PostgreSQL 17.12 (Homebrew) on aarch64-apple-darwin27.2.0, compiled by Apple clang version 21.0.0 (clang-2100.4.1.1), 64-bit
+2026-12-10 00:02:45.540 CST [40769] LOG:  listening on IPv4 address "127.0.0.1", port 5440
+2026-12-10 00:02:45.540 CST [40769] LOG:  listening on Unix socket "/tmp/.s.PGSQL.5440"
+2026-12-10 00:02:45.543 CST [40772] LOG:  database system was shut down at 2026-12-10 00:02:45 CST
+2026-12-10 00:02:45.545 CST [40769] LOG:  database system is ready to accept connections
+2026-12-10 00:02:49.126 CST [40917] ERROR:  permission denied for table idempotency_record
+2026-12-10 00:02:49.126 CST [40917] STATEMENT:  SELECT response_snapshot FROM m2.idempotency_record WHERE scope='task' AND interface_name='submit_task' AND task_id='aaaa1111-2222-3333-4444-555555555501' AND actor_id='agent-s5' AND idempotency_key='ck-write-1'
+2026-12-10 00:02:49.398 CST [40966] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=2
+2026-12-10 00:02:49.398 CST [40966] CONTEXT:  PL/pgSQL function write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-10 00:02:49.398 CST [40966] STATEMENT:  SELECT m2.write_task_event('submit_task','aaaa1111-2222-3333-4444-555555555501','agent-s5','ck-write-stale','FP-STALE','X','{}'::jsonb,'X',0)
+2026-12-10 00:02:49.963 CST [41051] ERROR:  duplicate key value violates unique constraint "uq_event_task_seq"
+2026-12-10 00:02:49.963 CST [41051] DETAIL:  Key (task_id, task_seq)=(aaaa1111-2222-3333-4444-555555555501, 1) already exists.
+2026-12-10 00:02:49.963 CST [41051] STATEMENT:  INSERT INTO m2.event_record(event_id,task_id,event_type,task_seq,actor_id,new_status,payload,created_at) VALUES (gen_random_uuid(),'aaaa1111-2222-3333-4444-555555555501','DUPSEQ',1,'admin-s5','X','{}'::jsonb,now())
+2026-12-10 00:02:50.423 CST [41168] ERROR:  TASK_SEQUENCE_CONFLICT expected=0 actual=2
+2026-12-10 00:02:50.423 CST [41168] CONTEXT:  PL/pgSQL function write_task_event(text,uuid,text,text,text,text,jsonb,text,integer) line 36 at RAISE
+2026-12-10 00:02:50.423 CST [41168] STATEMENT:  SELECT m2.write_task_event('submit_task','aaaa1111-2222-3333-4444-555555555501','agent-s5','ck-fail-atomic','FP-FAIL','X','{}','X',0)
+2026-12-10 00:02:50.751 CST [41284] ERROR:  permission denied for table audit_log
+2026-12-10 00:02:50.751 CST [41284] STATEMENT:  SELECT count(*) FROM m2.audit_log
+2026-12-10 00:02:50.772 CST [41290] ERROR:  permission denied for table idempotency_record
+2026-12-10 00:02:50.772 CST [41290] STATEMENT:  SELECT count(*) FROM m2.idempotency_record
+2026-12-10 00:03:21.758 CST [41422] FATAL:  role "doudou" does not exist
