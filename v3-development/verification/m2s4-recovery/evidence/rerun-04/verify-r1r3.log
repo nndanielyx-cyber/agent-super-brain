@@ -1,0 +1,39 @@
+=== S4 SUPPLEMENT (DS-RV-S4-001 R1+R3) META ===
+RUN_AT=2026-12-09 23:47:31 +0800
+TARGET_INSTANCE=127.0.0.1:5439 (restored from rerun-03, promoted)
+
+=== PRE: restored instance is up and out of recovery ===
+  PASS: pg_is_in_recovery = f
+  PASS: event data present (rerun-03 terminal)
+
+=== R3-a: 3 controlled functions survive restore ===
+controlled_functions=3
+  PASS: 3 controlled functions present
+app2_EXECUTE_grants_on_functions=3
+  PASS: app2 has EXECUTE on 3 functions
+secdef_fixed_searchpath_functions=0
+  FAIL: SECURITY DEFINER + fixed search_path intact (actual=[0] expected=[3])
+
+=== R3-b: audit_log isolation on restored instance ===
+app2_has_SELECT_on_audit_log=f
+  PASS: app2 cannot SELECT audit_log
+evil2_has_SELECT_on_audit_log=f
+  PASS: evil2 cannot SELECT audit_log
+PUBLIC_has_SELECT_on_audit_log=
+  FAIL: PUBLIC cannot SELECT audit_log (actual=[] expected=[f])
+app2_direct_audit_log_select_denied=1
+  PASS: app2 direct audit_log SELECT denied
+app2_direct_event_record_select_denied=1
+  PASS: app2 direct event_record SELECT denied
+
+=== R1: dual-baseline RPO (archive WAL last committed txn) ===
+T0_EPOCH=1796828282 T_CRASH_EPOCH=1796828387
+baseline-A (forced archive point T0): RPO_A_SEC=105 (1.75min)
+LAST_ARCHIVED_COMMIT_TS=2026-12-09 22:59:38.711512 epoch=1796828378
+baseline-B (last archived committed txn): RPO_B_SEC=9 (0.15min)
+RPO_EXTERNAL_SEC=105 (1.75min) = max(A,B)
+  PASS: external RPO <= 5min
+
+=== FINAL ===
+FAILS=2 RESULT=FAIL
+S4_SUPPLEMENT_RESULT=FAIL
