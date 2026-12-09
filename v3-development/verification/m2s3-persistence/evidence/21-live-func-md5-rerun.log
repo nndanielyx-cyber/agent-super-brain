@@ -1,0 +1,24 @@
+=== H-S3-002 RERUN: live function prosrc md5 collection ===
+RUN_AT=2026-12-09 22:13:35 +0800
+PSQL_VERSION=psql (PostgreSQL) 17.12 (Homebrew)
+INSTANCE=127.0.0.1:5437 (S3 dedicated; 5433/5435 NOT touched)
+DATABASE=m2s3 ROLE=m2_admin
+=== COLLECT CMD (raw, executed below) ===
+SELECT proname||'|'||md5(prosrc) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='m2' AND proname IN ('create_task_tx','orphan_cleanup_decision','write_task_event') ORDER BY proname
+COLLECT_RC=0
+=== COLLECT OUTPUT (3 rows) ===
+create_task_tx|d66ab76f33dc922fc559c3e1850ea373
+orphan_cleanup_decision|32e9e63bef536041f1e5b935eba49b2c
+write_task_event|b534ae893cd361dd19a323e2d45a8044
+=== PARITY A: rerun vs original 21-live-func-md5.txt ===
+CMD=diff -u original_21 rerun_output
+DIFF_A_RC=0 DIFF_A_LINES=0
+=== PARITY B: rerun vs S2 leader-recheck live-func-md5 ===
+CMD=git show 1b5044c:.../leader-recheck/live-func-md5.txt | diff -u - rerun_output
+DIFF_B_RC=0 DIFF_B_LINES=0
+=== ORIGINAL 21 INTEGRITY (must be unchanged) ===
+ORIG21_SHA256=efe010e1bfe13303d4a753d60ce80746cf1d101d70e9141139f6a17e7f33020a
+EXPECTED_ORIG21_SHA256=efe010e1bfe13303d4a753d60ce80746cf1d101d70e9141139f6a17e7f33020a
+ORIG21_UNCHANGED=true
+=== RERUN RESULT ===
+H_S3_002_RERUN_RESULT=PASS
