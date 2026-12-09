@@ -2,8 +2,8 @@
 name: agent-super-brain
 description: BrainHub（超级大脑的对外品牌名）——用于搭建、接入、维护多 Agent 共享的外置知识库（外置大脑），提供五份元规范模板、时间主线加多维标签的命名规范、可溯源写入、幂等并发、新设备接入清单、自检门禁与五阶段更新循环；v2.0 起新增外部对象归位与冲突仲裁、设备身份与写入收敛、单点场景与执行面白名单、代码分发抗损坏；v2.1 新增技能包分发渠道安全与非法状态裁定边界（含 T5 即时追平）。当需要让多个 Agent 共享背景知识、统一口径与写入规范、接入外部知识源时先定角色再引用、检查知识库结构，或建立更新后自检与测试闭环时，应使用此技能。
 agent_created: true
-version: v2.3.0
-released: 2026-12-07
+version: v2.4.0
+released: 2026-12-09
 ---
 
 # BrainHub · 共享外置大脑搭建与维护
@@ -161,6 +161,10 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
 
 **非法状态与即时追平**：读取 `references/illegal-state-ruling.md`：规范效力层级五档（当场指令 > 事实基线 > 声明域权威源 > 参考源 > 未登记）、非法状态整批拒收且零行写入、五时点追平（T1 源头 / T2 接入 / T3 任务前 / T4 周期 / T5 随时察觉立即追平，目标恒为库当前水位）。
 
+### 第 12 步：平台适配登记（可选）
+
+**新平台接入先定档位、后登记**：读取 `references/platform-adapters.md`。平台按能力特征归三档（编码型 / 对话型 / 知识库型），同一套内核与内容包、只换送入方式；每个平台验收后登记一行接入声明（档位 ｜ 台账实核版本 ｜ 门禁 ｜ 注册），更高版本未核验登记前双轨标注、不得跳版；知识库型平台须提交两项可验证准入声明——不复制、不建副本，连接器写入面默认封存。
+
 ## 资源
 
 - `references/methodology.md`：完整通用方法论，可直接改写成团队指南；
@@ -178,6 +182,7 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
 - `references/illegal-state-ruling.md`（v2.1 新增）：规范效力层级五档、非法状态整批拒收、五时点追平含 T5 随时察觉立即追平；
 - `references/code-distribution.md`（v2.0 新增）：代码经文档存储分发的抗损坏方法——base64 分块 + 三重校验、写入即损坏的典型症状、自指陷阱；
 - `references/agent-orchestration.md`（v2.3 新增）：多 AI 编排与调度——三层边界、AI 身份登记、任务路由登记、效力仲裁、状态回执与闭环、资源约束原则；
+- `references/platform-adapters.md`（v2.4 新增）：平台适配登记——三档适配器（编码型 / 对话型 / 知识库型）、接入声明四字段、C 档准入声明、八条验收探针与各档附加判据；
 - `CHANGELOG.md`：版本变更记录与更新时间表；
 - `scripts/selfcheck.py`：结构、命名、元数据、敏感信息、硬编码路径检查，以及口径漂移检查（脚本清单、版本锚点与当前版本声明必须与文档一致）；
 - `scripts/verify_baseline.py`：元规范指纹与字节数一致性校验；

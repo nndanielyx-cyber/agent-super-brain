@@ -13,6 +13,13 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v2.4.0] - 2026-12-09
+
+- **Type**: MINOR (backward-compatible addition; no template, directory, or exit-code change)
+- **Changes**: Added `references/platform-adapters.md`: the platform adapter registry — three adapter tiers (coding-type / conversational-type / knowledge-base-type) sharing one unchangeable kernel and one content package; a four-field per-platform onboarding declaration (`tier | ledger-verified version | gate | registration`) with dual-track version annotation and no version skipping; two verifiable C-tier admission statements (no copying or building a second authority; connector write surfaces sealed by default); the eight-probe acceptance set with per-tier extras and a tier-sequencing baseline. `SKILL.md`: version anchor moved to v2.4.0; new optional Step 12 and resource entry added. `README.md`: directory table and version schedule extended.
+- **Impact**: None for behavior or existing installations. Purely additive: agents that never onboard new platforms are unaffected.
+- **Migration**: None.
+
 ## [v2.3.0] - 2026-12-07
 
 - **Type**: MINOR (backward-compatible addition; no template, directory, or exit-code change)
