@@ -13,6 +13,13 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v2.5.0] - 2026-12-17
+
+- **Type**: MINOR (backward-compatible addition; no template, directory, or exit-code change)
+- **Changes**: Added `references/capability-distribution.md`: the four-ring reading chain (sync / inject / read / use) with the core rule that **sync is not reading**, and the failure signature "repos synced on all machines but agents show no reaction"; four distribution patterns — forced silent sync (hook-driven, pull-only, fail-silent, three-ring checklist), quick-reference card injection (single source of truth + idempotent marker-block injector into the auto-loaded memory layer, size-disciplined), capability packages riding in the repo (sync/bootstrap scripts gain an idempotent install step so the ability to read travels with the content; end-to-end acceptance = delete local package, resync, package restored byte-identical), and a question routing table (situation → entry to consult before asking the human); plus dispatch minimal set in-repo distribution and bootstrap source selection (probe connectivity, prefer reachable fast mirror, shallow clone with unshallow before push). `SKILL.md`: version anchor moved to v2.5.0; new optional Step 13 and resource entry added. `README.md`: directory table and version schedule extended.
+- **Impact**: None for behavior or existing installations. Purely additive: single-machine knowledge bases unaffected; multi-machine deployments that already install skills manually gain an automatable pattern.
+- **Motivation**: Field failure observed 2026-12-17 — a multi-machine deployment where every machine held a fully synced knowledge repo yet agents on non-maintainer machines never consulted it, because the operational capability package existed only on the maintainer's machine and no routing told agents which entry to read.
+
 ## [v2.4.0] - 2026-12-09
 
 - **Type**: MINOR (backward-compatible addition; no template, directory, or exit-code change)
