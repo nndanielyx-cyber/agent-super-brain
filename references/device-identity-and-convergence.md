@@ -32,11 +32,18 @@ appears in two places, the second place will drift.
 | Field | What goes in it | What must never go in it |
 | --- | --- | --- |
 | device id | a stable identifier, unique across the account | a hostname that changes with DHCP |
+| **call sign** | the human-assigned nickname used in conversation (ordinal nicknames like "the elder/second/third" are fine); optional, but stable once assigned and recorded the day it was decided | using it as a technical identifier: git remotes, credential paths, registry keys, or any field a script parses |
 | role | maintainer session / contributing device | nothing inferred from behaviour |
 | onboarded on | the date the device was actually admitted | the date someone planned to admit it |
 | **watermark anchor** | the fingerprint of the authoritative entry document the device has actually read | a version number copied from a changelog |
 | **proven capabilities** | only capabilities that were **observed to work on that device** | anything plausible, or "should work" |
 | credential form | `connector-managed`, `token in <path>` | the credential itself |
+
+A call sign is for **conversation**, not for configuration. Agents may use it to recognize
+which machine the human means, but every technical reference resolves through the device id —
+nicknames get reassigned, device ids do not. Machine characteristics (OS, observed role, quirks)
+belong in `role` and `proven capabilities`, not in the call sign cell; a characteristic that has
+not been observed yet stays blank rather than guessed.
 
 ### 2.1 The two fields people get wrong
 

@@ -107,7 +107,8 @@ python3 scripts/watermark.py --root <workspace> --meta-dir <dir> check
 | v2.2.2 | 2026-12-05 | 已发布 · 冻结 | 品牌命名：对外英文名 BrainHub（技术标识 `agent-super-brain` 不变） |
 | v2.3.0 | 2026-12-07 | 已发布 | 新增 `references/agent-orchestration.md`：多 AI 编排与调度规范（三层边界、身份登记、路由登记、效力仲裁、状态回执） |
 | v2.4.0 | 2026-12-09 | 已发布 · 冻结 | 新增 `references/platform-adapters.md`：平台适配登记规范（三档适配器、接入声明四字段、C 档准入声明、八条验收探针） |
-| v2.5.0 | 2026-12-17 | 已发布 · 当前 | 新增 `references/capability-distribution.md`：读取链四环模型与能力包随仓分发（同步≠读取、强制静默同步、启动卡注入、幂等装机、问题路由表、调度最小集入仓、自举选源） |
+| v2.5.0 | 2026-12-17 | 已发布 · 冻结 | 新增 `references/capability-distribution.md`：读取链四环模型与能力包随仓分发（同步≠读取、强制静默同步、启动卡注入、幂等装机、问题路由表、调度最小集入仓、自举选源） |
+| v2.6.0 | 2026-12-17 | 已发布 · 当前 | 设备登记表新增 call sign 字段：对话用称呼与设备标识分离，称呼不入技术配置，特征未实测留空不猜 |
 | 后续 | 按需 | 未定 | 仅实质方法论增量才升版本，历史条目只追加不覆盖 |
 
 新版本与老版本界限、每次发布的变更内容与时间，均见 `CHANGELOG.md`。内外边界规则见 `references/versioning.md`：只发布方法论，不发布任何真实身份、库 ID、路径、凭据或私有约定。

@@ -13,6 +13,13 @@ Each release entry records: version, date, type, changes, impact, migration. Ent
 
 ---
 
+## [v2.6.0] - 2026-12-17
+
+- **Type**: MINOR (backward-compatible addition; no template, directory, or exit-code change)
+- **Changes**: Device register in `references/device-identity-and-convergence.md` gains a **call sign** field: the human-assigned nickname used in conversation (ordinal nicknames acceptable), recorded the day it was decided, and strictly separated from technical identity — call signs are for conversation only and never appear in git remotes, credential paths, registry keys, or script-parsed fields. Machine characteristics (OS, observed role, quirks) stay in `role` / `proven capabilities`; unobserved characteristics remain blank rather than guessed. `SKILL.md`: version anchor moved to v2.6.0, description extended.
+- **Impact**: None for behavior or existing installations. Registers without call signs are unaffected; adding the column is append-only.
+- **Motivation**: Field observation 2026-12-17 — a multi-device deployment where conversation nicknames for machines were settled verbally but never registered, causing agents to confuse the human owner's appellation with a machine's nickname.
+
 ## [v2.5.0] - 2026-12-17
 
 - **Type**: MINOR (backward-compatible addition; no template, directory, or exit-code change)
